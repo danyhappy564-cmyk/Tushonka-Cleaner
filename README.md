@@ -48,15 +48,23 @@
 
 ## 변경 이력
 
-전체 변경 이력 5개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). 릴리즈별 요약은 [Releases](../../releases).
+전체 변경 이력 6개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). 릴리즈별 요약은 [Releases](../../releases).
 
 ## 포함 기능
 
 - RAM 클리너의 자동 정리·간단 확인·집중 분석·누수 추적·꺼짐 모드와 직접 설정, 웹·보고서·진단 기능을 유지합니다.
-- CompoundingPerf에서는 측정으로 효과가 확인된 S9(응답 압축), S12(봇 장비 오류 수정), C1(숨겨진 메뉴 영상 일시정지), C2(착지한 에어드랍 물리 정리)만 유지합니다. 1.1.0에서 효과가 없거나 위험한 기능을 뺐으며, 기능별 수치는 [서버 기능](docs/server-optimizations.md)과 [메모리 기능](docs/ram-cleaner.md) 맨 위에 있습니다.
+- CompoundingPerf에서는 측정으로 효과가 확인된 S9(응답 압축), S12(봇 장비 오류 수정), C1(숨겨진 메뉴 영상 일시정지)만 유지합니다. C2(착지한 에어드랍 물리 정리)는 1.2.0부터 darkarchon님의 FuckThesePhysics 코드로 바꿨습니다. 1.1.0에서 효과가 없거나 위험한 기능을 뺐으며, 기능별 수치는 [서버 기능](docs/server-optimizations.md)과 [메모리 기능](docs/ram-cleaner.md) 맨 위에 있습니다.
 - 이전 모드(RAM Cleaner, CompoundingPerf, DeClutter)는 서버를 켤 때 게임 폴더의 `Tushonka-Cleaner-OldMods`로 자동으로 옮깁니다. 지우지 않으므로 필요하면 되돌릴 수 있습니다. 옮긴 첫 실행에서는 겹치는 기능이 멈추므로 서버를 한 번 다시 켜야 합니다. 새 cfg가 없을 때 구형 RAM cfg의 같은 절·키를 한 번 이전합니다.
 - **Smoothie 모드와 함께 쓰지 마십시오.** 같은 게임 기능을 건드려 효과가 겹치거나 오류가 날 수 있습니다. 함께 설치되어 있으면 서버 콘솔과 메뉴 화면에 경고를 표시합니다. Smoothie 파일은 건드리지 않습니다.
 - 그래픽 기능은 게임 진행과 무관한 작은 장식을 가리고 그래픽 값을 조정합니다. 기본값은 꺼짐이고 권장 단계는 없습니다. 프레임을 크게 올리는 단계는 많이 가림입니다. 다른 모드의 코드 없이 새로 작성했으며 근거 자료는 `tests/SceneCleanup/`에 있습니다.
+
+- **darkarchon(rootdarkarchon)님의 FuckThis 시리즈를 허락받아 넣었습니다(1.2.0).** 진짜 정말 최고로 감사드립니다. 원작자가 직접 측정해서 만든 코드를 그대로 옮겼습니다.
+  - FuckThesePhysics 1.3.0: 착지한 에어드랍·멈춘 BTR·설치된 트립와이어가 맵 전체 물리 계산을 계속 돌리는 문제, 꺼진 머리 충돌체 계산 건너뛰기, 1인칭 총·손 움직임 50Hz 보간(F12 10번 분류, C2).
+  - FuckThisLoadingScreen 1.1.1: 레이드 로딩 개선과 텍스처 스트리밍 수정(11·12번 분류).
+  - FuckTheseFX 1.11.0의 성능 부분만: 스트리트 유리 가림 수정, 자동 노출·먼 그림자·블룸 입력 해상도, 아무 변화 없는 화면 효과 건너뛰기(13번 분류). 화질을 바꾸는 기능은 넣지 않았습니다. 블룸 입력 축소와 화면 효과 건너뛰기는 할리우드 FX·그래픽이 깔려 있으면 꺼집니다.
+  - FuckTheseOptics 0.4.3의 남은 조준경 카메라 끄기 하나(13번 분류).
+  - **원작 모드를 같이 깔아도 됩니다.** 원작이 깔려 있으면 겹치는 기능은 원작이 맡고, 투숀카 쪽은 그 기능을 아예 설치하지 않으며 F12·웹 스위치를 잠급니다. FuckThisCulling·FuckThisJIT도 같이 써도 됩니다(겹치는 기능이 없습니다).
+- 1.2.0부터 많이 가림이 그림자 분할 수를 바꾸지 않습니다. 플레이어 주변에 그림자 경계 원이 보인다는 제보에 따른 수정입니다.
 
 게임이 꺼져 있어도 웹 설정 페이지는 켜져 있을 때와 같은 화면이며, 그 자리에서 설정을 바꿀 수 있습니다.
 
@@ -75,7 +83,7 @@ dotnet build Tushonka.Cleaner.sln -c Release -p:DeployPlugin=false -p:SkipDeploy
 dotnet test tests/Tushonka.Cleaner.Tests/Tushonka.Cleaner.Tests.csproj -c Release -p:SkipPackage=true -p:DeployPlugin=false -p:SkipDeploy=true
 ```
 
-다른 게임 경로는 `-p:SptRoot="경로"`로 지정합니다. Release 빌드는 `release/Tushonka-Cleaner-1.1.0.zip`을 생성하도록 구성되어 있습니다.
+다른 게임 경로는 `-p:SptRoot="경로"`로 지정합니다. Release 빌드는 `release/Tushonka-Cleaner-1.2.0.zip`을 생성하도록 구성되어 있습니다.
 
 ```text
 BepInEx/plugins/Tushonka-Cleaner/Tushonka.Cleaner.dll

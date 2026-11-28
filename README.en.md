@@ -48,15 +48,23 @@
 
 ## Changelog
 
-The full changelog (5 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (6 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
 
 ## Features
 
 - Preserves the five RAM cleaner modes, custom settings, web pages, reports and diagnostics.
-- From CompoundingPerf only the features with a measured or confirmed effect remain: S9 (response compression), S12 (bot gear bug fix), C1 (pause hidden menu videos) and C2 (landed airdrop physics). 1.1.0 removed what had no effect or carried risk; per-feature numbers are at the top of the two documents below.
+- From CompoundingPerf only the features with a measured or confirmed effect remain: S9 (response compression), S12 (bot gear bug fix) and C1 (pause hidden menu videos). Since 1.2.0, C2 (landed airdrop physics) uses darkarchon's FuckThesePhysics code. 1.1.0 removed what had no effect or carried risk; per-feature numbers are at the top of the two documents below.
 - Old mods (RAM Cleaner, CompoundingPerf, DeClutter) are moved to `Tushonka-Cleaner-OldMods` in the game folder when the server starts. Nothing is deleted, so you can restore them. Overlapping features stay off on that first run, so restart the server once. Matching legacy RAM configuration sections and keys are imported once when the new cfg does not exist.
 - **Do not use this mod together with Smoothie.** Both change the same game systems, which can cause overlapping effects or errors. If both are installed, a warning appears in the server console and on the menu screen. Smoothie files are left untouched.
 - The graphics feature hides small decorations that do not affect play and adjusts graphics values. It is off by default and has no recommended level. Hide more clutter is the level that raises FPS by a large amount. It was written from scratch without other mods' code; the supporting material is in `tests/SceneCleanup/`.
+
+- **darkarchon's (rootdarkarchon) FuckThis series is included with his permission (1.2.0).** Huge, heartfelt thanks to him. His code, built from his own measurements, is brought over unchanged.
+  - FuckThesePhysics 1.3.0: landed airdrops, parked BTRs and planted tripwires no longer keep the whole map's physics running; skipped head collision for disabled colliders; 50 Hz first-person weapon motion interpolation (F12 section 10, C2).
+  - FuckThisLoadingScreen 1.1.1: raid loading improvements and texture streaming fixes (sections 11 and 12).
+  - Only the performance part of FuckTheseFX 1.11.0: Streets glass culling fix, auto exposure / distant shadow / bloom input resolution, skipping screen effects that change nothing (section 13). Features that change image quality are not included. Bloom input scaling and effect skipping turn off while Hollywood FX/Graphics is installed.
+  - From FuckTheseOptics 0.4.3, only turning off a leftover scope camera (section 13).
+  - **You can keep the original mods installed.** When an original is installed it handles the overlapping features, Tushonka does not install them at all and locks their F12 and web switches. FuckThisCulling and FuckThisJIT can be used alongside too (nothing overlaps).
+- Since 1.2.0 the Hide more clutter level no longer changes the shadow cascade count, after reports of a shadow boundary ring around the player.
 
 The web settings page looks the same with the game closed and open, and settings can be changed with the game closed.
 
@@ -75,7 +83,7 @@ dotnet build Tushonka.Cleaner.sln -c Release -p:DeployPlugin=false -p:SkipDeploy
 dotnet test tests/Tushonka.Cleaner.Tests/Tushonka.Cleaner.Tests.csproj -c Release -p:SkipPackage=true -p:DeployPlugin=false -p:SkipDeploy=true
 ```
 
-Use `-p:SptRoot="path"` to override the game directory. Release builds are configured to create `release/Tushonka-Cleaner-1.1.0.zip` containing:
+Use `-p:SptRoot="path"` to override the game directory. Release builds are configured to create `release/Tushonka-Cleaner-1.2.0.zip` containing:
 
 ```text
 BepInEx/plugins/Tushonka-Cleaner/Tushonka.Cleaner.dll

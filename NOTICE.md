@@ -1,6 +1,6 @@
 # 저작권과 출처
 
-Tushonka Cleaner 1.0.0은 아래 원작자들의 모드를 바탕으로 R_F가 고쳐 합친 비공식 통합본입니다.
+Tushonka Cleaner는 아래 원작자들의 모드를 바탕으로 R_F가 고쳐 합친 비공식 통합본입니다.
 통합 배포물에는 GPL-3.0이 적용되며 전문은 `LICENSE`에 있습니다.
 기존 저작자의 저작권과 각 원본에 적용되는 라이선스는 유지합니다.
 아래 링크는 통합 입력 자료의 README 머리말에서 옮겼습니다.
@@ -14,6 +14,17 @@ Tushonka Cleaner 1.0.0은 아래 원작자들의 모드를 바탕으로 R_F가 �
 3. **EchoStarz — CompoundingPerf**
    - 원본: https://forge.sp-tarkov.com/mod/2415/compoundingperf
    - 라이선스: MIT. 서버 최적화·설정·진단과 클라이언트 C1·C2 기능의 기반입니다.
+
+4. **darkarchon (rootdarkarchon) — FuckThis 시리즈** (1.2.0, 원작자 허락을 받아 넣음. 진짜 정말 최고로 감사드립니다.)
+   - FuckThesePhysics 1.3.0: https://github.com/rootdarkarchon/SPT-FuckThesePhysics — `Darkarchon/Physics/`
+   - FuckThisLoadingScreen 1.1.1: https://github.com/rootdarkarchon/SPT-FuckThisLoadingScreen — `Darkarchon/Loading/`
+   - FuckTheseFX 1.11.0 (성능 부분만): https://github.com/rootdarkarchon/SPT-FuckTheseFX — `Darkarchon/Fx/`, 셰이더 번들 `Assets/distantshadows`
+   - FuckTheseOptics 0.4.3 (조준경 카메라 정리만, 배포 DLL에서 옮김): `Darkarchon/Optics/OpticCameraGuard.cs`
+   - 라이선스: 넷 다 MIT, `Copyright (c) 2026 rootdarkarchon`. 전문은 아래에 있습니다. 옮긴 파일 머리에 출처와 MIT 표기를 남겼습니다.
+   - 원작이 같이 설치되어 있으면 겹치는 기능은 원작이 맡습니다(원작자가 허락하며 붙인 조건).
+5. **nesrak1 — AssetsTools.NET 3.0.0** (FuckThisLoadingScreen이 쓰는 라이브러리)
+   - 원본: https://github.com/nesrak1/AssetsTools.NET
+   - 라이선스: MIT. 전문은 아래와 zip의 `AssetsTools.NET-LICENSE.txt`에 있습니다.
 
 ## 그래픽 기능
 
@@ -37,6 +48,59 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## darkarchon FuckThis 시리즈 MIT 라이선스 전문
+
+FuckThesePhysics, FuckThisLoadingScreen, FuckTheseFX, FuckTheseOptics에 똑같이 적용됩니다.
+
+```text
+MIT License
+
+Copyright (c) 2026 rootdarkarchon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## AssetsTools.NET MIT 라이선스 전문
+
+```text
+MIT License
+
+Copyright (c) 2020 nesrak1
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
 
