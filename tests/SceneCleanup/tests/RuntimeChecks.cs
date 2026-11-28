@@ -431,7 +431,7 @@ internal static class RuntimeChecks
         // 지시서 표의 값을 그대로 적습니다. 원래 값은 256 / All / 4 / 5 입니다.
         switch(level)
         {
-            case SceneCleanupLevel.Max: ExpectQuality(label,64,false,ShadowQuality.HardOnly,2,2); ExpectLod(label,2f/1.5f); break;
+            case SceneCleanupLevel.Max: ExpectQuality(label,64,false,ShadowQuality.HardOnly,4,2); ExpectLod(label,2f/1.5f); break;
             case SceneCleanupLevel.Balanced: ExpectQuality(label,128,false,ShadowQuality.All,4,5); ExpectLod(label,2f); break;
             default: ExpectQuality(label,256,true,ShadowQuality.All,4,5); ExpectLod(label,2f); break;
         }
