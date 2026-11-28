@@ -159,8 +159,17 @@ internal sealed class ServerSettingsMenu
             Bind(config, section, key, new Cat("10. 물리 계산 낭비 줄이기 (darkarchon)", "10. Physics waste (darkarchon)"), true, order,
                 nameKo, nameEn, descKo, descEn, sendsToServer: false, ownerId: id));
 
+        Darkarchon.DarkarchonSettings.BindFx(new DarkarchonBinder(this, config));
+
         ApplyLanguage();
         _language.SettingChanged += (_, _) => ApplyLanguage();
+    }
+
+    private sealed class DarkarchonBinder(ServerSettingsMenu menu, ConfigFile config) : Darkarchon.DarkarchonSettings.IBinder
+    {
+        public ConfigEntry<T> Bind<T>(string catKo, string catEn, string section, string key, T defaultValue, int order,
+            string nameKo, string nameEn, string descKo, string descEn, AcceptableValueBase range, string ownerId)
+            => menu.Bind(config, section, key, new Cat(catKo, catEn), defaultValue, order, nameKo, nameEn, descKo, descEn, range, sendsToServer: false, ownerId: ownerId);
     }
 
     // ---------------------------------------------------------------- binding helpers

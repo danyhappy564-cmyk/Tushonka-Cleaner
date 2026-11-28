@@ -244,6 +244,7 @@ namespace Tushonka.Cleaner.Client
         {
             if (!_conflicts.Graphics) _sceneCleanup.Shutdown();
             Darkarchon.PhysicsFixes.PhysicsModule.Uninstall();
+            Darkarchon.Fx.FxModule.Dispose();
             GarbageCollector.GCModeChanged -= OnGcModeChanged;
             _web?.Stop();
             _combat?.Unbind();

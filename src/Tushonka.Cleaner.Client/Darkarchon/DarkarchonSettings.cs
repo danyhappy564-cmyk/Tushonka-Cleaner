@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+﻿// SPDX-License-Identifier: GPL-3.0-only
 using System;
 using BepInEx.Configuration;
 
@@ -8,6 +8,13 @@ namespace Tushonka.Cleaner.Client.Darkarchon
     internal static class DarkarchonSettings
     {
         internal delegate ConfigEntry<bool> BoolBinder(string section, string key, int order, string nameKo, string nameEn, string descKo, string descEn, string ownerId);
+
+        /// <summary>ServerSettingsMenu의 Bind(분류·한영 이름·잠금)를 그대로 쓰는 창구입니다.</summary>
+        internal interface IBinder
+        {
+            ConfigEntry<T> Bind<T>(string catKo, string catEn, string section, string key, T defaultValue, int order,
+                string nameKo, string nameEn, string descKo, string descEn, AcceptableValueBase range, string ownerId);
+        }
 
         internal static ConfigEntry<bool> Btr, Tripwire, HeadExtrusion, ViewmodelInterp;
         internal static ConfigEntry<bool> LogGate, VerifyExtrusion, TracePose;
@@ -37,6 +44,61 @@ namespace Tushonka.Cleaner.Client.Darkarchon
                 "게임은 총·손의 흔들림·반동·숨쉬기·걸음 흔들림을 초당 50번만 계산해서 50fps가 넘으면 1인칭 화면이 계단처럼 떨립니다. 켜면 두 계산 사이를 이어 그려 떨림을 없앱니다. 그 대신 이 효과들이 최대 한 틱(약 20ms) 늦게 보이고, 사격은 보이는 총 자세를 따릅니다. 내 캐릭터에만 적용되고 Fika 헤드리스에서는 설치하지 않습니다." + Credit,
                 "The game computes weapon and hand sway, recoil, breathing and walking bob only 50 times a second, so above 50 fps the first-person view judders in steps. With this on the motion is drawn between ticks, removing the judder. In exchange these effects show up to one tick (about 20 ms) later, and shots follow the displayed weapon pose. Only your own character; not installed on Fika headless." + CreditEn,
                 "P5");
+        }
+
+        private const string FxCredit = " darkarchon(rootdarkarchon)의 FuckTheseFX 성능 부분을 허락받아 가져왔습니다. FuckTheseFX가 같이 깔려 있으면 그쪽이 맡고 여기 스위치는 잠깁니다.";
+        private const string FxCreditEn = " The performance part of darkarchon's (rootdarkarchon) FuckTheseFX, brought over with his permission. If FuckTheseFX is installed it handles this and the switch here is locked.";
+        private const string HollyKo = " 할리우드 FX·그래픽이 깔려 있으면 끕니다(그쪽이 블룸·후처리를 다시 짭니다).";
+        private const string HollyEn = " Off while Hollywood FX/Graphics is installed (it rebuilds bloom and post-processing).";
+
+        internal static ConfigEntry<bool> OpticGuardEnabled;
+
+        internal static void BindFx(IBinder b)
+        {
+            const string ko = "13. 화면 효과 가볍게 (darkarchon)", en = "13. Lighter screen effects (darkarchon)";
+            const string samplesKo = "많을수록 가장자리가 부드럽고 덜 깜박입니다. 25는 원래 값입니다.", samplesEn = "More samples smooth edges and reduce flicker. 25 is the native value.";
+            Fx.Plugin.GlassCullingEnabled = b.Bind(ko, en, "F1 GlassCulling", "Enabled", true, 60,
+                "F1 스트리트 유리 가림 고치기", "F1 Streets glass culling fix",
+                "스트리트 오브 타르코프에서만 동작합니다. 게임이 가림 처리에서 빠뜨린 유리(차량 부품·창문·건물 안쪽)가 그 유리가 붙은 물체의 가림을 따르게 해서, 안 보이는 유리를 그리지 않습니다. 다른 맵에서는 하는 일이 없습니다. FuckThisCulling의 Hi-Z 가림이 켜져 있으면 그쪽이 이 유리를 직접 가리므로 건너뜁니다." + FxCredit,
+                "Streets of Tarkov only. Glass the game leaves out of culling (vehicle parts, windows, building interiors) follows the culling of what it belongs to, so unseen glass is not drawn. Does nothing on other maps. Skipped while FuckThisCulling's Hi-Z culling is on, since that culls this glass itself." + FxCreditEn,
+                null, "F1");
+            Fx.Plugin.PrismExposurePercent = b.Bind(ko, en, "F2 PrismExposure", "Percent", 66, 50,
+                "F2 자동 노출 측정 해상도(%)", "F2 Auto exposure sampling resolution (%)",
+                "화면 밝기를 맞추는 자동 노출이 밝기를 재는 격자의 크기입니다(원래 격자 한 변 대비 %). 낮추면 밝기 측정만 덜 세밀해지고 화면 선명도·톤 매핑 해상도는 그대로입니다. 100%는 원래 그대로입니다." + FxCredit,
+                "Size of the grid auto exposure samples brightness on, as a percentage of the original grid's side. Lower values only make brightness sampling coarser; scene sharpness and tone-mapping resolution stay the same. 100% is the original." + FxCreditEn,
+                new AcceptableValueRange<int>(1, 100), "F2");
+            Fx.Plugin.DistantShadowsEnabled = b.Bind(ko, en, "F3 DistantShadows", "Enabled", true, 40,
+                "F3 먼 그림자 해상도 고치기", "F3 Distant shadow resolution fix",
+                "먼 그림자 마스크를 아래 해상도로 그리고 거르기 표본 수를 아래 값으로 씁니다. 끄면 게임의 원래 먼 그림자입니다. 기본값에서 부하는 적습니다." + FxCredit,
+                "Draws the distant shadow mask at the resolution below and uses the filter sample counts below. Off keeps the game's original distant shadows. Small cost at the defaults." + FxCreditEn,
+                null, "F3");
+            Fx.Plugin.DistantShadowResolution = b.Bind(ko, en, "F3 DistantShadows", "Resolution", Fx.Source.DistantShadows.DistantShadowMaskResolution.Half, 39,
+                "F3 먼 그림자 해상도", "F3 Distant shadow resolution",
+                "높을수록 먼 그림자 가장자리가 또렷하고, 낮을수록 부드럽습니다.", "Higher sharpens distant shadow edges; lower looks softer.", null, "F3");
+            Fx.Plugin.DistantShadowSamplingEnabled = b.Bind(ko, en, "F3 DistantShadows", "AdjustFilterSamples", true, 38,
+                "F3 먼 그림자 거르기 표본 수 바꾸기", "F3 Adjust distant shadow filter samples",
+                "아래 표본 수를 씁니다. 끄면 게임의 원래 거르기입니다.", "Uses the sample counts below. Off restores the game's filtering.", null, "F3");
+            Fx.Plugin.DistantShadowQuarterSamples = b.Bind(ko, en, "F3 DistantShadows", "QuarterSamples", 25, 37,
+                "F3 1/4 해상도 표본 수", "F3 Quarter-resolution samples", samplesKo, samplesEn, new AcceptableValueRange<int>(1, 25), "F3");
+            Fx.Plugin.DistantShadowHalfSamples = b.Bind(ko, en, "F3 DistantShadows", "HalfSamples", 12, 36,
+                "F3 1/2 해상도 표본 수", "F3 Half-resolution samples", samplesKo, samplesEn, new AcceptableValueRange<int>(1, 25), "F3");
+            Fx.Plugin.DistantShadowFullSamples = b.Bind(ko, en, "F3 DistantShadows", "FullSamples", 8, 35,
+                "F3 전체 해상도 표본 수", "F3 Full-resolution samples", samplesKo, samplesEn, new AcceptableValueRange<int>(1, 25), "F3");
+            Fx.Plugin.BloomInputScale = b.Bind(ko, en, "F4 BloomInput", "Percent", 50, 30,
+                "F4 블룸 입력 크기(%)", "F4 Bloom input scale (%)",
+                "빛 번짐(블룸) 효과가 읽는 화면의 크기입니다. 낮추면 빛 번짐·플레어가 조금 부드러워지고 화면 자체는 선명한 그대로입니다. 100%는 원래 그대로입니다." + HollyKo + FxCredit,
+                "Size of the image the bloom effect reads. Lower values soften glow and flares a little while the scene stays sharp. 100% is the original." + HollyEn + FxCreditEn,
+                new AcceptableValueRange<int>(25, 100), "F4");
+            Fx.Plugin.SkipInactiveEffects = b.Bind(ko, en, "F5 SkipNeutralFx", "Enabled", true, 20,
+                "F5 아무 변화 없는 화면 효과 건너뛰기", "F5 Skip screen effects that change nothing",
+                "상태 효과(통증·출혈 등) 화면 효과가 아무 변화도 주지 않는 동안 매 프레임 화면을 복사하는 단계를 건너뜁니다. 효과가 실제로 있을 때와 일반 그리기는 그대로입니다." + HollyKo + FxCredit,
+                "Skips the per-frame screen copies of status effects (pain, bleeding and so on) while they change nothing. Active effects and normal rendering are unchanged." + HollyEn + FxCreditEn,
+                null, "F5");
+            OpticGuardEnabled = b.Bind(ko, en, "O1 OpticCameraGuard", "Enabled", true, 10,
+                "O1 남은 조준경 카메라 끄기", "O1 Turn off a leftover scope camera",
+                "조준경 카메라는 화면 전체를 한 번 더 그립니다. 조준 중에 총을 바꾸거나 떨어뜨리거나 죽으면 게임이 이 카메라를 켜 둔 채로 남기는 경우가 있어서, 쓸 수 있는 조준경 없이 3프레임이 이어지면 게임이 조준경을 끌 때와 같은 방식으로 끕니다. 바로잡은 횟수는 로그에 남습니다. darkarchon(rootdarkarchon)의 FuckTheseOptics에서 허락받아 가져왔습니다. FuckTheseOptics가 같이 깔려 있으면 그쪽이 맡습니다.",
+                "The scope camera draws the whole scene a second time. Swapping or dropping the weapon or dying while aiming can leave it on, so after 3 frames with no usable sight it is turned off the same way the game does when a sight is disabled. The number of corrections goes to the log. Brought over from darkarchon's (rootdarkarchon) FuckTheseOptics with his permission. If FuckTheseOptics is installed it handles this.",
+                null, "O1");
         }
 
         /// <summary>원작의 진단 키입니다. F12에 보이지 않고 cfg 파일에만 있습니다.</summary>

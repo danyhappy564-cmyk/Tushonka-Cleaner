@@ -84,6 +84,7 @@ internal sealed class PerformanceModule
             Darkarchon.PhysicsFixes.PhysicsModule.Install(logger, ClientFixes.AirdropPhysics, Darkarchon.DarkarchonSettings.Btr,
                 Darkarchon.DarkarchonSettings.Tripwire, Darkarchon.DarkarchonSettings.HeadExtrusion, Darkarchon.DarkarchonSettings.ViewmodelInterp,
                 Darkarchon.DarkarchonSettings.LogGate, Darkarchon.DarkarchonSettings.VerifyExtrusion, Darkarchon.DarkarchonSettings.TracePose);
+            Darkarchon.Fx.FxModule.Install(logger, typeof(PerformanceModule).Assembly.Location);
 
             Log.LogInfo($"{ModName} ready");
         }
@@ -99,6 +100,8 @@ internal sealed class PerformanceModule
         _menu?.Update();
         ClientFixes.Tick();
         Darkarchon.PhysicsFixes.PhysicsModule.Tick();
+        if (Darkarchon.DarkarchonSettings.OpticGuardEnabled?.Value ?? false) Darkarchon.Fx.FxModule.OpticGuardTick();
+        Darkarchon.Fx.FxModule.Update();
     }
 
     internal void Shutdown()
