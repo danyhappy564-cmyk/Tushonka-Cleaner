@@ -29,6 +29,8 @@ internal sealed class PerformanceModule
     private ServerSettingsMenu? _menu;
     internal IReadOnlyList<ConfigEntryBase> Settings { get; private set; } = Array.Empty<ConfigEntryBase>();
     internal bool Ready => _menu != null;
+    /// <summary>나중에 Bind된 항목(FuckThisLoadingScreen 설정)을 웹 목록에 더합니다.</summary>
+    internal void AddSettings(IEnumerable<ConfigEntryBase> entries) => Settings = Settings.Concat(entries).ToArray();
     internal bool Connected => _menu?.Connected ?? false;
     internal string Status => _menu?.StatusText ?? "";
     internal string LastResult => _menu?.LastResult ?? "";

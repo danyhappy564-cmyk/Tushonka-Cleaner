@@ -46,6 +46,7 @@ namespace Tushonka.Cleaner.Client
                         int order = 0;
                         foreach (object tag in Config[d].Description.Tags ?? Array.Empty<object>())
                             if (tag is ConfigurationManagerAttributes a && a.Order.HasValue) order = a.Order.Value;
+                        PerformanceModule.Instance?.AddSettings(new[] { Config[d] });
                         menu.Adopt(Config[d], mip ? Darkarchon.Loading.LoadingTexts.MipKo : Darkarchon.Loading.LoadingTexts.LoadingKo,
                             mip ? Darkarchon.Loading.LoadingTexts.MipEn : Darkarchon.Loading.LoadingTexts.LoadingEn, ko.Name, ko.Desc, order);
                     }
