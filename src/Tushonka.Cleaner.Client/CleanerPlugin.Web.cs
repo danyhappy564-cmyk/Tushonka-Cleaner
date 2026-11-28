@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -161,6 +161,11 @@ namespace Tushonka.Cleaner.Client
                             kind = "list";
                             extra = ",\"opts\":[" + string.Join(",", list.AcceptableValues.Select(WebServer.Str)) + "]";
                             break;
+                    }
+                    if (type.IsEnum)
+                    {
+                        kind = "list";
+                        extra = ",\"opts\":[" + string.Join(",", Enum.GetNames(type).Select(WebServer.Str)) + "]";
                     }
 
                     return "{\"key\":" + WebServer.Str(entry.Definition.Section + "|" + entry.Definition.Key) + ",\"sortKey\":" + WebServer.Str(sortKey) +
@@ -821,6 +826,14 @@ namespace Tushonka.Cleaner.Client
                     extra = ",\"opts\":[" + string.Join(",", list.AcceptableValues.Select(WebServer.Str)) + "]";
                     break;
             }
+            if (type.IsEnum)
+            {
+                kind = "list";
+                extra = ",\"opts\":[" + string.Join(",", Enum.GetNames(type).Select(WebServer.Str)) + "]";
+            }
+            // darkarchon 원작이 맡는 항목은 F12처럼 웹에서도 바꿀 수 없게 합니다.
+            foreach (object tag in entry.Description.Tags ?? Array.Empty<object>())
+                if (tag is ConfigurationManagerAttributes a && a.ReadOnly == true) extra += ",\"locked\":true";
 
             return "{\"key\":" + WebServer.Str(e.Key) + ",\"name\":" + WebServer.Str(CleanUiText(e.Name)) + ",\"desc\":" + WebServer.Str(CleanUiText(e.Description)) +
                    ",\"type\":\"" + kind + "\",\"v\":" + WebServer.Str(entry.GetSerializedValue()) +

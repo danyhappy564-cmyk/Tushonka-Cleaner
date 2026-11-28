@@ -1,4 +1,4 @@
-/* 승인된 탭별 고급 설정 구성입니다. 값은 실제 설정에서 읽습니다. */
+﻿/* 승인된 탭별 고급 설정 구성입니다. 값은 실제 설정에서 읽습니다. */
 (function(){'use strict';
   const sw = (key, label, value, help) => ({ type: 'switch', key, label, value, help });
   const num = (key, label, value, min, max, step = 1) => ({ type: 'number', key, label, value, min, max, step });
@@ -24,6 +24,9 @@
       ['grpSrvResponse', [sw('s9', 'optS9On', true, 'serverS9Help'), pick('s9Level', 'optS9Level', 'balanced', [['fast', 'lvlFast'], ['balanced', 'lvlBalanced'], ['small', 'lvlSmall'], ['none', 'lvlNone']])]],
       ['grpSrvFix', [sw('s12', 'optS12', true, 'serverS12Help')]],
       ['grpSrvClient', [sw('c1', 'optC1', true), sw('c2', 'optC2', true)]],
+      ['grpDaPhysics', [note('daNote'), sw('p2', 'optP2', true), sw('p3', 'optP3', true), sw('p4', 'optP4', true), sw('p5', 'optP5', true)]],
+      ['grpDaLoading', [sw('l1', 'optL1', true, 'optL1Help')]],
+      ['grpDaFx', [sw('f1', 'optF1', true), num('f2', 'optF2', 66, 1, 100), sw('f3', 'optF3', true), num('f4', 'optF4', 50, 25, 100), sw('f5', 'optF5', true), sw('o1', 'optO1', true)]],
       ['grpSrvLog', [sw('debug', 'optDebug', false), num('debugGap', 'optDebugGap', 5, 0, 60), num('debugSlow', 'optDebugSlow', 250, 50, 5000), num('debugKeep', 'optDebugKeep', 10, 1, 50)]]
     ],
     graphics: [

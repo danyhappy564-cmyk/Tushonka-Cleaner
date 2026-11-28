@@ -1,4 +1,4 @@
-/* 화면의 값은 실제 설정에서 읽고 저장 뒤 게임이 보관한 값을 다시 받습니다. */
+﻿/* 화면의 값은 실제 설정에서 읽고 저장 뒤 게임이 보관한 값을 다시 받습니다. */
 (function () {
   'use strict';
   const I = window.TC_I18N, t = I.t, esc = window.rcEsc, $ = id => document.getElementById(id);
@@ -12,7 +12,7 @@
     fcOn: '15. Forecast|Enabled', fcMin: '15. Forecast|Warn below (min)', fcRestart: '15. Forecast|Restart notification', fixSpawn: '19. Game memory fixes|Bot spawn data after raid', fixBrain: '19. Game memory fixes|Dead bot brains', fixCoroutine: '19. Game memory fixes|Per-bot coroutine garbage',
     overlayOn: '3. General|Show overlay', overlayFps: '3. General|Overlay FPS', overlayCount: '3. General|Overlay mod bar count', webOn: '18. Web page|Enabled', webPort: '18. Web page|Port', webLan: '18. Web page|Allow LAN',
     s9: 'S9 FastCompression|Enabled', s9Level: 'S9 FastCompression|Level', s12: 'S12 IsolatedBotRandomisation|Enabled', 
-    c1: 'C1 MenuVideo|Enabled', c2: 'C2 AirdropPhysics|Enabled', debug: 'Debug|Enabled', debugGap: 'Debug|SummaryIntervalMinutes', debugSlow: 'Debug|SlowRequestMs', debugKeep: 'Debug|KeepFiles',
+    c1: 'C1 MenuVideo|Enabled', c2: 'C2 AirdropPhysics|Enabled', p2: 'P2 BtrSuspension|Enabled', p3: 'P3 Tripwire|Enabled', p4: 'P4 HeadExtrusion|Enabled', p5: 'P5 ViewmodelInterp|Enabled', l1: 'L1 Loading|Enabled', f1: 'F1 GlassCulling|Enabled', f2: 'F2 PrismExposure|Percent', f3: 'F3 DistantShadows|Enabled', f4: 'F4 BloomInput|Percent', f5: 'F5 SkipNeutralFx|Enabled', o1: 'O1 OpticCameraGuard|Enabled', debug: 'Debug|Enabled', debugGap: 'Debug|SummaryIntervalMinutes', debugSlow: 'Debug|SlowRequestMs', debugKeep: 'Debug|KeepFiles',
     gfxLitter: 'Graphics.Categories|Litter', gfxRubble: 'Graphics.Categories|Rubble', gfxCasings: 'Graphics.Categories|Casings', gfxFood: 'Graphics.Categories|Food', gfxPuddles: 'Graphics.Categories|Puddles', gfxGlass: 'Graphics.Categories|Glass', gfxParticles: 'Graphics.Tuning|ReduceParticles', gfxSoftParticles: 'Graphics.Tuning|SoftParticles', gfxSoftVeg: 'Graphics.Tuning|SoftVegetation', gfxReflect: 'Graphics.Tuning|RealtimeReflections', gfxShadows: 'Graphics.Tuning|Shadows', gfxLights: 'Graphics.Tuning|PixelLights', gfxLod: 'Graphics.Tuning|Lod', gfxGrass: 'Graphics.Tuning|Grass', gfxMuzzle: 'Graphics.Tuning|OtherMuzzleShadows', gfxShellCap: 'Graphics.Tuning|ShellCap', gfxDelay: 'Graphics.Advanced|StartDelaySeconds', gfxBudget: 'Graphics.Advanced|FrameBudgetMs', gfxDistance: 'Graphics.Advanced|HideDistanceMeters', gfxChanges: 'Graphics.Advanced|MaxVisibilityChangesPerFrame'
   };
   const shortcut = '3. General|Diagnostic mode key';
@@ -70,7 +70,7 @@
       if (el.type === 'checkbox') el.checked = value; else el.value = value;
       if (el.type === 'number') { if (it.min != null) el.min = it.min; if (it.max != null) el.max = it.max; el.step = it.type === 'int' ? '1' : 'any'; }
       const feature = el.dataset.parentFeature;
-      el.disabled = feature === 'server' ? !state.serverReady : feature === 'graphics' ? !state.graphicsAvailable || !flags.graphics : !state.memoryAvailable || !flags.memory;
+      el.disabled = !!it.locked || (feature === 'server' ? !state.serverReady : feature === 'graphics' ? !state.graphicsAvailable || !flags.graphics : !state.memoryAvailable || !flags.memory);
     });
     document.querySelectorAll('[data-feature-toggle]').forEach(el => { const f = el.dataset.featureToggle; el.checked = flags[f]; el.disabled = f === 'server' ? !state.serverReady : f === 'graphics' ? !state.graphicsAvailable : !state.memoryAvailable; });
     document.querySelectorAll('[data-preset]').forEach(el => el.setAttribute('aria-pressed', String(setup === el.dataset.preset)));
@@ -87,7 +87,7 @@
     I.apply(); renderComparison(); if ($('cleanup-button')) $('cleanup-button').disabled = !state.memoryAvailable || state.gameRunning === false;
   }
   function control(it) {
-    const label = ' aria-label="' + esc(it.name) + '"';
+    const label = ' aria-label="' + esc(it.name) + '"' + (it.locked ? ' disabled' : '');
     if (it.type === 'bool') return '<input type="checkbox"' + label + (it.v.toLowerCase() === 'true' ? ' checked' : '') + '>';
     if (it.type === 'list') return '<select' + label + '>' + it.opts.map(o => '<option' + (o === it.v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
     return '<input type="' + (['float','int'].includes(it.type) ? 'number' : 'text') + '"' + label + ' value="' + esc(it.v) + '"' + (it.min != null ? ' min="' + it.min + '" max="' + it.max + '"' : '') + ' step="' + (it.type === 'int' ? '1' : 'any') + '">';

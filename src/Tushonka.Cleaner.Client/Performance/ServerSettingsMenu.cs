@@ -165,6 +165,23 @@ internal sealed class ServerSettingsMenu
         _language.SettingChanged += (_, _) => ApplyLanguage();
     }
 
+    /// <summary>
+    /// 다른 곳에서 Bind한 항목(FuckThisLoadingScreen 설정)을 이 메뉴의 한/영 전환과 웹 목록에 넣습니다. 영어는 원래 이름·설명을 씁니다.
+    /// </summary>
+    internal void Adopt(ConfigEntryBase entry, string catKo, string catEn, string nameKo, string descKo, int order)
+    {
+        ConfigurationManagerAttributes? attributes = null;
+        foreach (object tag in entry.Description.Tags ?? Array.Empty<object>())
+            if (tag is ConfigurationManagerAttributes a) attributes = a;
+        if (attributes == null || attributes.Browsable == false) return;
+        string nameEn = attributes.DispName ?? entry.Definition.Key;
+        string descEn = attributes.Description ?? entry.Description.Description ?? "";
+        var category = new Cat(catKo, catEn);
+        _texts.Add(new Texts { Attributes = attributes, Category = category, NameKo = nameKo, NameEn = nameEn, DescKo = descKo, DescEn = descEn });
+        ClientEntries.Add(new ClientEntry { Entry = entry, CategoryKo = catKo, CategoryEn = catEn, Order = order, NameKo = nameKo, NameEn = nameEn, DescKo = descKo, DescEn = descEn });
+        ApplyLanguage();
+    }
+
     private sealed class DarkarchonBinder(ServerSettingsMenu menu, ConfigFile config) : Darkarchon.DarkarchonSettings.IBinder
     {
         public ConfigEntry<T> Bind<T>(string catKo, string catEn, string section, string key, T defaultValue, int order,

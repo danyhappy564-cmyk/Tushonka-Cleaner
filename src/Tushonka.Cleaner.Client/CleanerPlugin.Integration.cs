@@ -33,7 +33,24 @@ namespace Tushonka.Cleaner.Client
                 Logger.LogInfo("[L] FuckThisLoadingScreen is installed and handles loading, nothing installed here.");
                 return;
             }
-            try { gameObject.AddComponent<Darkarchon.Loading.Plugin>().Init(Config, Logger); }
+            try
+            {
+                gameObject.AddComponent<Darkarchon.Loading.Plugin>().Init(Config, Logger);
+                var menu = Performance.ServerSettingsMenu.Instance;
+                if (menu != null)
+                {
+                    foreach (ConfigDefinition d in Config.Keys.ToList())
+                    {
+                        if (!Darkarchon.Loading.LoadingTexts.Ko.TryGetValue(d.Section + "|" + d.Key, out var ko)) continue;
+                        bool mip = d.Section == "L2 MipStreaming";
+                        int order = 0;
+                        foreach (object tag in Config[d].Description.Tags ?? Array.Empty<object>())
+                            if (tag is ConfigurationManagerAttributes a && a.Order.HasValue) order = a.Order.Value;
+                        menu.Adopt(Config[d], mip ? Darkarchon.Loading.LoadingTexts.MipKo : Darkarchon.Loading.LoadingTexts.LoadingKo,
+                            mip ? Darkarchon.Loading.LoadingTexts.MipEn : Darkarchon.Loading.LoadingTexts.LoadingEn, ko.Name, ko.Desc, order);
+                    }
+                }
+            }
             catch (Exception ex) { Logger.LogWarning("[L] loading features unavailable: " + ex.Message); }
         }
 
