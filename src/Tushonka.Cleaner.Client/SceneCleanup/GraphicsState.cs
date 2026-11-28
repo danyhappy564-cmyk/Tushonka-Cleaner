@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Tushonka.Cleaner.SceneCleanup
 {
-    // LOD 거리 배율은 많이 가림에서만 LodDistancePercent(기본 100%, 곧 원래 그대로)만큼 줄입니다. 1.1.0은 1/1.5 고정이었습니다. 고정값으로 누르면 벽과 바닥이 사라집니다(1.0.0의 0.8·0.5).
+    // LOD 거리 배율: 조금 더 가림 LodBalancedPercent(기본 85%), 많이 가림 LodMaxPercent(기본 67%), 나머지는 원래 값. 1.1.0은 많이 가림만 1/1.5였습니다.
     // 그림자 해상도·거리·분할 수는 읽지도 쓰지도 않습니다. 1.1.0까지 많이 가림이 분할을 2로 줄였는데, 4분할 프리셋은 2분할 위치 값이 0이라
     // 게임이 쓰지 않는 조합이 되어 플레이어 주변에 그림자 경계 원이 생긴다는 제보가 있었습니다(1.2.0에서 뺌).
     // 레이드 중 게임 설정 화면에서 값을 바꾸면 그 값을 새 원래 값으로 받아들입니다. 마지막으로 쓴 값과 다르면 다른 쪽이 바꾼 것입니다.
@@ -45,8 +45,15 @@ namespace Tushonka.Cleaner.SceneCleanup
                 case 4: Adopt(ref shadows,lastShadows,QualitySettings.shadows); WriteShadows(max&&s.Shadows.Value&&shadows==ShadowQuality.All?ShadowQuality.HardOnly:shadows); break;
                 case 5: break; // 예전 그림자 분할 칸. 분할은 건드리지 않습니다.
                 case 6: Adopt(ref pixelLights,lastLights,QualitySettings.pixelLightCount); lastLights=QualitySettings.pixelLightCount=max&&s.Lights.Value?Math.Max(pixelLights/2,0):pixelLights; break;
-                case 7: QualitySettings.lodBias=max&&s.Lod.Value?lodBias*Math.Max(50,Math.Min(100,s.LodDistance.Value))/100f:lodBias; break;
+                case 7: QualitySettings.lodBias=lodBias*LodFactor(level,s); break;
             }
+        }
+        // 간단하게만·끔은 원래 거리, 조금 더 가림과 많이 가림은 설정한 비율(기본 85%·67%).
+        private static float LodFactor(SceneCleanupLevel level,CleanupSettings s)
+        {
+            if(!s.Lod.Value) return 1f;
+            int pct=level==SceneCleanupLevel.Max?s.LodMax.Value:level==SceneCleanupLevel.Balanced?s.LodBalanced.Value:100;
+            return Math.Max(50,Math.Min(100,pct))/100f;
         }
         internal void Restore()
         {
