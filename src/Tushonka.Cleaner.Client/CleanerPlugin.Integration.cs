@@ -14,7 +14,7 @@ namespace Tushonka.Cleaner.Client
     {
         public const string ModGuid = "com.zzap.tushonka.cleaner";
         public const string ModName = "Tushonka Cleaner";
-        public const string ModVersion = "1.1.0";
+        public const string ModVersion = "1.2.0";
 
         private readonly PerformanceModule _performance = new PerformanceModule();
         private readonly ISceneCleanup _sceneCleanup = new ModuleSceneCleanup();
@@ -24,6 +24,18 @@ namespace Tushonka.Cleaner.Client
         private string _legacyWarningEn = "";
         private Dictionary<string, string> _legacyValues;
         private int _migratedCount;
+
+        // FuckThisLoadingScreen(L1·L2): 원작이 깔려 있으면 로딩 경로 전체를 원작이 맡습니다.
+        private void StartDarkarchonLoading()
+        {
+            if (!Darkarchon.DarkarchonGate.Ours("L1"))
+            {
+                Logger.LogInfo("[L] FuckThisLoadingScreen is installed and handles loading, nothing installed here.");
+                return;
+            }
+            try { gameObject.AddComponent<Darkarchon.Loading.Plugin>().Init(Config, Logger); }
+            catch (Exception ex) { Logger.LogWarning("[L] loading features unavailable: " + ex.Message); }
+        }
 
         private void PrepareIntegration()
         {

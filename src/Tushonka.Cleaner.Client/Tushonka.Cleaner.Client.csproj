@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>Tushonka.Cleaner</AssemblyName>
@@ -28,8 +28,17 @@
     <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(Managed)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.ParticleSystemModule"><HintPath>$(Managed)\UnityEngine.ParticleSystemModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.VideoModule"><HintPath>$(Managed)\UnityEngine.VideoModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Comfort.Unity"><HintPath>$(Managed)\Comfort.Unity.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AssetBundleModule"><HintPath>$(Managed)\UnityEngine.AssetBundleModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.StreamingModule"><HintPath>$(Managed)\UnityEngine.StreamingModule.dll</HintPath><Private>false</Private></Reference>
+    <!-- FuckThisLoadingScreen의 아이템 텍스처 스트리밍 패치가 번들 머리말을 읽을 때 씁니다(MIT). 출력 폴더로 복사해 zip에 넣습니다. -->
+    <PackageReference Include="AssetsTools.NET" Version="3.0.0" GeneratePathProperty="true" />
     <Reference Include="Newtonsoft.Json"><HintPath>$(Managed)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
+  <Target Name="CopyAssetsTools" AfterTargets="Build">
+    <ItemGroup><AssetsToolsDll Include="$(PkgAssetsTools_NET)\lib\netstandard2.0\AssetsTools.NET.dll" /></ItemGroup>
+    <Copy SourceFiles="@(AssetsToolsDll)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
+  </Target>
   <Target Name="ValidateSptRoot" BeforeTargets="ResolveReferences">
     <Error Condition="!Exists('$(Managed)\Assembly-CSharp.dll')" Text="SPT 게임 참조가 없습니다. -p:SptRoot=경로를 지정하십시오." />
   </Target>
