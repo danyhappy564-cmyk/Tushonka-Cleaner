@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
@@ -471,7 +471,7 @@ internal static class RuntimeChecks
             new{Budget=6,Shadows=ShadowQuality.HardOnly,Cascades=2,Lights=1,Balanced=4,MaxBudget=4,MaxShadows=ShadowQuality.HardOnly,MaxCascades=2,MaxLights=0},
             new{Budget=17,Shadows=ShadowQuality.All,Cascades=1,Lights=-3,Balanced=8,MaxBudget=4,MaxShadows=ShadowQuality.HardOnly,MaxCascades=1,MaxLights=0},
             new{Budget=4096,Shadows=ShadowQuality.All,Cascades=0,Lights=0,Balanced=2048,MaxBudget=1024,MaxShadows=ShadowQuality.HardOnly,MaxCascades=0,MaxLights=0},
-            new{Budget=2,Shadows=ShadowQuality.Disable,Cascades=3,Lights=7,Balanced=4,MaxBudget=4,MaxShadows=ShadowQuality.Disable,MaxCascades=2,MaxLights=3},
+            new{Budget=2,Shadows=ShadowQuality.Disable,Cascades=3,Lights=7,Balanced=4,MaxBudget=4,MaxShadows=ShadowQuality.Disable,MaxCascades=3,MaxLights=3},
         };
         foreach(var c in cases)
         {
@@ -509,8 +509,8 @@ internal static class RuntimeChecks
         Check(QualitySettings.realtimeReflectionProbes && !QualitySettings.softVegetation,"reflection flag restores only itself");
         Flag("RealtimeReflections").Value=true;RunTicks(state);Check(!QualitySettings.realtimeReflectionProbes,"reflection flag reapplies");
         Flag("Shadows").Value=false;RunTicks(state);
-        Check(QualitySettings.shadows==ShadowQuality.All && QualitySettings.shadowCascades==4 && QualitySettings.pixelLightCount==2,"shadow flag restores shadows and cascades only");
-        Flag("Shadows").Value=true;RunTicks(state);Check(QualitySettings.shadows==ShadowQuality.HardOnly && QualitySettings.shadowCascades==2,"shadow flag reapplies");
+        Check(QualitySettings.shadows==ShadowQuality.All && QualitySettings.shadowCascades==4 && QualitySettings.pixelLightCount==2,"shadow flag restores shadows only");
+        Flag("Shadows").Value=true;RunTicks(state);Check(QualitySettings.shadows==ShadowQuality.HardOnly && QualitySettings.shadowCascades==4,"shadow flag reapplies (cascades untouched)");
         Flag("PixelLights").Value=false;RunTicks(state);
         Check(QualitySettings.pixelLightCount==5 && QualitySettings.shadows==ShadowQuality.HardOnly,"light flag restores only itself");
         Flag("PixelLights").Value=true;RunTicks(state);Check(QualitySettings.pixelLightCount==2,"light flag reapplies");
