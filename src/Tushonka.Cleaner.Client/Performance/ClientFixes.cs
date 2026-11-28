@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System.Runtime.CompilerServices;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -26,9 +26,7 @@ internal static class ClientFixes
     internal static void Apply(ManualLogSource log)
     {
         _log = log;
-        var harmony = new Harmony(PerformanceModule.ModGuid + ".clientfixes");
-        Patch(harmony, "C2 airdrop physics (landed)", AccessTools.Method(typeof(ServerAirDrop), nameof(ServerAirDrop.ManualUpdate)), nameof(AirdropUpdatePostfix));
-        Patch(harmony, "C2 airdrop physics (reused)", AccessTools.Method(typeof(ServerAirDrop), nameof(ServerAirDrop.Init)), nameof(AirdropInitPostfix));
+        // C2 is now FuckThesePhysics' airdrop release (Darkarchon/Physics/AirdropRelease.cs), installed by PhysicsModule with the same setting.
     }
 
     private static void Patch(Harmony harmony, string name, System.Reflection.MethodInfo? target, string postfix)
@@ -122,35 +120,4 @@ internal static class ClientFixes
 
         PausedByUs.Clear();
     }
-
-    // ---------------------------------------------------------------- C2 landed airdrop physics
-
-    // Checked in Assembly-CSharp 4.1: ServerAirDrop.Init calls PhysicsExtensions.UpdateController.SupportRigidbody, and
-    // nothing ever calls UnsupportRigidbody for it. UpdateController.CheckRigidbodiesDone keeps Simulation.UpdateEnabled
-    // on while any listed body is active in the hierarchy, so after one airdrop Physics.Simulate ran every frame until the
-    // raid ended. The crate only reaches EAirdropFallingStage.Landed after RotateAfterDrop has finished, and from then on
-    // ManualUpdate moves nothing, so the body is taken off the list at that point. The colliders stay in the scene.
-    // ServerAirDrop exists only where the drop is simulated (solo, or the Fika host).
-    private static readonly ConditionalWeakTable<ServerAirDrop, object> Released = new();
-    private static readonly object Marker = new();
-
-    private static void AirdropUpdatePostfix(ServerAirDrop __instance)
-    {
-        try
-        {
-            if (__instance._fallingStage != EAirdropFallingStage.Landed || !AirdropPhysics.Value || Released.TryGetValue(__instance, out _)) return;
-            Released.Add(__instance, Marker);
-            var body = __instance.SyncObjectRigidbody;
-            if (body == null) return;
-            PhysicsExtensions.UpdateController.UnsupportRigidbody(body);
-            _log?.LogInfo("[C2] airdrop landed: its rigidbody no longer keeps the map's physics running");
-        }
-        catch (Exception ex)
-        {
-            Fail("C2 airdrop physics", ex);
-        }
-    }
-
-    // A crate taken from the pool registers itself again: watch for its landing again.
-    private static void AirdropInitPostfix(ServerAirDrop __instance) => Released.Remove(__instance);
 }

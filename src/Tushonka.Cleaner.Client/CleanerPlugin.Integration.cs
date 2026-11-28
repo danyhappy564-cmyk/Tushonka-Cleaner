@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -28,6 +28,7 @@ namespace Tushonka.Cleaner.Client
         private void PrepareIntegration()
         {
             _conflicts = LegacyConflicts.Detect(Chainloader.PluginInfos.Keys);
+            Darkarchon.DarkarchonGate.Decide(Logger);
             _ramEnabled = !_conflicts.Memory;
             if (_conflicts.Any)
             {

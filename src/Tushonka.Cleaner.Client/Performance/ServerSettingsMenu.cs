@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -153,7 +153,11 @@ internal sealed class ServerSettingsMenu
             "켜면 상자가 땅에 완전히 내려앉은 뒤 목록에서만 뺍니다. 상자 위에 올라가기·루팅은 그대로입니다. 레이드 중에 켜면 그 뒤에 떨어지는 상자부터 적용됩니다. 상자를 시뮬레이션하는 쪽(솔로, Fika 호스트)에서만 동작합니다.",
             "An airdrop crate is added to the game's physics list when it starts falling and is never taken off. While anything is on that list the game simulates the whole map's physics every frame, so one airdrop keeps it running until the raid ends (1-3 ms a frame depending on map and bots). " +
             "With this on the crate is taken off the list once it has fully landed. Standing on it and looting work as before. Switched on mid-raid it applies to crates that land afterwards. Works where the crate is simulated (solo, or the Fika host).",
-            sendsToServer: false);
+            sendsToServer: false, ownerId: "P1");
+
+        Darkarchon.DarkarchonSettings.BindPhysics((section, key, order, nameKo, nameEn, descKo, descEn, id) =>
+            Bind(config, section, key, new Cat("10. 물리 계산 낭비 줄이기 (darkarchon)", "10. Physics waste (darkarchon)"), true, order,
+                nameKo, nameEn, descKo, descEn, sendsToServer: false, ownerId: id));
 
         ApplyLanguage();
         _language.SettingChanged += (_, _) => ApplyLanguage();
@@ -170,9 +174,16 @@ internal sealed class ServerSettingsMenu
     }
 
     private ConfigEntry<T> Bind<T>(ConfigFile config, string section, string key, Cat category, T defaultValue, int order,
-        string nameKo, string nameEn, string descKo, string descEn, AcceptableValueBase? range = null, bool sendsToServer = true)
+        string nameKo, string nameEn, string descKo, string descEn, AcceptableValueBase? range = null, bool sendsToServer = true, string? ownerId = null)
     {
-        var attributes = new ConfigurationManagerAttributes { Category = category.Ko, DispName = nameKo, Description = descKo, Order = order };
+        bool locked = false;
+        if (ownerId != null && !Darkarchon.DarkarchonGate.Ours(ownerId))
+        {
+            nameKo += " — " + Darkarchon.DarkarchonGate.OwnerText(ownerId, true);
+            nameEn += " — " + Darkarchon.DarkarchonGate.OwnerText(ownerId, false);
+            locked = true;
+        }
+        var attributes = new ConfigurationManagerAttributes { Category = category.Ko, DispName = nameKo, Description = descKo, Order = order, ReadOnly = locked ? true : null };
         _texts.Add(new Texts { Attributes = attributes, Category = category, NameKo = nameKo, NameEn = nameEn, DescKo = descKo, DescEn = descEn });
         var entry = config.Bind(section, key, defaultValue, new ConfigDescription(descKo, range, attributes));
         if (section != "Language")

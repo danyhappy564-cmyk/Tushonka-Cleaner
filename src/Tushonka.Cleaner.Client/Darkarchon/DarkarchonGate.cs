@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using System.Collections.Generic;
+using BepInEx;
+using BepInEx.Bootstrap;
+using BepInEx.Configuration;
+using BepInEx.Logging;
+
+namespace Tushonka.Cleaner.Client.Darkarchon
+{
+    /// <summary>
+    /// darkarchon의 원작 모드가 같이 깔렸는지 시작 때 한 번 보고, 기능마다 누가 맡을지 정합니다.
+    /// 원작이 맡는 기능은 우리 패치를 아예 설치하지 않습니다(같은 함수를 두 번 고치면 원작의 IL 검사가 실패합니다).
+    /// CleanerPlugin에 SoftDependency가 걸려 있어 원작의 Awake(설정 Bind)가 우리보다 먼저 끝납니다.
+    /// </summary>
+    internal static class DarkarchonGate
+    {
+        private static readonly Dictionary<string, FeatureOwner> Owners = new Dictionary<string, FeatureOwner>();
+        private static readonly Dictionary<string, string> Versions = new Dictionary<string, string>();
+        private static bool decided;
+        internal static bool Hollywood { get; private set; }
+        internal static bool FikaHeadless { get; private set; }
+
+        internal static void Decide(ManualLogSource log)
+        {
+            if (decided) return;
+            decided = true;
+            foreach (var guid in DarkarchonCompat.HollywoodGuids) if (Chainloader.PluginInfos.ContainsKey(guid)) Hollywood = true;
+            FikaHeadless = Chainloader.PluginInfos.ContainsKey("com.fika.headless");
+
+            var anyMatched = new Dictionary<string, bool>();
+            foreach (var f in DarkarchonCompat.Features)
+            {
+                var config = OriginalConfig(f.OriginalGuid);
+                if (config == null || f.Key == null) continue;
+                if (config.ContainsKey(new ConfigDefinition(f.Section, f.Key))) anyMatched[f.OriginalGuid] = true;
+            }
+
+            foreach (var f in DarkarchonCompat.Features)
+            {
+                bool loaded = Chainloader.PluginInfos.ContainsKey(f.OriginalGuid);
+                var config = OriginalConfig(f.OriginalGuid);
+                bool hasKey = loaded && (f.Key == null || (config != null && config.ContainsKey(new ConfigDefinition(f.Section, f.Key))));
+                bool matched = f.Key == null || anyMatched.ContainsKey(f.OriginalGuid);
+                Owners[f.Id] = DarkarchonCompat.Decide(loaded, hasKey, matched, f.OffWithHollywood && Hollywood);
+            }
+
+            foreach (var guid in new[] { DarkarchonCompat.PhysicsGuid, DarkarchonCompat.LoadingGuid, DarkarchonCompat.FxGuid, DarkarchonCompat.OpticsGuid, DarkarchonCompat.CullingGuid, DarkarchonCompat.JitGuid })
+            {
+                if (!Chainloader.PluginInfos.TryGetValue(guid, out var info)) continue;
+                Versions[guid] = info.Metadata.Version.ToString();
+                bool known = guid != DarkarchonCompat.CullingGuid && guid != DarkarchonCompat.JitGuid;
+                log.LogInfo($"[darkarchon] {info.Metadata.Name} {info.Metadata.Version} detected" +
+                            (known ? (anyMatched.ContainsKey(guid) || NoKeys(guid) ? "" : " (none of its known settings found: it keeps all of its features)") : " (used side by side, nothing overlaps)"));
+            }
+
+            var parts = new List<string>();
+            foreach (var f in DarkarchonCompat.Features) parts.Add(f.Id + "=" + Owners[f.Id]);
+            log.LogInfo("[darkarchon] feature owners: " + string.Join(" ", parts) + (Hollywood ? " (Hollywood present)" : ""));
+        }
+
+        private static bool NoKeys(string guid)
+        {
+            foreach (var f in DarkarchonCompat.Features) if (f.OriginalGuid == guid && f.Key != null) return false;
+            return true;
+        }
+
+        private static ConfigFile OriginalConfig(string guid) =>
+            Chainloader.PluginInfos.TryGetValue(guid, out var info) && info.Instance is BaseUnityPlugin plugin ? plugin.Config : null;
+
+        internal static FeatureOwner Owner(string id) => Owners.TryGetValue(id, out var o) ? o : FeatureOwner.Tushonka;
+
+        internal static bool Ours(string id) => Owner(id) == FeatureOwner.Tushonka;
+
+        /// <summary>F12·웹에 붙이는 안내입니다. 우리가 맡으면 빈 문자열.</summary>
+        internal static string OwnerText(string id, bool korean)
+        {
+            var f = DarkarchonCompat.Find(id);
+            switch (Owner(id))
+            {
+                case FeatureOwner.Original:
+                    return korean ? $"{f.OriginalName}가 맡는 중(그쪽 설정을 따름)" : $"Handled by {f.OriginalName} (its own settings apply)";
+                case FeatureOwner.Disabled:
+                    return korean ? "할리우드 FX·그래픽이 있어 끔" : "Off because Hollywood FX/Graphics is installed";
+                default:
+                    return "";
+            }
+        }
+    }
+}

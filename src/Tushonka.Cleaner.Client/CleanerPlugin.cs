@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -20,6 +20,12 @@ namespace Tushonka.Cleaner.Client
     [BepInDependency("com.cactuspie.ramcleanerinterval", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("com.TYR.DeClutter", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("com.echostarz.compoundingperf.client", BepInDependency.DependencyFlags.SoftDependency)]
+    // darkarchon의 원작이 먼저 로드되어야 설정 키로 누가 맡을지 정할 수 있습니다(DarkarchonGate).
+    [BepInDependency("com.rootdarkarchon.fuckthesephysics", BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency("com.rootdarkarchon.fuckthisloadingscreen", BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency("com.rootdarkarchon.fuckthesefx", BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency("com.rootdarkarchon.fucktheseoptics", BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
     public partial class CleanerPlugin : BaseUnityPlugin
     {
         private const float RaidStartFallbackSeconds = 120f;
@@ -236,6 +242,7 @@ namespace Tushonka.Cleaner.Client
         internal void OnDestroy()
         {
             if (!_conflicts.Graphics) _sceneCleanup.Shutdown();
+            Darkarchon.PhysicsFixes.PhysicsModule.Uninstall();
             GarbageCollector.GCModeChanged -= OnGcModeChanged;
             _web?.Stop();
             _combat?.Unbind();

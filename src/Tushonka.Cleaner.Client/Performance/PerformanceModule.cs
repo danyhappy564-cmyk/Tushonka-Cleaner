@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.IO;
 using BepInEx.Configuration;
@@ -80,6 +80,10 @@ internal sealed class PerformanceModule
             _menu = new ServerSettingsMenu(config, logger);
             Settings = config.Keys.Where(k => !previous.Contains(k)).Select(k => config[k]).ToArray();
             ClientFixes.Apply(logger);
+            Darkarchon.DarkarchonSettings.BindPhysicsDebug(config);
+            Darkarchon.PhysicsFixes.PhysicsModule.Install(logger, ClientFixes.AirdropPhysics, Darkarchon.DarkarchonSettings.Btr,
+                Darkarchon.DarkarchonSettings.Tripwire, Darkarchon.DarkarchonSettings.HeadExtrusion, Darkarchon.DarkarchonSettings.ViewmodelInterp,
+                Darkarchon.DarkarchonSettings.LogGate, Darkarchon.DarkarchonSettings.VerifyExtrusion, Darkarchon.DarkarchonSettings.TracePose);
 
             Log.LogInfo($"{ModName} ready");
         }
@@ -94,6 +98,7 @@ internal sealed class PerformanceModule
         if (_menu == null) return;
         _menu?.Update();
         ClientFixes.Tick();
+        Darkarchon.PhysicsFixes.PhysicsModule.Tick();
     }
 
     internal void Shutdown()
