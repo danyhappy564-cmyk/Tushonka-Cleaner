@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+﻿// SPDX-License-Identifier: GPL-3.0-only
 using BepInEx.Configuration;
 
 namespace Tushonka.Cleaner.SceneCleanup
@@ -7,6 +7,7 @@ namespace Tushonka.Cleaner.SceneCleanup
     {
         internal readonly ConfigEntry<SceneCleanupLevel> Level;
         internal readonly ConfigEntry<float> Delay, Budget, Distance;
+        internal readonly ConfigEntry<int> LodDistance;
         internal readonly ConfigEntry<bool>[] Categories = new ConfigEntry<bool>[7];
         internal readonly ConfigEntry<bool> Particles, SoftParticles, SoftVegetation, Reflections, Shadows, Lights, Lod, Grass, ShellCap, MuzzleShadows;
         internal readonly ConfigEntry<int> ChangesPerFrame;
@@ -26,7 +27,9 @@ namespace Tushonka.Cleaner.SceneCleanup
             Reflections=Flag(config,"RealtimeReflections","실시간 반사 끄기","Disable realtime reflections");
             Shadows=Flag(config,"Shadows","그림자 품질 줄이기","Reduce shadow quality");
             Lights=Flag(config,"PixelLights","픽셀 조명 수 줄이기","Reduce pixel light count");
-            Lod=Flag(config,"Lod","먼 모델 단순화(많이 가림에서만 1.5배 빠르게)","Simplify distant models (Max only, 1.5x sooner)");
+            Lod=Flag(config,"Lod","먼 물체 거리 줄이기(많이 가림에서만, 아래 % 적용)","Shorten distant object distance (Max only, uses the % below)");
+            // 1.2.0(#111): 1.1.0의 고정 2/3 거리는 약 3~5% 프레임을 얻는 대신 드럼통 같은 물체가 원래보다 1/3 일찍 사라졌습니다. 기본은 원래 거리입니다.
+            LodDistance=config.Bind("Graphics.Tuning","LodDistancePercent",100,new ConfigDescription("많이 가림에서 먼 물체가 사라지는 거리(게임 원래 거리 대비 %). 100이면 원래 그대로이고, 67이면 1.1.0처럼 1/3 일찍 사라지는 대신 프레임이 약 3~5% 오릅니다(세관 측정). / Distance at which far objects disappear at Max, as % of the game's own distance. 100 keeps it; 67 matches 1.1.0, objects vanish a third sooner for about 3-5% more FPS (measured on Customs).",new AcceptableValueRange<int>(50,100)));
             Grass=config.Bind("Graphics.Tuning","Grass",true,"풀 끄기. 많이 가림에서만 적용합니다. 봇의 시야는 바뀌지 않습니다. / Turn off grass. Max only. Bot vision does not change.");
             ShellCap=config.Bind("Graphics.Tuning","ShellCap",true,"버려진 탄피 수 상한. 끔을 뺀 모든 단계에서 적용하며 끄면 게임 원래 동작을 사용합니다. / Limit ejected used shell count. Applies at every level except Off; disable to use original behaviour.");
             MuzzleShadows=Flag(config,"OtherMuzzleShadows","다른 사람의 총구 화염 그림자 끄기","Disable other players' muzzle light shadows");

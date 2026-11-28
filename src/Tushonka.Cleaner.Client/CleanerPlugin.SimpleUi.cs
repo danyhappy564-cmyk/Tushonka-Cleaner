@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
@@ -81,6 +81,7 @@ namespace Tushonka.Cleaner.Client
                 new ConfigDescription("그래픽 세부 설정 / Graphics details", null, new ConfigurationManagerAttributes { Browsable = false }));
             foreach (var key in new[] { "Litter", "Rubble", "Casings", "Food", "Puddles", "Glass", "Decals" }) Flag("Graphics.Categories", key);
             foreach (var key in new[] { "ReduceParticles", "SoftParticles", "SoftVegetation", "RealtimeReflections", "Shadows", "PixelLights", "Lod", "Grass", "ShellCap", "OtherMuzzleShadows" }) Flag("Graphics.Tuning", key);
+            Config.Bind("Graphics.Tuning", "LodDistancePercent", 100, new ConfigDescription("먼 물체 거리(%) / Distant object distance (%)", new AcceptableValueRange<int>(50, 100), new ConfigurationManagerAttributes { Browsable = false }));
             Config.Bind("Graphics.Advanced", "StartDelaySeconds", 10f, new ConfigDescription("검사 대기 시간(초) / Start delay (s)", new AcceptableValueRange<float>(0, 120), new ConfigurationManagerAttributes { Browsable = false }));
             Config.Bind("Graphics.Advanced", "FrameBudgetMs", 2f, new ConfigDescription("프레임당 작업 시간(ms) / Work per frame (ms)", new AcceptableValueRange<float>(.1f, 4), new ConfigurationManagerAttributes { Browsable = false }));
             Config.Bind("Graphics.Advanced", "HideDistanceMeters", 80f, new ConfigDescription("가리는 거리(m) / Hide distance (m)", new AcceptableValueRange<float>(20, 300), new ConfigurationManagerAttributes { Browsable = false }));
@@ -206,7 +207,8 @@ namespace Tushonka.Cleaner.Client
             if (recommended) QuickSetup(true);
             else if (!later)
             {
-                SetServerLevel(_chooseServer ? "recommended" : "off");
+                SetServerLevel(_chooseServer ? "recommended" : "off");
+
             }
             _onboardingDone.Value = true;
             ServerSettingsMenu.Instance?.SetSetupPending(false);
