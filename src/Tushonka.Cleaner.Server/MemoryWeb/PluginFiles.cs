@@ -155,6 +155,28 @@ internal sealed class PluginFiles
         return (web, locked);
     }
 
+    /// <summary>게임이 마지막으로 켜졌을 때 감지한 다른 모드 목록(웹 '감지한 다른 모드' 칸)입니다. 없거나 버전이 다르면 빈 목록.</summary>
+    public List<Dictionary<string, string>> DetectedMods()
+    {
+        var list = new List<Dictionary<string, string>>();
+        var path = DataDir is null ? null : Path.Combine(DataDir, "darkarchon-owners.json");
+        if (path is null || !File.Exists(path)) return list;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("version", out var v) || v.GetString() != new ModMetadata().Version.ToString()) return list;
+            if (root.TryGetProperty("mods", out var mods) && mods.ValueKind == JsonValueKind.Array)
+                foreach (var m in mods.EnumerateArray())
+                    list.Add(m.EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetString() ?? "", StringComparer.Ordinal));
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException)
+        {
+            // 게임이 쓰는 중이면 빈 목록.
+        }
+        return list;
+    }
+
     /// <summary>
     /// Checks <paramref name="value"/> against the entry's type/range/choices (clamping numbers like BepInEx does) and
     /// writes it into the .cfg line "key = value" of its section. Returns the stored value, or throws FormatException.

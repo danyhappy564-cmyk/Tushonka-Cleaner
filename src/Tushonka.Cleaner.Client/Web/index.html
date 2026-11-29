@@ -28,6 +28,7 @@
       </div>
       <div class="setup-result" aria-live="polite"><span><span class="muted" data-i18n="currentSetup"></span> <b data-current-setup></b></span><span class="small muted" data-i18n="localOnly"></span></div>
       <p class="selected-features" data-current-features></p>
+      <div class="detected-mods" data-detected-mods hidden></div>
       </div>
       <div class="feature-panel" id="panel-memory" role="tabpanel" aria-labelledby="tab-memory" tabindex="0" hidden>
         <div class="panel-heading"><div><h2 data-i18n="memFeature"></h2><p data-i18n="memoryLead"></p></div><span class="timing" data-timing></span></div>
@@ -59,6 +60,7 @@
           <label class="mode-card"><input type="radio" name="server-level" value="off" data-setting="serverLevel"><strong data-i18n="offPreset"></strong><span class="mode-use" data-i18n="serverOff"></span></label>
         </div></fieldset>
         <p class="inline-note" data-server-summary aria-live="polite"></p><p class="small muted" data-i18n="serverProposal"></p>
+        <div class="detected-mods" data-detected-mods hidden></div>
         <details class="disclosure advanced-block" id="advanced-server"><summary><span data-i18n="advanced"></span><span class="summary-hint" data-i18n="advServerHint"></span></summary><div class="details-body" data-advanced="server"></div></details>
       </div>
       <div class="feature-panel" id="panel-graphics" role="tabpanel" aria-labelledby="tab-graphics" tabindex="0" hidden>
@@ -70,6 +72,7 @@
           <label class="mode-card"><input type="radio" name="graphics-level" value="off" data-setting="graphicsLevel"><strong data-i18n="graphicsNone"></strong><span class="mode-use" data-i18n="gfxNoneUse"></span><span class="mode-does" data-i18n="gfxNoneDoes"></span><span class="mode-cost" data-i18n="gfxNoneEffect"></span></label>
         </div></fieldset>
         <p class="inline-note" data-i18n="marksTiming"></p>
+        <div class="detected-mods" data-detected-mods hidden></div>
         <details class="disclosure advanced-block" id="advanced-graphics"><summary><span data-i18n="advanced"></span><span class="summary-hint" data-i18n="advGraphicsHint"></span></summary><div class="details-body" data-advanced="graphics"></div></details>
       </div>
     </section>

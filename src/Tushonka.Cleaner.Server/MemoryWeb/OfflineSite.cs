@@ -191,6 +191,7 @@ internal sealed class OfflineSite
             onboardingDone = string.Equals(Value("Internal|Onboarding completed", "false"), "true", StringComparison.OrdinalIgnoreCase),
             gameRunning = false,
             daOwners = _files.Owners().Web,
+            detectedMods = _files.DetectedMods(),
         };
     }
 

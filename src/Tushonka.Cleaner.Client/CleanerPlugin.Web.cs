@@ -212,7 +212,7 @@ namespace Tushonka.Cleaner.Client
                             if (tag is ConfigurationManagerAttributes a && a.ReadOnly == true)
                                 locked.Add(c.Entry.Definition.Section + "|" + c.Entry.Definition.Key);
                 File.WriteAllText(System.IO.Path.Combine(directory, "darkarchon-owners.json"),
-                    Newtonsoft.Json.JsonConvert.SerializeObject(new { version = typeof(CleanerPlugin).Assembly.GetName().Version.ToString(3), web = DarkarchonOwnerNotes(), locked }),
+                    Newtonsoft.Json.JsonConvert.SerializeObject(new { version = typeof(CleanerPlugin).Assembly.GetName().Version.ToString(3), web = DarkarchonOwnerNotes(), locked, mods = DetectedMods() }),
                     new UTF8Encoding(false));
             }
             catch (Exception ex)

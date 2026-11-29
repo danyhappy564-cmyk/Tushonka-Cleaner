@@ -28,6 +28,23 @@ public sealed class DarkarchonFeature
     }
 }
 
+public enum KnownModEffect { Handover, Lock, Alongside }
+
+/// <summary>웹에 '감지한 다른 모드'로 보여 줄 모드 하나와, 그 모드가 있을 때 투숀카가 어떻게 하는지입니다.</summary>
+public sealed class KnownMod
+{
+    public string Guid { get; }
+    public string Name { get; }
+    public KnownModEffect Effect { get; }
+    public string Ko { get; }
+    public string En { get; }
+
+    public KnownMod(string guid, string name, KnownModEffect effect, string ko, string en)
+    {
+        Guid = guid; Name = name; Effect = effect; Ko = ko; En = en;
+    }
+}
+
 /// <summary>원작이 같이 깔렸을 때 겹치는 기능을 물려주는 규칙입니다(darkarchon이 허락하며 붙인 조건).</summary>
 public static class DarkarchonCompat
 {
@@ -77,6 +94,40 @@ public static class DarkarchonCompat
         if (originalLoaded && (originalHasKey || !originalAnyKeyMatched)) return FeatureOwner.Original;
         return blocked ? FeatureOwner.Disabled : FeatureOwner.Tushonka;
     }
+
+    /// <summary>
+    /// 웹 '감지한 다른 모드'에 보이는 모드들입니다. Handover = darkarchon 원작(겹치는 기능을 넘김, 문구는 실제 담당으로 만듦),
+    /// Lock = 투숀카 기능 일부를 끔, Alongside = 코드를 확인했고 겹치지 않아 같이 씀.
+    /// </summary>
+    public static readonly IReadOnlyList<KnownMod> KnownMods = new[]
+    {
+        new KnownMod(PhysicsGuid, "FuckThesePhysics", KnownModEffect.Handover, "", ""),
+        new KnownMod(LoadingGuid, "FuckThisLoadingScreen", KnownModEffect.Handover, "", ""),
+        new KnownMod(FxGuid, "FuckTheseFX", KnownModEffect.Handover, "", ""),
+        new KnownMod(OpticsGuid, "FuckTheseOptics", KnownModEffect.Handover, "", ""),
+        new KnownMod(CullingGuid, "FuckThisCulling", KnownModEffect.Alongside,
+            "겹치는 기능이 없어 같이 씁니다. 이 모드의 가림 기능이 켜져 있으면 스트리트 유리 가림(F1)이 양보합니다.",
+            "Nothing overlaps, so both run. While its culling is on, the Streets glass culling fix (F1) steps aside."),
+        new KnownMod(JitGuid, "FuckThisJIT", KnownModEffect.Alongside, "겹치는 기능이 없어 같이 씁니다.", "Nothing overlaps, so both run."),
+        new KnownMod("com.janky.hollywoodfx", "Hollywood FX", KnownModEffect.Lock,
+            "블룸 입력 축소(F4)와 화면 효과 건너뛰기(F5)를 끕니다. 이 모드가 블룸·후처리를 다시 짭니다.",
+            "Bloom input scaling (F4) and effect skipping (F5) are off: this mod rebuilds bloom and post-processing."),
+        new KnownMod("com.janky.hollywoodgraphics", "Hollywood Graphics", KnownModEffect.Lock,
+            "블룸 입력 축소(F4)와 화면 효과 건너뛰기(F5)를 끕니다. 이 모드가 블룸·후처리를 다시 짭니다.",
+            "Bloom input scaling (F4) and effect skipping (F5) are off: this mod rebuilds bloom and post-processing."),
+        new KnownMod(TraceSixGuid, "TraceSix", KnownModEffect.Lock,
+            "먼 그림자 수정(F3)을 끕니다. TraceSix는 원래 크기의 먼 그림자 정보에 자기 그림자를 합칩니다.",
+            "The distant shadow fix (F3) is off: TraceSix merges its own shadows into the full-size distant shadow mask."),
+        new KnownMod("com.epicrangetime.projectrefresh", "Project Refresh", KnownModEffect.Alongside,
+            "겹치는 기능이 없습니다. 스트리트 유리 가림(F1)이 이 모드가 바꾼 창문도 유리로 처리합니다.",
+            "Nothing overlaps. The Streets glass culling fix (F1) also handles the windows this mod swaps in."),
+        new KnownMod("com.Amanda.Graphics", "Amands's Graphics", KnownModEffect.Alongside, "겹치는 기능이 없어 같이 씁니다.", "Nothing overlaps, so both run."),
+        new KnownMod("com.matsix.cloudsix", "CloudSix", KnownModEffect.Alongside, "겹치는 기능이 없어 같이 씁니다.", "Nothing overlaps, so both run."),
+        new KnownMod("com.matsix.fogsix", "FogSix", KnownModEffect.Alongside, "겹치는 기능이 없어 같이 씁니다.", "Nothing overlaps, so both run."),
+        new KnownMod("com.matsix.pomsix", "POMSix", KnownModEffect.Alongside, "겹치는 기능이 없어 같이 씁니다.", "Nothing overlaps, so both run."),
+        new KnownMod("com.matsix.aosix", "AOSix", KnownModEffect.Alongside, "겹치는 기능이 없어 같이 씁니다.", "Nothing overlaps, so both run."),
+        new KnownMod("com.matsix.reflectsix", "ReflectSix", KnownModEffect.Alongside, "겹치는 기능이 없어 같이 씁니다.", "Nothing overlaps, so both run."),
+    };
 
     /// <summary>깔려 있는 첫 차단 모드의 이름입니다. 없으면 null.</summary>
     public static string BlockedBy(DarkarchonFeature f, System.Func<string, bool> installed)

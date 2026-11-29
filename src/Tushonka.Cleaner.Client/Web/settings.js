@@ -57,6 +57,14 @@
     if (!note) { note = document.createElement('p'); note.className = 'lock-note'; row.firstElementChild?.append(note); }
     note.textContent = owned[I.language()] || owned.en || '';
   }
+  // 감지한 다른 모드(darkarchon 원작·그래픽 모드)와 그 때문에 투숀카가 어떻게 하는지. 게임을 켤 때 확인한 목록입니다.
+  function renderDetected() {
+    const mods = state.detectedMods || [], lang = I.language();
+    document.querySelectorAll('[data-detected-mods]').forEach(host => {
+      host.hidden = !mods.length; if (!mods.length) { host.replaceChildren(); return; }
+      host.innerHTML = '<strong>' + esc(t('detectedTitle')) + '</strong><ul>' + mods.map(m => '<li class="detected-' + esc(m.kind) + '"><span class="detected-badge">' + esc(t('detected_' + m.kind)) + '</span> <b>' + esc(m.name) + '</b> <span class="muted">' + esc(m.version || '') + '</span><br>' + esc(m[lang] || m.en || '') + '</li>').join('') + '</ul><p class="small muted">' + esc(t('detectedHelp')) + '</p>';
+    });
+  }
   function renderComparison() {
     const host = $('mode-comparison'); if (!host) return;
     const modes = ['game','check','analysis','leak','off'], labels = ['modeGame','modeCheck','modeAnalysis','modeLeak','modeOff'];
@@ -91,7 +99,7 @@
     document.querySelectorAll('[data-shortcut-value]').forEach(el => { el.textContent = read(shortcut) || t('noKey'); });
     document.querySelectorAll('[data-i18n="modeCost"]').forEach((el,i) => { el.dataset.measure = ['game','check','analysis','leak','off'][i]; });
     document.querySelectorAll('[data-i18n="gfxEffect"]').forEach((el,i) => { el.dataset.measure = ['light','more','most'][i]; });
-    I.apply(); renderComparison(); if ($('cleanup-button')) $('cleanup-button').disabled = !state.memoryAvailable || state.gameRunning === false;
+    I.apply(); renderComparison(); renderDetected(); if ($('cleanup-button')) $('cleanup-button').disabled = !state.memoryAvailable || state.gameRunning === false;
   }
   function control(it) {
     const label = ' aria-label="' + esc(it.name) + '"' + (it.locked ? ' disabled' : '');

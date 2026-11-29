@@ -154,7 +154,47 @@ namespace Tushonka.Cleaner.Client
             memoryAvailable = _ramEnabled, graphicsAvailable = !_conflicts.Graphics,
             onboardingDone = _onboardingDone?.Value ?? false,
             daOwners = DarkarchonOwnerNotes(),
+            detectedMods = DetectedMods(),
         });
+
+        /// <summary>
+        /// 웹 '감지한 다른 모드' 칸: 깔려 있는 darkarchon 원작·그래픽 모드와 그 때문에 투숀카가 어떻게 하는지입니다.
+        /// 원작의 문구는 실제로 원작이 맡게 된 기능 번호로 만듭니다(옛 버전이면 일부만 맡을 수 있음).
+        /// </summary>
+        private static List<Dictionary<string, string>> DetectedMods()
+        {
+            var list = new List<Dictionary<string, string>>();
+            foreach (var mod in DarkarchonCompat.KnownMods)
+            {
+                if (!BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue(mod.Guid, out var info)) continue;
+                string ko = mod.Ko, en = mod.En, kind = mod.Effect == KnownModEffect.Lock ? "lock" : mod.Effect == KnownModEffect.Handover ? "handover" : "ok";
+                if (mod.Effect == KnownModEffect.Handover)
+                {
+                    var ids = DarkarchonCompat.Features.Where(f => f.OriginalGuid == mod.Guid && Darkarchon.DarkarchonGate.Owner(f.Id) == FeatureOwner.Original).Select(f => f.Id).ToList();
+                    string joined = string.Join("·", ids);
+                    ko = ids.Count > 0 ? $"겹치는 기능({joined})은 이 모드가 맡고, 투숀카 스위치는 잠깁니다." : "이 버전과 겹치는 기능이 없어 투숀카 기능을 그대로 씁니다.";
+                    en = ids.Count > 0 ? $"It handles the overlapping features ({joined}); the Tushonka switches are locked." : "No overlap with this version, so the Tushonka features stay on.";
+                    if (ids.Count == 0) kind = "ok";
+                }
+                else if (mod.Effect == KnownModEffect.Lock)
+                {
+                    // 막는 기능을 원작 darkarchon 모드가 이미 맡고 있으면 투숀카 쪽은 끌 것이 없습니다.
+                    var blocked = DarkarchonCompat.Features.Where(f => f.BlockerGuids.Contains(mod.Guid)).ToList();
+                    if (blocked.Count > 0 && blocked.All(f => Darkarchon.DarkarchonGate.Owner(f.Id) == FeatureOwner.Original))
+                    {
+                        string joined = string.Join("·", blocked.Select(f => f.Id));
+                        ko = $"겹치는 투숀카 기능({joined})은 지금 원작 darkarchon 모드가 맡고 있어, 이 모드 때문에 따로 끄는 것은 없습니다.";
+                        en = $"The overlapping Tushonka features ({joined}) are handled by the original darkarchon mod, so nothing extra is turned off.";
+                        kind = "ok";
+                    }
+                }
+                list.Add(new Dictionary<string, string>
+                {
+                    ["name"] = mod.Name, ["version"] = info.Metadata.Version.ToString(), ["kind"] = kind, ["ko"] = ko, ["en"] = en,
+                });
+            }
+            return list;
+        }
 
         // 웹 키(advanced.js) → darkarchon 기능 번호. 원작이나 겹치는 그래픽 모드가 맡는 기능만 안내문을 보냅니다.
         private static readonly (string Web, string Id)[] DarkarchonWebKeys =

@@ -83,6 +83,22 @@ public class OpticGuardCounterTests
     }
 
     [Fact]
+    public void Known_mods_are_unique_and_lock_entries_match_the_blockers()
+    {
+        var guids = DarkarchonCompat.KnownMods.Select(m => m.Guid).ToList();
+        Assert.Equal(guids.Count, guids.Distinct().Count());
+        var blockers = DarkarchonCompat.Features.SelectMany(f => f.BlockerGuids).Distinct().ToList();
+        foreach (var m in DarkarchonCompat.KnownMods.Where(m => m.Effect == KnownModEffect.Lock))
+            Assert.Contains(m.Guid, blockers);
+        foreach (var g in blockers)
+            Assert.Contains(DarkarchonCompat.KnownMods, m => m.Guid == g && m.Effect == KnownModEffect.Lock);
+        foreach (var f in DarkarchonCompat.Features)
+            Assert.Contains(DarkarchonCompat.KnownMods, m => m.Guid == f.OriginalGuid && m.Effect == KnownModEffect.Handover);
+        foreach (var m in DarkarchonCompat.KnownMods.Where(m => m.Effect != KnownModEffect.Handover))
+            Assert.False(string.IsNullOrEmpty(m.Ko) || string.IsNullOrEmpty(m.En), m.Name);
+    }
+
+    [Fact]
     public void Hollywood_blocks_bloom_and_neutral_effects_by_name()
     {
         bool holly(string g) => g == "com.janky.hollywoodgraphics";
