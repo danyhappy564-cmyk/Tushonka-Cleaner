@@ -67,10 +67,10 @@ namespace Tushonka.Cleaner.Client.Darkarchon
                 "화면 밝기를 맞추는 자동 노출이 밝기를 재는 격자의 크기입니다(원래 격자 한 변 대비 %). 낮추면 밝기 측정만 덜 세밀해지고 화면 선명도·톤 매핑 해상도는 그대로입니다. 100%는 원래 그대로입니다." + FxCredit,
                 "Size of the grid auto exposure samples brightness on, as a percentage of the original grid's side. Lower values only make brightness sampling coarser; scene sharpness and tone-mapping resolution stay the same. 100% is the original." + FxCreditEn,
                 new AcceptableValueRange<int>(1, 100), "F2");
-            Fx.Plugin.DistantShadowsEnabled = b.Bind(ko, en, "F3 DistantShadows", "Enabled", true, 40,
+            Fx.Plugin.DistantShadowsEnabled = b.Bind(ko, en, "F3 DistantShadows", "Enabled", false, 40,
                 "F3 먼 그림자 해상도 고치기", "F3 Distant shadow resolution fix",
-                "먼 그림자 마스크를 아래 해상도로 그리고 거르기 표본 수를 아래 값으로 씁니다. 끄면 게임의 원래 먼 그림자입니다. 기본값에서 부하는 적습니다." + FxCredit,
-                "Draws the distant shadow mask at the resolution below and uses the filter sample counts below. Off keeps the game's original distant shadows. Small cost at the defaults." + FxCreditEn,
+                "먼 그림자 마스크를 아래 해상도로 그리고 거르기 표본 수를 아래 값으로 씁니다. 먼 그림자 가장자리를 다듬는 화질 수정이라 켜면 프레임이 1~2% 줄어 기본은 끔입니다(세관 측정). 끄면 게임의 원래 먼 그림자입니다." + FxCredit,
+                "Draws the distant shadow mask at the resolution below and uses the filter sample counts below. It refines distant shadow edges, a quality fix that costs 1-2% FPS when on, so it is off by default (measured on Customs). Off keeps the game's original distant shadows." + FxCreditEn,
                 null, "F3");
             Fx.Plugin.DistantShadowResolution = b.Bind(ko, en, "F3 DistantShadows", "Resolution", Fx.Source.DistantShadows.DistantShadowMaskResolution.Half, 39,
                 "F3 먼 그림자 해상도", "F3 Distant shadow resolution",
