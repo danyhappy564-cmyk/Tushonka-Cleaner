@@ -14,12 +14,17 @@ public sealed class DarkarchonFeature
     public string OriginalName { get; }
     public string Section { get; }
     public string Key { get; }
+    /// <summary>이 모드들 중 하나가 깔려 있으면 끄고 스위치를 잠그는 기능입니다(같은 화면 처리를 그쪽이 다시 짜거나, 원래 크기를 전제로 씁니다).</summary>
+    public IReadOnlyList<string> BlockerGuids { get; }
     /// <summary>할리우드 FX·그래픽이 있으면 끄는 기능입니다(블룸·후처리를 할리우드가 다시 짭니다).</summary>
-    public bool OffWithHollywood { get; }
-
-    public DarkarchonFeature(string id, string guid, string name, string section, string key, bool offWithHollywood = false)
+    public bool OffWithHollywood
     {
-        Id = id; OriginalGuid = guid; OriginalName = name; Section = section; Key = key; OffWithHollywood = offWithHollywood;
+        get { foreach (var g in BlockerGuids) if (System.Array.IndexOf(DarkarchonCompat.HollywoodGuids, g) >= 0) return true; return false; }
+    }
+
+    public DarkarchonFeature(string id, string guid, string name, string section, string key, params string[] blockers)
+    {
+        Id = id; OriginalGuid = guid; OriginalName = name; Section = section; Key = key; BlockerGuids = blockers ?? new string[0];
     }
 }
 
@@ -33,6 +38,16 @@ public static class DarkarchonCompat
     public const string CullingGuid = "com.rootdarkarchon.fuckthisculling";
     public const string JitGuid = "com.rootdarkarchon.fuckthisjit";
     public static readonly string[] HollywoodGuids = { "com.janky.hollywoodfx", "com.janky.hollywoodgraphics" };
+    /// <summary>TraceSix(matsixx)는 게임의 먼 그림자 마스크가 화면 크기 그대로일 때만 자기 광선 그림자와 합칩니다. F3가 마스크를 줄이면 그 연결이 끊깁니다.</summary>
+    public const string TraceSixGuid = "com.matsix.tracesix";
+
+    /// <summary>잠금 안내에 쓰는 모드 이름입니다.</summary>
+    public static readonly IReadOnlyDictionary<string, string> BlockerNames = new Dictionary<string, string>
+    {
+        ["com.janky.hollywoodfx"] = "Hollywood FX",
+        ["com.janky.hollywoodgraphics"] = "Hollywood Graphics",
+        [TraceSixGuid] = "TraceSix",
+    };
 
     private const string FxVanilla = "1. Vanilla Optimizations";
 
@@ -47,20 +62,28 @@ public static class DarkarchonCompat
         new DarkarchonFeature("L2", LoadingGuid, "FuckThisLoadingScreen", null, null),
         new DarkarchonFeature("F1", FxGuid, "FuckTheseFX", FxVanilla, "Streets of Tarkov Glass Culling Fix"),
         new DarkarchonFeature("F2", FxGuid, "FuckTheseFX", FxVanilla, "Prism Auto Exposure Resolution (%)"),
-        new DarkarchonFeature("F3", FxGuid, "FuckTheseFX", FxVanilla, "Distant Shadows Resolution Fix"),
-        new DarkarchonFeature("F4", FxGuid, "FuckTheseFX", FxVanilla, "Ultimate Bloom Input Scale (%)", offWithHollywood: true),
-        new DarkarchonFeature("F5", FxGuid, "FuckTheseFX", FxVanilla, "Skip Neutral Effects Passes", offWithHollywood: true),
+        new DarkarchonFeature("F3", FxGuid, "FuckTheseFX", FxVanilla, "Distant Shadows Resolution Fix", TraceSixGuid),
+        new DarkarchonFeature("F4", FxGuid, "FuckTheseFX", FxVanilla, "Ultimate Bloom Input Scale (%)", HollywoodGuids),
+        new DarkarchonFeature("F5", FxGuid, "FuckTheseFX", FxVanilla, "Skip Neutral Effects Passes", HollywoodGuids),
         new DarkarchonFeature("O1", OpticsGuid, "FuckTheseOptics", null, null),
     };
 
     /// <summary>
     /// 원작이 있고 이 기능의 키가 있으면 원작. 원작이 있는데 우리가 아는 키가 하나도 안 맞으면 이름이 바뀐 것으로 보고 원작(두 번 패치 방지).
-    /// 원작에 이 키만 없으면 그 기능이 없는 옛 버전이므로 우리. 원작이 없고 할리우드가 막으면 끔.
+    /// 원작에 이 키만 없으면 그 기능이 없는 옛 버전이므로 우리. 원작이 없고 겹치는 그래픽 모드(할리우드·TraceSix)가 막으면 끔.
     /// </summary>
-    public static FeatureOwner Decide(bool originalLoaded, bool originalHasKey, bool originalAnyKeyMatched, bool hollywoodBlocks)
+    public static FeatureOwner Decide(bool originalLoaded, bool originalHasKey, bool originalAnyKeyMatched, bool blocked)
     {
         if (originalLoaded && (originalHasKey || !originalAnyKeyMatched)) return FeatureOwner.Original;
-        return hollywoodBlocks ? FeatureOwner.Disabled : FeatureOwner.Tushonka;
+        return blocked ? FeatureOwner.Disabled : FeatureOwner.Tushonka;
+    }
+
+    /// <summary>깔려 있는 첫 차단 모드의 이름입니다. 없으면 null.</summary>
+    public static string BlockedBy(DarkarchonFeature f, System.Func<string, bool> installed)
+    {
+        foreach (var g in f.BlockerGuids)
+            if (installed(g)) return BlockerNames.TryGetValue(g, out var n) ? n : g;
+        return null;
     }
 
     public static DarkarchonFeature Find(string id)

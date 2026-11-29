@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // FuckTheseFX 1.11.0 by rootdarkarchon, Copyright (c) 2026 rootdarkarchon, MIT License (full text in NOTICE.md).
-// Ported into Tushonka Cleaner with his permission. Logic unchanged; namespace, logging and settings wiring adapted.
+// Ported into Tushonka Cleaner with his permission. Logic unchanged; namespace, logging and settings wiring adapted. Tushonka: IsGlassMaterial also accepts Project Refresh's window shader.
 using System.Collections.Generic;
 using Koenigz.PerfectCulling;
 using UnityEngine;
@@ -37,8 +37,11 @@ namespace Tushonka.Cleaner.Client.Darkarchon.Fx.Source.GlassCulling
             var name = material.shader.name;
             // FogSix preserves the native suffix and validates this property before accepting its port.
             // Both shaders describe the same pane population across in-place swaps and restoration.
+            // Tushonka: Project Refresh swaps the same window shader in place under its own prefix (it validates
+            // _GlobalReflectionStrength before using it), so its panes are the same population too.
             return name == "Global Fog/Transparent Reflective Specular" ||
-                (name == "FogSix/Glass/Transparent Reflective Specular" && material.HasProperty("_FogSixGlass"));
+                (name == "FogSix/Glass/Transparent Reflective Specular" && material.HasProperty("_FogSixGlass")) ||
+                name == "Epic Replacements/Global Fog/Transparent Reflective Specular";
         }
 
         internal static bool IsGlass(Renderer renderer)

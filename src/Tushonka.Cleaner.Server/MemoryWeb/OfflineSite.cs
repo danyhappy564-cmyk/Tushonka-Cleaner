@@ -190,6 +190,7 @@ internal sealed class OfflineSite
             graphicsAvailable = true,
             onboardingDone = string.Equals(Value("Internal|Onboarding completed", "false"), "true", StringComparison.OrdinalIgnoreCase),
             gameRunning = false,
+            daOwners = _files.Owners().Web,
         };
     }
 
@@ -221,6 +222,7 @@ internal sealed class OfflineSite
         var entries = _files.Catalog()?.GetProperty("entries").EnumerateArray().ToList()
                       ?? throw new InvalidOperationException(L("설정 목록을 읽지 못했습니다. 모드를 다시 설치해 주세요.", "Could not read the settings list. Please reinstall the mod."));
         var field = _en ? "En" : "Ko";
+        var locked = _files.Owners().Locked;
         var groups = entries
             .Select((e, i) => (e, i))
             .OrderBy(x => x.e.GetProperty("sortKey").GetString(), StringComparer.Ordinal)
@@ -242,6 +244,7 @@ internal sealed class OfflineSite
                         ["v"] = CurrentValue(e),
                         ["def"] = e.GetProperty("def").GetString(),
                     };
+                    if (locked.Contains(e.GetProperty("key").GetString() ?? "")) item["locked"] = true;
                     foreach (var extra in new[] { "min", "max", "opts" })
                     {
                         if (e.TryGetProperty(extra, out var value)) item[extra] = value;
@@ -260,6 +263,11 @@ internal sealed class OfflineSite
         if (entry is null || entry.Value.ValueKind == JsonValueKind.Undefined)
         {
             return JsonSerializer.Serialize(new { ok = false, error = L("모르는 설정입니다.", "Unknown setting.") });
+        }
+
+        if (_files.Owners().Locked.Contains(key))
+        {
+            return JsonSerializer.Serialize(new { ok = false, error = L("다른 모드가 맡고 있어 잠긴 설정입니다.", "This setting is locked because another mod handles it."), v = CurrentValue(entry.Value) });
         }
 
         try
@@ -315,6 +323,23 @@ internal sealed class OfflineSite
                 if (!on) _files.WriteRaw("Graphics", "Level", "Off");
                 _files.WriteRaw("Internal", "Onboarding completed", "true");
                 ApplyServerStage(ServerLevelPolicy.Get(on ? "recommended" : "off"));
+                break;
+            case "feature":
+                // 빠른 설정의 '기능 고르기'(memory/on 등). 게임의 같은 처리와 맞춥니다.
+                var parts = (value ?? "").Split('/');
+                if (parts.Length != 2 || (parts[1] != "on" && parts[1] != "off")) throw new FormatException("unknown feature value");
+                var featureOn = parts[1] == "on";
+                if (parts[0] == "memory")
+                {
+                    _files.WriteRaw("0. Mode", "Preset", MemoryModes[featureOn ? "game" : "off"]);
+                    if (featureOn)
+                    {
+                        _files.WriteRaw("1. Auto GC", "Growth trigger (GB)", "1.5");
+                        _files.WriteRaw("1. Auto GC", "Work per frame (ms)", "2");
+                    }
+                }
+                else if (parts[0] == "server") ApplyServerStage(ServerLevelPolicy.Get(featureOn ? "recommended" : "off"));
+                else throw new FormatException("unknown feature");
                 break;
             default:
                 throw new FormatException("unknown setting");

@@ -128,6 +128,34 @@ internal sealed class PluginFiles
     }
 
     /// <summary>
+    /// 게임이 마지막으로 켜졌을 때 남긴 잠금 상태(원작 darkarchon 모드나 겹치는 그래픽 모드가 맡는 기능)입니다.
+    /// 파일이 없거나 버전이 다르면 잠금 없음으로 봅니다.
+    /// </summary>
+    public (Dictionary<string, Dictionary<string, string>> Web, HashSet<string> Locked) Owners()
+    {
+        var web = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+        var locked = new HashSet<string>(StringComparer.Ordinal);
+        var path = DataDir is null ? null : Path.Combine(DataDir, "darkarchon-owners.json");
+        if (path is null || !File.Exists(path)) return (web, locked);
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("version", out var v) || v.GetString() != new ModMetadata().Version.ToString()) return (web, locked);
+            if (root.TryGetProperty("web", out var w) && w.ValueKind == JsonValueKind.Object)
+                foreach (var p in w.EnumerateObject())
+                    web[p.Name] = p.Value.EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetString() ?? "", StringComparer.Ordinal);
+            if (root.TryGetProperty("locked", out var l) && l.ValueKind == JsonValueKind.Array)
+                foreach (var k in l.EnumerateArray()) if (k.GetString() is { } key) locked.Add(key);
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException)
+        {
+            // 게임이 쓰는 중이면 잠금 없음으로 둡니다.
+        }
+        return (web, locked);
+    }
+
+    /// <summary>
     /// Checks <paramref name="value"/> against the entry's type/range/choices (clamping numbers like BepInEx does) and
     /// writes it into the .cfg line "key = value" of its section. Returns the stored value, or throws FormatException.
     /// </summary>

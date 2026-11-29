@@ -71,4 +71,24 @@ public class OpticGuardCounterTests
         Assert.True(DarkarchonCompat.Find("F4").OffWithHollywood);
         Assert.False(DarkarchonCompat.Find("F1").OffWithHollywood);
     }
+
+    [Fact]
+    public void TraceSix_blocks_only_the_distant_shadow_fix()
+    {
+        bool traceSix(string g) => g == DarkarchonCompat.TraceSixGuid;
+        Assert.Equal("TraceSix", DarkarchonCompat.BlockedBy(DarkarchonCompat.Find("F3"), traceSix));
+        foreach (var f in DarkarchonCompat.Features)
+            if (f.Id != "F3") Assert.Null(DarkarchonCompat.BlockedBy(f, traceSix));
+        Assert.False(DarkarchonCompat.Find("F3").OffWithHollywood);
+    }
+
+    [Fact]
+    public void Hollywood_blocks_bloom_and_neutral_effects_by_name()
+    {
+        bool holly(string g) => g == "com.janky.hollywoodgraphics";
+        Assert.Equal("Hollywood Graphics", DarkarchonCompat.BlockedBy(DarkarchonCompat.Find("F4"), holly));
+        Assert.Equal("Hollywood Graphics", DarkarchonCompat.BlockedBy(DarkarchonCompat.Find("F5"), holly));
+        Assert.Null(DarkarchonCompat.BlockedBy(DarkarchonCompat.Find("F3"), holly));
+        Assert.Null(DarkarchonCompat.BlockedBy(DarkarchonCompat.Find("F4"), _ => false));
+    }
 }

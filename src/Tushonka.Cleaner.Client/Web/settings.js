@@ -50,6 +50,13 @@
       });
     });
   }
+  // 원작 darkarchon 모드나 겹치는 그래픽 모드가 맡아 잠긴 줄에 누가 맡는지 적습니다(F12 이름 옆 표시와 같은 글).
+  function lockNote(row, owned) {
+    if (!row) return; row.classList.toggle('owned', !!owned); let note = row.querySelector('.lock-note');
+    if (!owned) { note?.remove(); return; }
+    if (!note) { note = document.createElement('p'); note.className = 'lock-note'; row.firstElementChild?.append(note); }
+    note.textContent = owned[I.language()] || owned.en || '';
+  }
   function renderComparison() {
     const host = $('mode-comparison'); if (!host) return;
     const modes = ['game','check','analysis','leak','off'], labels = ['modeGame','modeCheck','modeAnalysis','modeLeak','modeOff'];
@@ -65,7 +72,7 @@
     document.querySelectorAll('[data-setting], [data-adv]').forEach(el => {
       const name = el.dataset.setting || el.dataset.adv;
       if (['memoryMode','serverLevel','graphicsLevel'].includes(name)) { el.checked = el.value === state[name]; el.disabled = name === 'serverLevel' ? !state.serverReady : name === 'graphicsLevel' ? !state.graphicsAvailable : !state.memoryAvailable; return; }
-      const it = entries.get(keys[name]); el.closest('.setting-row')?.toggleAttribute('hidden', !it); if (!it) return;
+      const it = entries.get(keys[name]), owned = (state.daOwners || {})[name], row = el.closest('.setting-row'); row?.toggleAttribute('hidden', !it && !owned); lockNote(row, owned); if (!it) { el.disabled = !!owned; return; }
       const value = lists[name] ? lists[name][it.opts.indexOf(it.v)] : it.type === 'bool' ? it.v.toLowerCase() === 'true' : it.v;
       if (el.type === 'checkbox') el.checked = value; else el.value = value;
       if (el.type === 'number') { if (it.min != null) el.min = it.min; if (it.max != null) el.max = it.max; el.step = it.type === 'int' ? '1' : 'any'; }
@@ -99,7 +106,7 @@
       const box = document.createElement('details'); box.className = 'setting-group'; box.open = true; box.innerHTML = '<summary>' + esc(group.cat) + '</summary><div class="setting-group-body"></div>';
       for (const it of items) {
         const row = document.createElement('div'); row.className = 'setting-row'; row.dataset.search = (group.cat+' '+it.name+' '+it.desc+' '+it.key).toLowerCase();
-        row.innerHTML = '<div><strong>' + esc(it.name) + '</strong><p>' + esc(it.desc) + '</p></div><div class="diagnostic-control">' + control(it) + '<button type="button">' + esc(t('advReset')) + '</button></div>';
+        row.innerHTML = '<div><strong>' + esc(it.name) + '</strong><p>' + esc(it.desc) + '</p></div><div class="diagnostic-control">' + control(it) + '<button type="button"' + (it.locked ? ' disabled' : '') + '>' + esc(t('advReset')) + '</button></div>';
         const input = row.querySelector('input, select'); input.addEventListener('change', () => { if (input.checkValidity()) queue(() => save(it.key, input.type === 'checkbox' ? input.checked : input.value)); });
         row.querySelector('button').addEventListener('click', () => queue(() => save(it.key,it.def))); box.querySelector('.setting-group-body').append(row);
       }
@@ -138,7 +145,7 @@
     document.querySelectorAll('[data-feature-toggle]').forEach(el=>el.addEventListener('change',()=>queue(()=>ui('feature',el.dataset.featureToggle+'/'+(el.checked?'on':'off')))));
     document.querySelectorAll('[data-adv-reset]').forEach(b=>b.addEventListener('click',()=>queue(async()=>{
       const names = [...document.querySelector('[data-advanced="'+b.dataset.advReset+'"]').querySelectorAll('[data-setting], [data-adv]')].map(el=>keys[el.dataset.setting||el.dataset.adv]);
-      for (const key of new Set(names)) { const it=entries.get(key); if(it) await window.rcPost('api/settings',{key,value:it.def}); } await load();message(t('advResetDone'));
+      for (const key of new Set(names)) { const it=entries.get(key); if(it && !it.locked) await window.rcPost('api/settings',{key,value:it.def}); } await load();message(t('advResetDone'));
     })));
     $('cleanup-button').addEventListener('click',()=>queue(async()=>{ const reply=await window.rcPost('api/action',{name:'gc'});message(reply.msg); }));
   } else $('diag-query')?.addEventListener('input',filterDiagnostics);

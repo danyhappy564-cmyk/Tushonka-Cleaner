@@ -99,6 +99,8 @@ internal sealed class ServerSettingsMenu
     {
         internal ConfigEntryBase Entry = null!;
         internal string CategoryKo = "", CategoryEn = "", NameKo = "", NameEn = "", DescKo = "", DescEn = "";
+        /// <summary>잠금 안내(" — 원작이 맡는 중")를 붙이기 전 이름입니다. 저장소에 넣는 설정 목록은 PC마다 다른 잠금 상태를 담지 않습니다.</summary>
+        internal string BaseNameKo = "", BaseNameEn = "";
         internal int Order;
     }
 
@@ -178,7 +180,7 @@ internal sealed class ServerSettingsMenu
         string descEn = attributes.Description ?? entry.Description.Description ?? "";
         var category = new Cat(catKo, catEn);
         _texts.Add(new Texts { Attributes = attributes, Category = category, NameKo = nameKo, NameEn = nameEn, DescKo = descKo, DescEn = descEn });
-        ClientEntries.Add(new ClientEntry { Entry = entry, CategoryKo = catKo, CategoryEn = catEn, Order = order, NameKo = nameKo, NameEn = nameEn, DescKo = descKo, DescEn = descEn });
+        ClientEntries.Add(new ClientEntry { Entry = entry, CategoryKo = catKo, CategoryEn = catEn, Order = order, NameKo = nameKo, NameEn = nameEn, BaseNameKo = nameKo, BaseNameEn = nameEn, DescKo = descKo, DescEn = descEn });
         ApplyLanguage();
     }
 
@@ -203,6 +205,7 @@ internal sealed class ServerSettingsMenu
         string nameKo, string nameEn, string descKo, string descEn, AcceptableValueBase? range = null, bool sendsToServer = true, string? ownerId = null)
     {
         bool locked = false;
+        string baseKo = nameKo, baseEn = nameEn;
         if (ownerId != null && !Darkarchon.DarkarchonGate.Ours(ownerId))
         {
             nameKo += " — " + Darkarchon.DarkarchonGate.OwnerText(ownerId, true);
@@ -214,7 +217,7 @@ internal sealed class ServerSettingsMenu
         var entry = config.Bind(section, key, defaultValue, new ConfigDescription(descKo, range, attributes));
         if (section != "Language")
         {
-            ClientEntries.Add(new ClientEntry { Entry = entry, CategoryKo = category.Ko, CategoryEn = category.En, Order = order, NameKo = nameKo, NameEn = nameEn, DescKo = descKo, DescEn = descEn });
+            ClientEntries.Add(new ClientEntry { Entry = entry, CategoryKo = category.Ko, CategoryEn = category.En, Order = order, NameKo = nameKo, NameEn = nameEn, BaseNameKo = baseKo, BaseNameEn = baseEn, DescKo = descKo, DescEn = descEn });
         }
 
         if (sendsToServer)

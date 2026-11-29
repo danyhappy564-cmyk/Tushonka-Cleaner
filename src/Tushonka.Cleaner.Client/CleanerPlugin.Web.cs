@@ -187,7 +187,7 @@ namespace Tushonka.Cleaner.Client
                 {
                     foreach (var c in Performance.ServerSettingsMenu.Instance.ClientEntries)
                     {
-                        rows.Add(Row(c.Entry, c.CategoryKo.Length >= 3 ? c.CategoryKo.Substring(0, 3) : c.CategoryKo, c.CategoryKo, c.CategoryEn, c.NameKo, c.NameEn, c.DescKo, c.DescEn, c.Order));
+                        rows.Add(Row(c.Entry, c.CategoryKo.Length >= 3 ? c.CategoryKo.Substring(0, 3) : c.CategoryKo, c.CategoryKo, c.CategoryEn, c.BaseNameKo, c.BaseNameEn, c.DescKo, c.DescEn, c.Order));
                     }
                 }
 
@@ -202,6 +202,18 @@ namespace Tushonka.Cleaner.Client
                 string directory = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "RamCleaner");
                 Directory.CreateDirectory(directory);
                 File.WriteAllText(System.IO.Path.Combine(directory, "settings-catalog.json"), json, new UTF8Encoding(false));
+
+                // 이 PC에서 원작 darkarchon 모드나 겹치는 그래픽 모드가 맡아 잠긴 기능입니다. 게임이 꺼졌을 때 서버의 같은 웹 화면이 읽어
+                // 잠금과 안내를 똑같이 보입니다. 설정 목록과 따로 두어 빌드에 넣는 목록에는 PC마다 다른 상태가 섞이지 않습니다.
+                var locked = new List<string>();
+                if (Performance.ServerSettingsMenu.Instance != null)
+                    foreach (var c in Performance.ServerSettingsMenu.Instance.ClientEntries)
+                        foreach (object tag in c.Entry.Description.Tags ?? Array.Empty<object>())
+                            if (tag is ConfigurationManagerAttributes a && a.ReadOnly == true)
+                                locked.Add(c.Entry.Definition.Section + "|" + c.Entry.Definition.Key);
+                File.WriteAllText(System.IO.Path.Combine(directory, "darkarchon-owners.json"),
+                    Newtonsoft.Json.JsonConvert.SerializeObject(new { version = typeof(CleanerPlugin).Assembly.GetName().Version.ToString(3), web = DarkarchonOwnerNotes(), locked }),
+                    new UTF8Encoding(false));
             }
             catch (Exception ex)
             {
@@ -849,6 +861,10 @@ namespace Tushonka.Cleaner.Client
             }
 
             string before = target.Entry.GetSerializedValue();
+            // 원작 darkarchon 모드나 겹치는 그래픽 모드가 맡아 잠긴 항목은 웹에서 바꾸지 않습니다(화면 버튼을 거치지 않은 요청도 포함).
+            foreach (object tag in target.Entry.Description.Tags ?? Array.Empty<object>())
+                if (tag is ConfigurationManagerAttributes locked && locked.ReadOnly == true)
+                    return "{\"ok\":false,\"error\":" + WebServer.Str(Loc.L("다른 모드가 맡고 있어 잠긴 설정입니다.", "This setting is locked because another mod handles it.")) + ",\"v\":" + WebServer.Str(before) + "}";
             try
             {
                 // Parses, clamps to the allowed range, raises SettingChanged (same as F12) and saves the .cfg.

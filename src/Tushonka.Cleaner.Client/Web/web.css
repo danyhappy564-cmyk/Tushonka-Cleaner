@@ -266,6 +266,9 @@ legend { padding: 0 6px; font-weight: 600; font-size: 13px; }
 .switch input:disabled + span { opacity: .4; }
 .switch input:disabled { cursor: default; }
 .inline-note { border-left: 2px solid var(--color-70); color: var(--secondary); font-size: 12px; padding: 10px 12px; background: var(--color-71); margin: 14px 0; }
+.setting-row .lock-note { color: var(--color-72); font-size: 12px; margin: 4px 0 0; }
+/* 다른 모드가 맡는 줄은 우리 값이 쓰이지 않으므로 스위치·입력칸을 숨기고 안내만 보입니다. */
+.setting-row.owned .switch, .setting-row.owned > input, .setting-row.owned > select { display: none; }
 .inline-note.caution { border-color: var(--color-72); background: var(--color-44); }
 .disclosure { border: 1px solid var(--border); border-radius: 9px; margin-bottom: 12px; background: var(--color-36); scroll-margin-top: 20px; }
 .disclosure summary { cursor: pointer; padding: 18px 20px; font-size: 14px; font-weight: 600; }

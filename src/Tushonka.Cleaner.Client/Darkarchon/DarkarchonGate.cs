@@ -17,6 +17,8 @@ namespace Tushonka.Cleaner.Client.Darkarchon
         private static readonly Dictionary<string, FeatureOwner> Owners = new Dictionary<string, FeatureOwner>();
         private static readonly Dictionary<string, string> Versions = new Dictionary<string, string>();
         private static bool decided;
+        /// <summary>겹치는 그래픽 모드 때문에 끈 기능과 그 모드 이름입니다.</summary>
+        private static readonly Dictionary<string, string> BlockedBy = new Dictionary<string, string>();
         internal static bool Hollywood { get; private set; }
         internal static bool FikaHeadless { get; private set; }
 
@@ -41,7 +43,9 @@ namespace Tushonka.Cleaner.Client.Darkarchon
                 var config = OriginalConfig(f.OriginalGuid);
                 bool hasKey = loaded && (f.Key == null || (config != null && config.ContainsKey(new ConfigDefinition(f.Section, f.Key))));
                 bool matched = f.Key == null || anyMatched.ContainsKey(f.OriginalGuid);
-                Owners[f.Id] = DarkarchonCompat.Decide(loaded, hasKey, matched, f.OffWithHollywood && Hollywood);
+                string blocker = DarkarchonCompat.BlockedBy(f, Chainloader.PluginInfos.ContainsKey);
+                Owners[f.Id] = DarkarchonCompat.Decide(loaded, hasKey, matched, blocker != null);
+                if (blocker != null && Owners[f.Id] == FeatureOwner.Disabled) BlockedBy[f.Id] = blocker;
             }
 
             foreach (var guid in new[] { DarkarchonCompat.PhysicsGuid, DarkarchonCompat.LoadingGuid, DarkarchonCompat.FxGuid, DarkarchonCompat.OpticsGuid, DarkarchonCompat.CullingGuid, DarkarchonCompat.JitGuid })
@@ -55,7 +59,7 @@ namespace Tushonka.Cleaner.Client.Darkarchon
 
             var parts = new List<string>();
             foreach (var f in DarkarchonCompat.Features) parts.Add(f.Id + "=" + Owners[f.Id]);
-            log.LogInfo("[darkarchon] feature owners: " + string.Join(" ", parts) + (Hollywood ? " (Hollywood present)" : ""));
+            log.LogInfo("[darkarchon] feature owners: " + string.Join(" ", parts) + (BlockedBy.Count > 0 ? " (off for overlapping graphics mods: " + string.Join(", ", BlockedBy) + ")" : ""));
         }
 
         private static bool NoKeys(string guid)
@@ -80,7 +84,9 @@ namespace Tushonka.Cleaner.Client.Darkarchon
                 case FeatureOwner.Original:
                     return korean ? $"{f.OriginalName}가 맡는 중(그쪽 설정을 따름)" : $"Handled by {f.OriginalName} (its own settings apply)";
                 case FeatureOwner.Disabled:
-                    return korean ? "할리우드 FX·그래픽이 있어 끔" : "Off because Hollywood FX/Graphics is installed";
+                    BlockedBy.TryGetValue(id, out var by);
+                    by = by ?? "?";
+                    return korean ? $"{by} 사용 중이라 끔(화면 처리가 겹침)" : $"Off because {by} is installed (overlapping rendering)";
                 default:
                     return "";
             }

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
@@ -152,7 +153,30 @@ namespace Tushonka.Cleaner.Client
             serverStatus = _performance.Status, serverResult = _performance.LastResult,
             memoryAvailable = _ramEnabled, graphicsAvailable = !_conflicts.Graphics,
             onboardingDone = _onboardingDone?.Value ?? false,
+            daOwners = DarkarchonOwnerNotes(),
         });
+
+        // 웹 키(advanced.js) → darkarchon 기능 번호. 원작이나 겹치는 그래픽 모드가 맡는 기능만 안내문을 보냅니다.
+        private static readonly (string Web, string Id)[] DarkarchonWebKeys =
+        {
+            ("c2", "P1"), ("p2", "P2"), ("p3", "P3"), ("p4", "P4"), ("p5", "P5"), ("l1", "L1"),
+            ("f1", "F1"), ("f2", "F2"), ("f3", "F3"), ("f4", "F4"), ("f5", "F5"), ("o1", "O1"),
+        };
+
+        private static Dictionary<string, Dictionary<string, string>> DarkarchonOwnerNotes()
+        {
+            var notes = new Dictionary<string, Dictionary<string, string>>();
+            foreach (var (web, id) in DarkarchonWebKeys)
+            {
+                if (Darkarchon.DarkarchonGate.Ours(id)) continue;
+                notes[web] = new Dictionary<string, string>
+                {
+                    ["ko"] = Darkarchon.DarkarchonGate.OwnerText(id, true),
+                    ["en"] = Darkarchon.DarkarchonGate.OwnerText(id, false),
+                };
+            }
+            return notes;
+        }
 
         private string ApplyUiSetting(string key, string value)
         {
@@ -167,6 +191,22 @@ namespace Tushonka.Cleaner.Client
                     if (_conflicts.Graphics) throw new InvalidOperationException(Loc.En ? LegacyConflicts.LegacyWarningEn : LegacyConflicts.LegacyWarningKo);
                     _graphicsLevel.Value = (SceneCleanupLevel)Enum.Parse(typeof(SceneCleanupLevel), GraphicsLevelPolicy.ToStored(value)); break;
                 case "quick": QuickSetup(value == "recommended"); break;
+                // 빠른 설정의 '기능 고르기' 체크박스(memory/on 등). 켜면 그 기능만 권장값으로, 끄면 그 기능만 끕니다(1.1.0부터 웹만 있고 받는 쪽이 없었음).
+                case "feature":
+                {
+                    string[] parts = (value ?? "").Split('/');
+                    bool on = parts.Length == 2 && parts[1] == "on";
+                    if (parts.Length != 2 || (parts[1] != "on" && parts[1] != "off")) throw new ArgumentException("Unknown feature value");
+                    if (parts[0] == "memory")
+                    {
+                        if (!_ramEnabled) throw new InvalidOperationException(Loc.En ? LegacyConflicts.LegacyWarningEn : LegacyConflicts.LegacyWarningKo);
+                        _preset.Value = on ? PresetAuto : PresetOff; ApplyPreset(_preset.Value);
+                        if (on) { _gcGrowthGb.Value = 1.5f; _gcSliceMs.Value = 2f; }
+                    }
+                    else if (parts[0] == "server") SetServerLevel(on ? "recommended" : "off");
+                    else throw new ArgumentException("Unknown feature");
+                    break;
+                }
                 default: throw new ArgumentException("Unknown setting");
             }
             return "{\"ok\":true,\"state\":" + BuildUiState() + "}";
