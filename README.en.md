@@ -48,7 +48,7 @@
 
 ## Changelog
 
-The full changelog (8 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (9 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
 
 ## Features
 
@@ -62,7 +62,7 @@ The full changelog (8 entries) is in the [`changelog/`](changelog/) folder, 10 p
   - FuckThesePhysics 1.3.0: landed airdrops, parked BTRs and planted tripwires no longer keep the whole map's physics running; skipped head collision for disabled colliders; 50 Hz first-person weapon motion interpolation (F12 section 10, C2).
   - FuckThisLoadingScreen 1.1.1: raid loading improvements and texture streaming fixes (sections 11 and 12).
   - Only the performance part of FuckTheseFX 1.11.0: Streets glass culling fix, auto exposure / distant shadow / bloom input resolution, skipping screen effects that change nothing (section 13). The distant shadow fix is a quality fix (1-2% FPS when on), so it is off by default. Features that change image quality are not included. Bloom input scaling and effect skipping turn off while Hollywood FX/Graphics is installed. The distant shadow fix turns off while TraceSix is installed (TraceSix uses the full-size distant shadow mask). Features turned off this way have their F12 and web switches locked with the reason shown.
-  - From FuckTheseOptics 0.4.3, only turning off a leftover scope camera (section 13).
+  - From FuckTheseOptics 0.4.3, only turning off a leftover scope camera (section 13). Since 1.2.1 it pauses while PiP-Disabler is on (that mod manages the scope camera itself; running both made the scope view fail to follow when turning).
   - **You can keep the original mods installed.** When an original is installed it handles the overlapping features, Tushonka does not install them at all and locks their F12 and web switches. FuckThisCulling and FuckThisJIT can be used alongside too (nothing overlaps).
   - **Other graphics mods work alongside.** The code of Amands's Graphics, CloudSix, FogSix, POMSix, AOSix, ReflectSix, TraceSix and Project Refresh was checked. The only overlap is TraceSix with the distant shadow fix, so only that feature turns off. Streets glass culling also recognises the window shader Project Refresh swaps in. The **Other mods detected** box in the web settings (Quick setup, Server and Graphics tabs) lists the installed originals and graphics mods and which features they turn off or take over.
 - Since 1.2.0 distant objects disappear sooner per level: Hide a bit more 85%, Hide more clutter 67%, Light touch and Off unchanged (adjustable 50-100%).
@@ -85,7 +85,7 @@ dotnet build Tushonka.Cleaner.sln -c Release -p:DeployPlugin=false -p:SkipDeploy
 dotnet test tests/Tushonka.Cleaner.Tests/Tushonka.Cleaner.Tests.csproj -c Release -p:SkipPackage=true -p:DeployPlugin=false -p:SkipDeploy=true
 ```
 
-Use `-p:SptRoot="path"` to override the game directory. Release builds are configured to create `release/Tushonka-Cleaner-1.2.0.zip` containing:
+Use `-p:SptRoot="path"` to override the game directory. Release builds are configured to create `release/Tushonka-Cleaner-1.2.1.zip` containing:
 
 ```text
 BepInEx/plugins/Tushonka-Cleaner/Tushonka.Cleaner.dll

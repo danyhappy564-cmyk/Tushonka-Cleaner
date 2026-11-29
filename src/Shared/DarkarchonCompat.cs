@@ -127,6 +127,9 @@ public static class DarkarchonCompat
         new KnownMod("com.matsix.pomsix", "POMSix", KnownModEffect.Alongside, "겹치는 기능이 없어 같이 씁니다.", "Nothing overlaps, so both run."),
         new KnownMod("com.matsix.aosix", "AOSix", KnownModEffect.Alongside, "겹치는 기능이 없어 같이 씁니다.", "Nothing overlaps, so both run."),
         new KnownMod("com.matsix.reflectsix", "ReflectSix", KnownModEffect.Alongside, "겹치는 기능이 없어 같이 씁니다.", "Nothing overlaps, so both run."),
+        new KnownMod(OpticGuardPolicy.PipDisablerGuid, "PiP-Disabler", KnownModEffect.Alongside,
+            "이 모드가 켜져 있는 동안 남은 조준경 카메라 끄기(O1)가 쉽니다. 조준경 카메라는 이 모드가 직접 관리합니다.",
+            "While this mod is on, the leftover scope camera fix (O1) pauses: this mod manages the scope camera itself."),
     };
 
     /// <summary>깔려 있는 첫 차단 모드의 이름입니다. 없으면 null.</summary>
@@ -160,4 +163,17 @@ public sealed class OpticGuardCounter
     }
 
     public void Reset() => bad = 0;
+}
+
+/// <summary>
+/// PiP-Disabler(Fiodor)는 조준하는 동안 조준경 부품(OpticSight)을 일부러 꺼 두고, 꺼짐 알림도 막은 채 조준경 카메라 오브젝트를 켜 둡니다.
+/// O1은 그 상태를 '쓸 수 없는 조준경으로 남은 카메라'로 보고 카메라를 꺼 버려, 조준 화면이 돌리는 방향을 따라오지 못했습니다(1.2.0, 11-30 제보).
+/// 그래서 PiP-Disabler가 켜져 있는 동안 O1은 쉽니다. PiP-Disabler를 F12에서 끄면(바닐라 PiP) O1은 원래대로 돕니다.
+/// </summary>
+public static class OpticGuardPolicy
+{
+    public const string PipDisablerGuid = "com.fiodor.pipdisabler";
+
+    /// <summary>pipDisablerOn이 null이면 설정을 못 읽은 것이므로(이름이 바뀐 버전 등) 안전하게 쉽니다.</summary>
+    public static bool StepAside(bool pipDisablerLoaded, bool? pipDisablerOn) => pipDisablerLoaded && pipDisablerOn != false;
 }

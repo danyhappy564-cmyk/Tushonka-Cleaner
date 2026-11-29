@@ -48,7 +48,7 @@
 
 ## 변경 이력
 
-전체 변경 이력 8개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). 릴리즈별 요약은 [Releases](../../releases).
+전체 변경 이력 9개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). 릴리즈별 요약은 [Releases](../../releases).
 
 ## 포함 기능
 
@@ -62,7 +62,7 @@
   - FuckThesePhysics 1.3.0: 착지한 에어드랍·멈춘 BTR·설치된 트립와이어가 맵 전체 물리 계산을 계속 돌리는 문제, 꺼진 머리 충돌체 계산 건너뛰기, 1인칭 총·손 움직임 50Hz 보간(F12 10번 분류, C2).
   - FuckThisLoadingScreen 1.1.1: 레이드 로딩 개선과 텍스처 스트리밍 수정(11·12번 분류).
   - FuckTheseFX 1.11.0의 성능 부분만: 스트리트 유리 가림 수정, 자동 노출·먼 그림자·블룸 입력 해상도, 아무 변화 없는 화면 효과 건너뛰기(13번 분류). 먼 그림자 수정은 화질 수정이라(켜면 1~2% 손해) 기본 끔입니다. 화질을 바꾸는 기능은 넣지 않았습니다. 블룸 입력 축소와 화면 효과 건너뛰기는 할리우드 FX·그래픽이 깔려 있으면 꺼집니다. 먼 그림자 수정은 TraceSix가 깔려 있으면 꺼집니다(TraceSix가 원래 크기의 먼 그림자 마스크를 씁니다). 이렇게 꺼진 기능은 F12·웹 스위치가 잠기고 이유가 표시됩니다.
-  - FuckTheseOptics 0.4.3의 남은 조준경 카메라 끄기 하나(13번 분류).
+  - FuckTheseOptics 0.4.3의 남은 조준경 카메라 끄기 하나(13번 분류). 1.2.1부터 PiP-Disabler가 켜져 있는 동안에는 쉽니다(그 모드가 조준경 카메라를 직접 관리하며, 같이 돌면 조준 화면이 돌리는 방향을 따라오지 못했습니다).
   - **원작 모드를 같이 깔아도 됩니다.** 원작이 깔려 있으면 겹치는 기능은 원작이 맡고, 투숀카 쪽은 그 기능을 아예 설치하지 않으며 F12·웹 스위치를 잠급니다. FuckThisCulling·FuckThisJIT도 같이 써도 됩니다(겹치는 기능이 없습니다).
   - **다른 그래픽 모드와도 함께 쓸 수 있습니다.** Amands's Graphics, CloudSix, FogSix, POMSix, AOSix, ReflectSix, TraceSix, Project Refresh의 코드를 확인했습니다. 겹치는 곳은 TraceSix와 먼 그림자 수정 하나라 그 기능만 꺼집니다. 스트리트 유리 가림은 Project Refresh가 바꾼 창문 셰이더도 유리로 알아봅니다. 웹 설정의 **'감지한 다른 모드'** 칸(빠른 설정·서버·그래픽 탭)에 깔려 있는 원작·그래픽 모드와, 그 때문에 꺼지거나 넘어간 기능이 표시됩니다.
 - 1.2.0부터 먼 물체가 사라지는 거리를 단계별로 줄입니다: 조금 더 가림 85%, 많이 가림 67%, 간단하게만·끔은 원래 거리(설정에서 50~100%).
@@ -85,7 +85,7 @@ dotnet build Tushonka.Cleaner.sln -c Release -p:DeployPlugin=false -p:SkipDeploy
 dotnet test tests/Tushonka.Cleaner.Tests/Tushonka.Cleaner.Tests.csproj -c Release -p:SkipPackage=true -p:DeployPlugin=false -p:SkipDeploy=true
 ```
 
-다른 게임 경로는 `-p:SptRoot="경로"`로 지정합니다. Release 빌드는 `release/Tushonka-Cleaner-1.2.0.zip`을 생성하도록 구성되어 있습니다.
+다른 게임 경로는 `-p:SptRoot="경로"`로 지정합니다. Release 빌드는 `release/Tushonka-Cleaner-1.2.1.zip`을 생성하도록 구성되어 있습니다.
 
 ```text
 BepInEx/plugins/Tushonka-Cleaner/Tushonka.Cleaner.dll

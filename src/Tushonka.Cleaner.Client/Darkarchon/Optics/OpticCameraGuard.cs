@@ -6,7 +6,13 @@
 // The optic (scope) camera renders the whole scene a second time. When the sight it belongs to is gone or disabled
 // (weapon swapped or dropped, death while aiming) EFT can leave that camera on. After 3 such frames in a row this turns
 // it off the way the game does when a sight is disabled.
+//
+// 1.2.1: PiP-Disabler disables the OpticSight on purpose while aiming and keeps the camera object alive, so the check
+// above misfired on every aim and broke its scope view. While PiP-Disabler is on, this guard steps aside (OpticGuardPolicy).
 using System;
+using BepInEx;
+using BepInEx.Bootstrap;
+using BepInEx.Configuration;
 using BepInEx.Logging;
 using EFT.CameraControl;
 using UnityEngine;
@@ -36,8 +42,39 @@ namespace Tushonka.Cleaner.Client.Darkarchon.Optics
             }
         }
 
+        // PiP-Disabler 설정은 첫 확인 때 한 번 찾아 둡니다(그때는 모든 플러그인이 올라와 있습니다).
+        private bool pipResolved, pipLoaded, pipStepAsideLogged;
+        private ConfigEntry<bool> pipEnabled;
+
+        /// <summary>PiP-Disabler가 조준경을 맡고 있어 O1이 쉬는 중인지입니다.</summary>
+        internal bool SteppingAside { get; private set; }
+
+        private bool PipDisablerOn()
+        {
+            if (!pipResolved)
+            {
+                pipResolved = true;
+                if (Chainloader.PluginInfos.TryGetValue(OpticGuardPolicy.PipDisablerGuid, out PluginInfo info))
+                {
+                    pipLoaded = true;
+                    ConfigFile config = info.Instance == null ? null : info.Instance.Config;
+                    if (config != null) config.TryGetEntry("General", "Mod Enabled", out pipEnabled);
+                    log.LogInfo("[O1] PiP-Disabler found" + (pipEnabled == null ? " (its on/off setting was not found, O1 stays off)" : "") + ": O1 steps aside while it is on.");
+                }
+            }
+            return OpticGuardPolicy.StepAside(pipLoaded, pipEnabled == null ? (bool?)null : pipEnabled.Value);
+        }
+
         private void Tick()
         {
+            SteppingAside = PipDisablerOn();
+            if (SteppingAside)
+            {
+                counter.Reset();
+                if (!pipStepAsideLogged) { pipStepAsideLogged = true; log.LogInfo("[O1] PiP-Disabler is on: optic camera guard paused."); }
+                return;
+            }
+            pipStepAsideLogged = false;
             if (!CameraManager.Exist) { counter.Reset(); return; }
             OpticCameraManager manager = CameraManager.Instance.OpticCameraManager;
             Camera camera = manager == null ? null : manager.Camera;

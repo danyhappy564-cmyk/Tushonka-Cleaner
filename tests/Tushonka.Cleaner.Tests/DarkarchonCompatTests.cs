@@ -62,6 +62,16 @@ public class OpticGuardCounterTests
     }
 
     [Fact]
+    public void O1_steps_aside_only_while_PiP_Disabler_is_on()
+    {
+        Assert.False(OpticGuardPolicy.StepAside(false, null));
+        Assert.False(OpticGuardPolicy.StepAside(false, true));
+        Assert.True(OpticGuardPolicy.StepAside(true, true));
+        Assert.False(OpticGuardPolicy.StepAside(true, false));
+        Assert.True(OpticGuardPolicy.StepAside(true, null));
+    }
+
+    [Fact]
     public void Every_feature_id_is_unique_and_known_ids_exist()
     {
         var ids = DarkarchonCompat.Features.Select(f => f.Id).ToList();

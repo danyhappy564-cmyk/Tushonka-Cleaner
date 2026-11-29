@@ -96,8 +96,8 @@ namespace Tushonka.Cleaner.Client.Darkarchon
                 null, "F5");
             OpticGuardEnabled = b.Bind(ko, en, "O1 OpticCameraGuard", "Enabled", true, 10,
                 "O1 남은 조준경 카메라 끄기", "O1 Turn off a leftover scope camera",
-                "조준경 카메라는 화면 전체를 한 번 더 그립니다. 조준 중에 총을 바꾸거나 떨어뜨리거나 죽으면 게임이 이 카메라를 켜 둔 채로 남기는 경우가 있어서, 쓸 수 있는 조준경 없이 3프레임이 이어지면 게임이 조준경을 끌 때와 같은 방식으로 끕니다. 바로잡은 횟수는 로그에 남습니다. darkarchon(rootdarkarchon)의 FuckTheseOptics에서 허락받아 가져왔습니다. FuckTheseOptics가 같이 깔려 있으면 그쪽이 맡습니다.",
-                "The scope camera draws the whole scene a second time. Swapping or dropping the weapon or dying while aiming can leave it on, so after 3 frames with no usable sight it is turned off the same way the game does when a sight is disabled. The number of corrections goes to the log. Brought over from darkarchon's (rootdarkarchon) FuckTheseOptics with his permission. If FuckTheseOptics is installed it handles this.",
+                "조준경 카메라는 화면 전체를 한 번 더 그립니다. 조준 중에 총을 바꾸거나 떨어뜨리거나 죽으면 게임이 이 카메라를 켜 둔 채로 남기는 경우가 있어서, 쓸 수 있는 조준경 없이 3프레임이 이어지면 게임이 조준경을 끌 때와 같은 방식으로 끕니다. 바로잡은 횟수는 로그에 남습니다. darkarchon(rootdarkarchon)의 FuckTheseOptics에서 허락받아 가져왔습니다. FuckTheseOptics가 같이 깔려 있으면 그쪽이 맡습니다. PiP-Disabler가 켜져 있는 동안에는 그 모드가 조준경 카메라를 맡으므로 쉽니다.",
+                "The scope camera draws the whole scene a second time. Swapping or dropping the weapon or dying while aiming can leave it on, so after 3 frames with no usable sight it is turned off the same way the game does when a sight is disabled. The number of corrections goes to the log. Brought over from darkarchon's (rootdarkarchon) FuckTheseOptics with his permission. If FuckTheseOptics is installed it handles this. While PiP-Disabler is on it pauses, because that mod manages the scope camera.",
                 null, "O1");
         }
 
