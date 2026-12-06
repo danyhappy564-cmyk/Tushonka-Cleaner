@@ -97,7 +97,8 @@ public class OpticGuardCounterTests
     {
         var guids = DarkarchonCompat.KnownMods.Select(m => m.Guid).ToList();
         Assert.Equal(guids.Count, guids.Distinct().Count());
-        var blockers = DarkarchonCompat.Features.SelectMany(f => f.BlockerGuids).Distinct().ToList();
+        var blockers = DarkarchonCompat.Features.SelectMany(f => f.BlockerGuids)
+            .Concat(EngineFixesCompat.AllBlockerGuids()).Append(EngineFixesCompat.SmoothieGuid).Distinct().ToList();
         foreach (var m in DarkarchonCompat.KnownMods.Where(m => m.Effect == KnownModEffect.Lock))
             Assert.Contains(m.Guid, blockers);
         foreach (var g in blockers)
