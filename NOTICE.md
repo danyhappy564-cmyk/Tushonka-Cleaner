@@ -25,7 +25,7 @@ Tushonka Cleaner는 아래 원작자들의 모드를 바탕으로 R_F가 고쳐 
 5. **nesrak1 — AssetsTools.NET 3.0.0** (FuckThisLoadingScreen이 쓰는 라이브러리)
    - 원본: https://github.com/nesrak1/AssetsTools.NET
    - 라이선스: MIT. 전문은 아래와 zip의 `AssetsTools.NET-LICENSE.txt`에 있습니다.
-6. **ODT (odt1) — SPT-EngineFixes 0.21.1** (1.3.0, 원본 커밋 `4da876a`)
+6. **ODT (odt1) — SPT-EngineFixes 0.21.4** (1.3.0, 원본 커밋 `1a728fe`, 처음 넣은 판 0.21.1 `4da876a`)
    - 원본: https://github.com/odt1/SPT-EngineFixes
    - 라이선스: MIT, `Copyright (c) 2026 ODT`. 전문은 아래에 있습니다.
    - C# 코드는 `src/Tushonka.Cleaner.Client/EngineFixes/`로 옮겼습니다. 이름공간만 바꾸고 동작은 그대로이며, 옮긴 파일 머리에 출처와 MIT 표기를 남겼습니다. 설정은 F12·웹에서 E1~E7 분류로 보입니다.

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4da876a Client/Systems/CombatPhysicsOpt.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 1a728fe Client/Systems/CombatPhysicsOpt.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using System.Reflection;
@@ -137,31 +137,37 @@ internal static class CombatPhysicsOpt
                     nameof(ColliderExtrusionRefreshNeighboursPrefix));
             }
 
-            PatchPrefix(
-                harmony,
-                AccessTools.Method(
-                    typeof(Shell),
-                    nameof(Shell.ActivatePhysics),
-                    new[] { typeof(Vector3), typeof(Vector3), typeof(Vector3), typeof(Vector3) }),
-                nameof(ShellActivatePhysicsPrefix));
-
-            // [Tushonka 1.3.0] LaserBeam: off when Bright Lasers is installed (COMPAT-1.3.0).
-            if (EngineFixesGate.Ours("E4.OptimizeCombatPhysics.Laser"))
+            int hookCount = 2;
+            if (!RuntimeGate.IsHeadless)
             {
                 PatchPrefix(
                     harmony,
-                    AccessTools.Method(typeof(LaserBeam), nameof(LaserBeam.LateUpdate), Type.EmptyTypes),
-                    nameof(LaserBeamLateUpdatePrefix));
+                    AccessTools.Method(
+                        typeof(Shell),
+                        nameof(Shell.ActivatePhysics),
+                        new[] { typeof(Vector3), typeof(Vector3), typeof(Vector3), typeof(Vector3) }),
+                    nameof(ShellActivatePhysicsPrefix));
+
+                hookCount++;
+
+                // [Tushonka 1.3.0] LaserBeam: off when Bright Lasers is installed (COMPAT-1.3.0).
+                if (EngineFixesGate.Ours("E4.OptimizeCombatPhysics.Laser"))
+                {
+                    PatchPrefix(
+                        harmony,
+                        AccessTools.Method(typeof(LaserBeam), nameof(LaserBeam.LateUpdate), Type.EmptyTypes),
+                        nameof(LaserBeamLateUpdatePrefix));
+                    hookCount++;
+                }
             }
 
-            int hookCount = 4;
             if (!RuntimeGate.IsFikaInstalled && !RuntimeGate.IsHeadless)
             {
                 PatchPrefix(
                     harmony,
                     AccessTools.Method(typeof(VehicleBase), nameof(VehicleBase.SnapToSurface), Type.EmptyTypes),
                     nameof(VehicleSnapToSurfacePrefix));
-                hookCount = 5;
+                hookCount++;
             }
             else if (Settings.DetailedPatchLogging.Value)
             {
@@ -214,10 +220,17 @@ internal static class CombatPhysicsOpt
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsActiveCamera(Camera? cam) =>
-        IsAliveNative(cam) && cam!.enabled && cam.gameObject.activeInHierarchy;
+        IsAliveNative(cam) && cam!.isActiveAndEnabled;
 
     private static bool TryGetActiveReferenceCamera(out Camera? cam, out bool isOpticRendering)
     {
+        if (CameraCullTracker.IsMultiCameraSuspended)
+        {
+            cam = null;
+            isOpticRendering = false;
+            return false;
+        }
+
         if (CameraManager.Exist)
         {
             CameraManager? camMgr = CameraManager.Instance;

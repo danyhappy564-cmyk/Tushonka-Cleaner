@@ -1,10 +1,9 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4da876a Client/Systems/MipStreamingFix.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 1a728fe Client/Systems/MipStreamingFix.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,6 +19,7 @@ using EFT.Visual;
 using Tushonka.Cleaner.Client.EngineFixes.Config;
 using Tushonka.Cleaner.Client.EngineFixes.Core;
 using HarmonyLib;
+using MonoMod.Cil;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -41,7 +41,7 @@ namespace Tushonka.Cleaner.Client.EngineFixes.Systems;
 ///    SharperItemIcons + Inspect WeaponPreview popping): queries inactive pooled Renderers and
 ///    SkinnedMeshRenderers, deduplicates by instance ID, pins via loadAllMips with try/finally
 ///    cleanup, and stops icon renders from cranking maxLevelReduction to 4 or biasing cameras +2f
-///    (including transpiling RenderModel.MoveNext so Mono JIT cannot inline the 21B/28B budget hooks).
+///    (patching RenderModel.MoveNext via MonoMod ILContext so Mono JIT cannot inline the 21B/28B budget hooks).
 /// 5. Syncs CameraManager, OpticCameraManager, SDMode, and WeaponPreviewCamera StreamingControllers
 ///    with accurate DLSS/FSR mip bias on the main camera (without over-biasing 1:1 OpticCamera).
 /// 6. Fixes TextureQuadTree static deferred decal bounds, -1 mip writes, Dispose leak, constructor
@@ -97,10 +97,6 @@ internal static class MipStreamingFix
     // Fast compiled field accessor for private WeaponPrefab._player (IPlayer).
     private static AccessTools.FieldRef<WeaponPrefab, IPlayer>? _weaponPrefabPlayerRef;
 
-    // Cached MethodInfos for transpiling ItemIconCreator.<RenderModel>.MoveNext.
-    private static MethodInfo? _miIncreaseMemoryBudgetForIcon;
-    private static MethodInfo? _miRestoreMemoryBudget;
-
     // Shared refcounted texture pin registry (main-thread only).
     private static readonly Dictionary<int, PinnedTextureEntry> PinnedTextures = new(128);
     private static readonly HashSet<int> CurrentFirstPersonTexIds = new();
@@ -131,9 +127,15 @@ internal static class MipStreamingFix
     private static volatile int _quadTreeWorkerMode;
     private static volatile bool _hasBuiltMultiLevelQuadTree;
 
+    private static Harmony? _harmony;
     private static ManualLogSource? _log;
     private static bool _initialized;
+    private static bool _activePatchesInstalled;
+    private static bool _activePatchesFailed;
     private static bool _appliedStreamingOverrides;
+    private static bool _loggedActiveOnce;
+    private static int _lastMipChangedFrame = -1;
+    private static bool _lastMipChangedState;
     private static bool _capturedInitialUploadConfig;
     private static int _initialAsyncUploadBufferSize = 16;
     private static int _initialMaxFileIORequests = 1024;
@@ -156,8 +158,14 @@ internal static class MipStreamingFix
         if (_initialized)
             return;
         _initialized = true;
+        _harmony = harmony;
         _log = log;
+        _activePatchesInstalled = false;
+        _activePatchesFailed = false;
         _appliedStreamingOverrides = false;
+        _loggedActiveOnce = false;
+        _lastMipChangedFrame = -1;
+        _lastMipChangedState = false;
         _capturedInitialUploadConfig = false;
         _activeTargetUploadBufferMb = 64;
         _lastObservedStreamingActive = QualitySettings.streamingMipmapsActive;
@@ -173,24 +181,11 @@ internal static class MipStreamingFix
 
         try
         {
-            MethodInfo? loadAllMipsSetter = AccessTools.PropertySetter(typeof(Texture2D), "loadAllMips");
-            if (loadAllMipsSetter != null)
-            {
-                _setLoadAllMips = (Action<Texture2D, bool>)Delegate.CreateDelegate(
-                    typeof(Action<Texture2D, bool>),
-                    loadAllMipsSetter);
-            }
-            else
-            {
-                log.LogWarning("[MipStreamingFix] Texture2D.set_loadAllMips not found; falling back to requestedMipmapLevel/minimumMipmapLevel.");
-            }
-
-            if (AccessTools.Field(typeof(WeaponPrefab), "_player") != null)
-            {
-                _weaponPrefabPlayerRef = AccessTools.FieldRefAccess<WeaponPrefab, IPlayer>("_player");
-            }
-
-            // 1. Budget, quality, discardUnusedMips, and SDMode sync
+            // Install only lightweight passive observer postfixes at startup so installs with
+            // EFT's MIP Streaming OFF (or FixMipStreaming OFF) keep zero hooks on ItemIconCreator,
+            // IconCreatorGraphicsSettings, CameraManager, TextureQuadTree, and scene loaders.
+            // All active streaming/icon/quadtree/scene-load hooks are installed lazily on first
+            // activation via EnsureActivePatchesInstalled().
             PatchPostfix(
                 harmony,
                 AccessTools.Method(typeof(LevelSettings), nameof(LevelSettings.ApplySettings), Type.EmptyTypes),
@@ -222,6 +217,44 @@ internal static class MipStreamingFix
                 PatchPostfix(harmony, mipBindingMethod, nameof(SetStreamingActivePostfix));
             }
 
+            if (Settings.DetailedPatchLogging != null && Settings.DetailedPatchLogging.Value)
+                log.LogInfo($"[MipStreamingFix] Observer hooks initialized (VRAM={SystemInfo.graphicsMemorySize} MB; active hooks deferred until MipStreaming + FixMipStreaming are ON).");
+        }
+        catch (Exception ex)
+        {
+            RuntimeGate.Fail(Settings.FixMipStreaming, ex, nameof(Init));
+        }
+    }
+
+    private static bool EnsureActivePatchesInstalled()
+    {
+        if (_activePatchesInstalled)
+            return true;
+        if (_activePatchesFailed || !_initialized || RuntimeGate.IsHeadless || _harmony == null)
+            return false;
+
+        try
+        {
+            Harmony harmony = _harmony;
+
+            MethodInfo? loadAllMipsSetter = AccessTools.PropertySetter(typeof(Texture2D), "loadAllMips");
+            if (loadAllMipsSetter != null)
+            {
+                _setLoadAllMips = (Action<Texture2D, bool>)Delegate.CreateDelegate(
+                    typeof(Action<Texture2D, bool>),
+                    loadAllMipsSetter);
+            }
+            else
+            {
+                _log?.LogWarning("[MipStreamingFix] Texture2D.set_loadAllMips not found; falling back to requestedMipmapLevel/minimumMipmapLevel.");
+            }
+
+            if (AccessTools.Field(typeof(WeaponPrefab), "_player") != null)
+            {
+                _weaponPrefabPlayerRef = AccessTools.FieldRefAccess<WeaponPrefab, IPlayer>("_player");
+            }
+
+            // 1. SDMode sync
             PatchPostfix(
                 harmony,
                 AccessTools.Method(typeof(SDModeController), nameof(SDModeController.ApplySDModeSettings), Type.EmptyTypes),
@@ -233,17 +266,17 @@ internal static class MipStreamingFix
                 nameof(SdModeRevertPostfix));
 
             // 2. Icon creator overhaul (vanilla + SharperItemIcons + Inspect WeaponPreview stability)
-            _miIncreaseMemoryBudgetForIcon = AccessTools.Method(
+            MethodInfo? miIncreaseMemoryBudgetForIcon = AccessTools.Method(
                 typeof(GraphicsSettingsController),
                 nameof(GraphicsSettingsController.IncreaseMemoryBudgetForIcon),
                 Type.EmptyTypes);
-            _miRestoreMemoryBudget = AccessTools.Method(
+            MethodInfo? miRestoreMemoryBudget = AccessTools.Method(
                 typeof(GraphicsSettingsController),
                 nameof(GraphicsSettingsController.RestoreMemoryBudget),
                 Type.EmptyTypes);
 
-            PatchPrefix(harmony, _miIncreaseMemoryBudgetForIcon, nameof(IncreaseMemoryBudgetForIconPrefix));
-            PatchPrefix(harmony, _miRestoreMemoryBudget, nameof(RestoreMemoryBudgetPrefix));
+            PatchPrefix(harmony, miIncreaseMemoryBudgetForIcon, nameof(IncreaseMemoryBudgetForIconPrefix));
+            PatchPrefix(harmony, miRestoreMemoryBudget, nameof(RestoreMemoryBudgetPrefix));
 
             PatchPrefix(
                 harmony,
@@ -259,23 +292,25 @@ internal static class MipStreamingFix
                     postfix: new HarmonyMethod(typeof(MipStreamingFix), nameof(ItemRenderModelPostfix)),
                     finalizer: new HarmonyMethod(typeof(MipStreamingFix), nameof(ItemRenderModelFinalizer)));
 
-                // Transpile ItemIconCreator.<RenderModel>.MoveNext so Mono JIT cannot inline the 21B/28B budget methods.
+                // Patch ItemIconCreator.<RenderModel>.MoveNext via MonoMod ILContext (ilmanipulator:)
+                // instead of a Harmony transpiler so Mono JIT cannot inline the 21B/28B budget methods
+                // AND HarmonyX 2.9.0.0's ILManipulator.WriteTo never corrupts the catch block's `leave ret`.
                 Type? smType = itemRenderModel.GetCustomAttribute<AsyncStateMachineAttribute>()?.StateMachineType;
                 MethodInfo? moveNext = smType != null ? AccessTools.Method(smType, "MoveNext", Type.EmptyTypes) : null;
-                if (moveNext != null && _miIncreaseMemoryBudgetForIcon != null && _miRestoreMemoryBudget != null)
+                if (moveNext != null && miIncreaseMemoryBudgetForIcon != null && miRestoreMemoryBudget != null)
                 {
                     harmony.Patch(
                         moveNext,
-                        transpiler: new HarmonyMethod(typeof(MipStreamingFix), nameof(ItemRenderModelMoveNextTranspiler)));
+                        ilmanipulator: new HarmonyMethod(typeof(MipStreamingFix), nameof(ItemRenderModelMoveNextManipulator)));
                 }
                 else
                 {
-                    log.LogWarning("[MipStreamingFix] ItemIconCreator.RenderModel state machine MoveNext not found; relying on direct budget prefixes.");
+                    _log?.LogWarning("[MipStreamingFix] ItemIconCreator.RenderModel state machine MoveNext not found; relying on direct budget prefixes.");
                 }
             }
             else
             {
-                log.LogWarning("[MipStreamingFix] ItemIconCreator.RenderModel not found; icon unpin wrapper skipped.");
+                _log?.LogWarning("[MipStreamingFix] ItemIconCreator.RenderModel not found; icon unpin wrapper skipped.");
             }
 
             PatchPrefix(
@@ -347,7 +382,7 @@ internal static class MipStreamingFix
             {
                 harmony.Patch(
                     quadTreeCtor,
-                    transpiler: new HarmonyMethod(typeof(MipStreamingFix), nameof(TextureQuadTreeCtorTranspiler)));
+                    ilmanipulator: new HarmonyMethod(typeof(MipStreamingFix), nameof(TextureQuadTreeCtorManipulator)));
             }
 
             PatchPrefix(
@@ -417,12 +452,20 @@ internal static class MipStreamingFix
                     finalizer: new HarmonyMethod(typeof(MipStreamingFix), nameof(ModernLoadPresetFinalizer)));
             }
 
+            // Detect any vanilla TextureQuadTree worker thread that was already spawned before
+            // active hooks were lazily installed (e.g., FixMipStreaming toggled ON mid-raid).
+            DetectExistingVanillaQuadTreeWorker();
+
+            _activePatchesInstalled = true;
             if (Settings.DetailedPatchLogging != null && Settings.DetailedPatchLogging.Value)
-                log.LogInfo($"[MipStreamingFix] Initialized (VRAM={SystemInfo.graphicsMemorySize} MB, loadAllMips={_setLoadAllMips != null}).");
+                _log?.LogInfo($"[MipStreamingFix] Active streaming/icon/quadtree hooks installed (VRAM={SystemInfo.graphicsMemorySize} MB, loadAllMips={_setLoadAllMips != null}).");
+            return true;
         }
         catch (Exception ex)
         {
-            RuntimeGate.Fail(Settings.FixMipStreaming, ex, nameof(Init));
+            _activePatchesFailed = true;
+            RuntimeGate.Fail(Settings.FixMipStreaming, ex, nameof(EnsureActivePatchesInstalled));
+            return false;
         }
     }
 
@@ -450,8 +493,14 @@ internal static class MipStreamingFix
                 return;
             }
 
+            if (!EnsureActivePatchesInstalled())
+                return;
+
+            bool firstActivation = !_loggedActiveOnce;
             ApplyModernStreamingSettings(forceLog: !_appliedStreamingOverrides);
             SyncAllCameraBiases();
+            if (firstActivation)
+                SyncExistingWeaponPreviewCameras();
             SyncTrackedWeaponPreviewControllers(active: true);
 
             if (!Settings.ProtectFirstPersonWeaponMips.Value)
@@ -498,6 +547,9 @@ internal static class MipStreamingFix
                 }
                 return;
             }
+
+            if (!EnsureActivePatchesInstalled())
+                return;
 
             float now = Time.unscaledTime;
 
@@ -571,7 +623,7 @@ internal static class MipStreamingFix
         _lastBudgetReconcileTime = 0f;
         _lastHandsControllerId = 0;
         _lastHandsRootId = 0;
-        if (IsActiveAndStreaming())
+        if (IsActiveAndStreaming() && EnsureActivePatchesInstalled())
         {
             ApplyModernStreamingSettings(forceLog: false);
             SyncAllCameraBiases();
@@ -629,6 +681,14 @@ internal static class MipStreamingFix
         _lastHandsControllerId = 0;
         _lastHandsRootId = 0;
         _activeSceneLoads = 0;
+        _activePatchesInstalled = false;
+        _activePatchesFailed = false;
+        _loggedActiveOnce = false;
+        _lastMipChangedFrame = -1;
+        _lastMipChangedState = false;
+        _harmony = null;
+        _setLoadAllMips = null;
+        _weaponPrefabPlayerRef = null;
         _initialized = false;
     }
 
@@ -685,8 +745,20 @@ internal static class MipStreamingFix
             SyncGameplayUploadSettings();
     }
 
+    private static void CaptureInitialUploadConfigIfNeeded()
+    {
+        if (!_capturedInitialUploadConfig && Volatile.Read(ref _activeSceneLoads) <= 0)
+        {
+            _initialAsyncUploadBufferSize = QualitySettings.asyncUploadBufferSize;
+            _initialMaxFileIORequests = QualitySettings.streamingMipmapsMaxFileIORequests;
+            _capturedInitialUploadConfig = true;
+        }
+    }
+
     private static void SyncGameplayUploadSettings()
     {
+        CaptureInitialUploadConfigIfNeeded();
+
         int uploadSlice = Settings.MipStreamingUploadTimeSliceMs.Value;
         if (QualitySettings.asyncUploadTimeSlice != uploadSlice)
             QualitySettings.asyncUploadTimeSlice = uploadSlice;
@@ -706,12 +778,7 @@ internal static class MipStreamingFix
 
     private static void ApplyModernStreamingSettings(bool forceLog)
     {
-        if (!_capturedInitialUploadConfig && Volatile.Read(ref _activeSceneLoads) <= 0)
-        {
-            _initialAsyncUploadBufferSize = QualitySettings.asyncUploadBufferSize;
-            _initialMaxFileIORequests = QualitySettings.streamingMipmapsMaxFileIORequests;
-            _capturedInitialUploadConfig = true;
-        }
+        CaptureInitialUploadConfigIfNeeded();
 
         ReconcileMemoryBudgetOnly();
 
@@ -719,7 +786,10 @@ internal static class MipStreamingFix
         if (QualitySettings.streamingMipmapsRenderersPerFrame != rpf)
             QualitySettings.streamingMipmapsRenderersPerFrame = rpf;
 
-        if (forceLog && Settings.DetailedPatchLogging != null && Settings.DetailedPatchLogging.Value)
+        bool shouldLog = forceLog || !_loggedActiveOnce;
+        _loggedActiveOnce = true;
+
+        if (shouldLog && Settings.DetailedPatchLogging != null && Settings.DetailedPatchLogging.Value)
         {
             float nonStreamMb = Texture.nonStreamingTextureMemory / 1048576f;
             _log?.LogInfo(
@@ -732,6 +802,7 @@ internal static class MipStreamingFix
 
     private static void RestoreVanillaStreamingSettings()
     {
+        _loggedActiveOnce = false;
         try
         {
             if (QualitySettings.streamingMipmapsActive)
@@ -1225,15 +1296,37 @@ internal static class MipStreamingFix
 
     private static void OnGameMipStreamingChanged(bool enabled)
     {
-        _lastObservedStreamingActive = QualitySettings.streamingMipmapsActive;
-        if (enabled && QualitySettings.streamingMipmapsActive)
+        bool streamingNow = QualitySettings.streamingMipmapsActive;
+        _lastObservedStreamingActive = streamingNow;
+        bool wantActive = enabled && streamingNow;
+
+        // CG_method_13 calls ChangeTexturesQuality synchronously before returning, so both
+        // ChangeTexturesQualityPostfix and SetStreamingActivePostfix fire in the same frame.
+        int frame = Time.frameCount;
+        if (frame == _lastMipChangedFrame
+            && _lastMipChangedState == wantActive
+            && _appliedStreamingOverrides == wantActive
+            && (!wantActive || _loggedActiveOnce))
         {
-            ApplyModernStreamingSettings(forceLog: !_appliedStreamingOverrides);
-            SyncAllCameraBiases();
-            SyncTrackedWeaponPreviewControllers(active: true);
-            _firstPersonDirty = true;
+            return;
         }
-        else if (!enabled || !QualitySettings.streamingMipmapsActive)
+        _lastMipChangedFrame = frame;
+        _lastMipChangedState = wantActive;
+
+        if (wantActive)
+        {
+            if (EnsureActivePatchesInstalled())
+            {
+                bool firstActivation = !_loggedActiveOnce;
+                ApplyModernStreamingSettings(forceLog: !_appliedStreamingOverrides);
+                SyncAllCameraBiases();
+                if (firstActivation)
+                    SyncExistingWeaponPreviewCameras();
+                SyncTrackedWeaponPreviewControllers(active: true);
+                _firstPersonDirty = true;
+            }
+        }
+        else
         {
             ReleaseAllFirstPersonPins();
             _lastHandsControllerId = 0;
@@ -1258,7 +1351,7 @@ internal static class MipStreamingFix
             _activeMapBudgets = __instance.MaxMapTextureMemory;
             _hasActiveMapBudgets = true;
 
-            if (IsActiveAndStreaming())
+            if (IsActiveAndStreaming() && EnsureActivePatchesInstalled())
             {
                 ApplyModernStreamingSettings(forceLog: true);
                 SyncAllCameraBiases();
@@ -1279,7 +1372,7 @@ internal static class MipStreamingFix
             _vanillaBudgetMb = budgets[idx];
             _vanillaMaxLevelReduction = MipStreamingMath.ComputeMaxLevelReduction(q);
 
-            if (IsActiveAndStreaming())
+            if (IsActiveAndStreaming() && EnsureActivePatchesInstalled())
                 ReconcileMemoryBudgetOnly();
         }
         catch (Exception ex)
@@ -1413,6 +1506,33 @@ internal static class MipStreamingFix
         }
     }
 
+    private static void AttachAndTrackWeaponPreviewCamera(WeaponPreview preview)
+    {
+        if (preview == null)
+            return;
+
+        Camera? cam = preview.WeaponPreviewCamera;
+        if (cam == null)
+            return;
+
+        StreamingController? sc = cam.GetComponent<StreamingController>();
+        if (sc == null)
+            sc = cam.gameObject.AddComponent<StreamingController>();
+        sc.streamingMipmapBias = -0.5f;
+        TrackWeaponPreviewController(sc);
+    }
+
+    private static void SyncExistingWeaponPreviewCameras()
+    {
+        WeaponPreview[] previews = Resources.FindObjectsOfTypeAll<WeaponPreview>();
+        for (int i = 0; i < previews.Length; i++)
+        {
+            WeaponPreview preview = previews[i];
+            if (preview != null && preview.gameObject.scene.IsValid())
+                AttachAndTrackWeaponPreviewCamera(preview);
+        }
+    }
+
     private static void WeaponPreviewCreateCameraPostfix(WeaponPreview __instance)
     {
         try
@@ -1420,15 +1540,7 @@ internal static class MipStreamingFix
             if (!IsActiveAndStreaming() || __instance == null)
                 return;
 
-            Camera? cam = __instance.WeaponPreviewCamera;
-            if (cam == null)
-                return;
-
-            StreamingController? sc = cam.GetComponent<StreamingController>();
-            if (sc == null)
-                sc = cam.gameObject.AddComponent<StreamingController>();
-            sc.streamingMipmapBias = -0.5f;
-            TrackWeaponPreviewController(sc);
+            AttachAndTrackWeaponPreviewCamera(__instance);
         }
         catch (Exception ex)
         {
@@ -1476,24 +1588,24 @@ internal static class MipStreamingFix
         GraphicsSettingsController.RestoreMemoryBudget();
     }
 
-    private static IEnumerable<CodeInstruction> ItemRenderModelMoveNextTranspiler(IEnumerable<CodeInstruction> instructions)
+    private static void ItemRenderModelMoveNextManipulator(ILContext il)
     {
-        MethodInfo hookInc = AccessTools.Method(typeof(MipStreamingFix), nameof(HookIncreaseMemoryBudgetForIcon));
-        MethodInfo hookRes = AccessTools.Method(typeof(MipStreamingFix), nameof(HookRestoreMemoryBudget));
+        MethodInfo? hookInc = AccessTools.Method(typeof(MipStreamingFix), nameof(HookIncreaseMemoryBudgetForIcon));
+        MethodInfo? hookRes = AccessTools.Method(typeof(MipStreamingFix), nameof(HookRestoreMemoryBudget));
+        string declName = typeof(GraphicsSettingsController).FullName!;
+        (int incCount, int resCount) = MipStreamingIlPatcher.ReplaceParameterlessStaticCalls(
+            il,
+            declName,
+            nameof(GraphicsSettingsController.IncreaseMemoryBudgetForIcon),
+            hookInc,
+            declName,
+            nameof(GraphicsSettingsController.RestoreMemoryBudget),
+            hookRes);
 
-        foreach (CodeInstruction ci in instructions)
+        if (incCount != 1 || resCount != 1)
         {
-            if (_miIncreaseMemoryBudgetForIcon != null && ci.Calls(_miIncreaseMemoryBudgetForIcon))
-            {
-                ci.opcode = OpCodes.Call;
-                ci.operand = hookInc;
-            }
-            else if (_miRestoreMemoryBudget != null && ci.Calls(_miRestoreMemoryBudget))
-            {
-                ci.opcode = OpCodes.Call;
-                ci.operand = hookRes;
-            }
-            yield return ci;
+            _log?.LogWarning(
+                $"[MipStreamingFix] ItemRenderModelMoveNextManipulator replaced ({incCount}, {resCount}) call sites (expected (1, 1)).");
         }
     }
 
@@ -1800,19 +1912,15 @@ internal static class MipStreamingFix
         }
     }
 
-    private static IEnumerable<CodeInstruction> TextureQuadTreeCtorTranspiler(IEnumerable<CodeInstruction> instructions)
+    private static void TextureQuadTreeCtorManipulator(ILContext il)
     {
         ConstructorInfo? ctsCtor = AccessTools.Constructor(typeof(CancellationTokenSource), Type.EmptyTypes);
-        MethodInfo helper = AccessTools.Method(typeof(MipStreamingFix), nameof(GetOrCreateQuadTreeTokenSource));
+        MethodInfo? helper = AccessTools.Method(typeof(MipStreamingFix), nameof(GetOrCreateQuadTreeTokenSource));
+        int replaced = MipStreamingIlPatcher.ReplaceNewobjWithStaticCall(il, ctsCtor, helper);
 
-        foreach (CodeInstruction ci in instructions)
+        if (replaced != 1)
         {
-            if (ctsCtor != null && ci.opcode == OpCodes.Newobj && Equals(ci.operand, ctsCtor))
-            {
-                ci.opcode = OpCodes.Call;
-                ci.operand = helper;
-            }
-            yield return ci;
+            _log?.LogWarning($"[MipStreamingFix] TextureQuadTreeCtorManipulator replaced {replaced} newobj sites (expected 1).");
         }
     }
 
@@ -1914,6 +2022,12 @@ internal static class MipStreamingFix
         }
     }
 
+    private static void DetectExistingVanillaQuadTreeWorker()
+    {
+        if (_quadTreeWorkerMode == 0 && TextureQuadTree._workThreads is { IsAlive: true })
+            _quadTreeWorkerMode = 2;
+    }
+
     private static bool TextureQuadTreeSetThreadParamsPrefix(
         TextureQuadTree __instance,
         Camera camera,
@@ -1921,10 +2035,18 @@ internal static class MipStreamingFix
         float maxScreenHScale,
         float maxScreenVScale)
     {
-        // Never mix locks with an already-running vanilla worker thread (mode == 2).
+        // Never mix locks with an already-running vanilla worker thread (mode == 2),
+        // including one spawned before lazy active patches were installed.
+        DetectExistingVanillaQuadTreeWorker();
         int mode = _quadTreeWorkerMode;
         if (mode == 2)
-            return true;
+        {
+            if (TextureQuadTree._workThreads is { IsAlive: true })
+                return true;
+            // A pre-existing unpatched vanilla worker exited without entering our WorkThread finalizer.
+            _quadTreeWorkerMode = 0;
+            mode = 0;
+        }
         if (mode != 1 && !IsActiveAndStreaming())
             return true;
 
@@ -2281,7 +2403,13 @@ internal static class MipStreamingFix
 
     private static bool TextureQuadTreeDisposePrefix(TextureQuadTree __instance)
     {
+        DetectExistingVanillaQuadTreeWorker();
         int mode = _quadTreeWorkerMode;
+        if (mode == 2 && TextureQuadTree._workThreads is not { IsAlive: true })
+        {
+            _quadTreeWorkerMode = 0;
+            mode = 0;
+        }
         if (mode == 0 && !IsActiveAndStreaming() && !_hasBuiltMultiLevelQuadTree)
             return true;
 
@@ -2333,11 +2461,12 @@ internal static class MipStreamingFix
 
                 if (worker != null)
                 {
-                    // Vanilla worker (mode == 2) sleeps inside _treesLock per tree; join without a premature timeout
-                    // so we never dispose cts/root while the vanilla worker is still reading them.
+                    // Any worker we did not spawn as mode == 1 (including a pre-existing vanilla worker)
+                    // sleeps inside _treesLock per tree; join without a premature timeout so we never
+                    // dispose cts/root while the vanilla worker is still reading them.
                     try
                     {
-                        if (mode == 2)
+                        if (mode != 1)
                             worker.Join();
                         else
                             worker.Join(5000);
@@ -2345,9 +2474,13 @@ internal static class MipStreamingFix
                     catch { }
                 }
 
-                if (cts != null && (worker == null || !worker.IsAlive))
+                if (worker == null || !worker.IsAlive)
                 {
-                    try { cts.Dispose(); } catch { }
+                    _quadTreeWorkerMode = 0;
+                    if (cts != null)
+                    {
+                        try { cts.Dispose(); } catch { }
+                    }
                 }
             }
 

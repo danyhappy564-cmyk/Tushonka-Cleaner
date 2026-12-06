@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4da876a Client/Systems/MenuUiOpt.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 1a728fe Client/Systems/MenuUiOpt.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using System.Collections.Concurrent;
@@ -396,12 +396,15 @@ internal static class MenuUiOpt
 
         EnableMongoIdFastPath(harmony);
         EnableItemDeserializerFastPath(harmony);
-        EnableWishlistEventsFastPath(harmony);
-        EnableHandbookLookupFastPath(harmony);
-        EnableFilterPanelFastPath(harmony);
-        EnableTradingUiTrimFastPath(harmony);
-        EnableCompoundExtraSizeFastPath(harmony);
-        EnableUiBindableEventsFastPath(harmony);
+        if (!RuntimeGate.IsHeadless)
+        {
+            EnableWishlistEventsFastPath(harmony);
+            EnableHandbookLookupFastPath(harmony);
+            EnableFilterPanelFastPath(harmony);
+            EnableTradingUiTrimFastPath(harmony);
+            EnableCompoundExtraSizeFastPath(harmony);
+            EnableUiBindableEventsFastPath(harmony);
+        }
 
         _initialized = true;
     }

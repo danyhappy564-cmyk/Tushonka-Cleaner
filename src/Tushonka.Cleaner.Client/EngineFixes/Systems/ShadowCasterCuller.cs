@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4da876a Client/Systems/ShadowCasterCuller.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 1a728fe Client/Systems/ShadowCasterCuller.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -45,12 +45,17 @@ internal static class ShadowCasterCuller
     // shadowDistance hasn't changed, and the camera moved less than 1 m (vs 15 m cushion / 10 m hysteresis).
     private const float CellRescanMoveSqr = 1.0f;
 
-    private enum CameraTrackMode : byte
+    // Core shadow-receiving world layers: ShadowsOnly proxies cast onto these via Light.cullingMask
+    // regardless of which layer the proxy itself resides on (e.g. Layer 21 CullingMask).
+    private static readonly string[] ShadowReceivingWorldLayers =
     {
-        Primary = 0,
-        ExternalPrimary = 1,
-        MultiCameraSuspended = 2,
-    }
+        "Default",
+        "Terrain",
+        "HighPolyCollider",
+        "Foliage",
+        "Grass",
+        "Water",
+    };
 
     private static readonly AccessTools.FieldRef<UnityEngine.Object, IntPtr>? CachedPtrRef = BindCachedPtr();
 
@@ -111,12 +116,8 @@ internal static class ShadowCasterCuller
 
     // Active-camera / multi-camera compatibility state (cleared in Clear(); zero Unity refs).
     private static int _managedLayerMask;
-    private static int _externalCamSuspendUntilFrame = -1;
-    private static int _lastExternalCamId;
-    private static int _lastExternalCamFrame = -1;
     private static int _lastStepFrame = -1;
-    private static CameraTrackMode _cameraTrackMode;
-    private static int _loggedCameraId;
+    private static readonly CameraCullTracker CameraTracker = new("ShadowCasterCuller");
 
     public static int ManagedRenderers, DeadLayerRenderers, LocalOnlyRenderers, ManagedLodGroups;
     public static int DisabledRenderers, DisabledLodGroups;
@@ -281,142 +282,48 @@ internal static class ShadowCasterCuller
         }
     }
 
-    private static bool IsAuxiliaryTargetTexture(RenderTexture rt)
-    {
-        TextureDimension dim = rt.dimension;
-        bool isNon2D = dim != TextureDimension.Tex2D && dim != TextureDimension.Tex2DArray;
-        RenderTextureFormat fmt = rt.format;
-        bool isDepthOrShadow = fmt == RenderTextureFormat.Shadowmap || fmt == RenderTextureFormat.Depth;
-        return CameraCullPolicy.IsAuxiliaryTargetTexture(isNon2D, isDepthOrShadow, rt.width, rt.height);
-    }
-
-    private static bool IsWorldPerspectiveCamera(Camera cam)
-    {
-        RenderTexture? rt = cam.targetTexture;
-        bool hasRt = IsUnityAlive(rt);
-        bool isAuxRt = hasRt && IsAuxiliaryTargetTexture(rt!);
-        return CameraCullPolicy.IsWorldPerspectiveCamera(
-            isActiveAndEnabled: cam.enabled && cam.gameObject.activeInHierarchy,
-            isGameCameraType: cam.cameraType == CameraType.Game,
-            isOrthographic: cam.orthographic,
-            cullingMask: cam.cullingMask,
-            managedLayerMask: _managedLayerMask,
-            hasTargetTexture: hasRt,
-            isAuxiliaryTargetTexture: isAuxRt);
-    }
-
-    private static void LogCameraModeTransition(CameraTrackMode mode, Camera cam)
-    {
-        if (mode == _cameraTrackMode)
-        {
-            if (mode != CameraTrackMode.ExternalPrimary)
-                return;
-            int id = cam.GetInstanceID();
-            if (id == _loggedCameraId)
-                return;
-            _loggedCameraId = id;
-        }
-        else
-        {
-            _cameraTrackMode = mode;
-            _loggedCameraId = mode == CameraTrackMode.ExternalPrimary ? cam.GetInstanceID() : 0;
-        }
-
-        if (Settings.DetailedPatchLogging == null || !Settings.DetailedPatchLogging.Value)
-            return;
-
-        if (mode == CameraTrackMode.ExternalPrimary)
-        {
-            _log?.LogInfo(
-                $"[ShadowCasterCuller] Tracking external primary camera '{cam.name}' " +
-                $"(targetTexture={IsUnityAlive(cam.targetTexture)}, cullingMask=0x{cam.cullingMask:X8}).");
-        }
-        else if (mode == CameraTrackMode.MultiCameraSuspended)
-        {
-            _log?.LogInfo(
-                $"[ShadowCasterCuller] Suspending shadow culling for multi-camera frame due to '{cam.name}' " +
-                $"(targetTexture={IsUnityAlive(cam.targetTexture)}, cullingMask=0x{cam.cullingMask:X8}).");
-        }
-        else
-        {
-            _log?.LogInfo($"[ShadowCasterCuller] Resumed primary camera '{cam.name}'.");
-        }
-    }
-
     // Runs right before the active world camera culls so cells entering shadow range are re-enabled
     // unbudgeted before Unity builds this frame's shadow caster lists.
     private static void PreCull(Camera camera)
     {
-        if (!_built || !RuntimeGate.InRaid || !IsCullEnabled()) return;
-        if (!IsUnityAlive(camera)) return;
-
-        CameraManager? camMgr = CameraManager.Exist ? CameraManager.Instance : null;
-        Camera? camMgrCam = camMgr?.Camera;
-        bool mainAlive = IsUnityAlive(camMgrCam);
-        bool isMainCam = mainAlive && ReferenceEquals(camera, camMgrCam);
-        bool mainActive = mainAlive && camMgrCam!.enabled && camMgrCam.gameObject.activeInHierarchy;
-
-        OpticCameraManager? ocm = camMgr?.OpticCameraManager;
-        Camera? rawOpticCam = ocm?.Camera;
-        bool isOpticCam = IsUnityAlive(rawOpticCam) && ReferenceEquals(camera, rawOpticCam);
-        bool opticRendering = ocm != null && ocm.IsAnyOpticCameraRendering;
-
-        int frame = Time.frameCount;
-        bool isWorldPerspective = false;
-        bool hasOtherExternalSameFrame = false;
-        if (!isMainCam && !isOpticCam)
-        {
-            isWorldPerspective = IsWorldPerspectiveCamera(camera);
-            if (isWorldPerspective)
-            {
-                int camId = camera.GetInstanceID();
-                hasOtherExternalSameFrame = _lastExternalCamFrame == frame && _lastExternalCamId != camId;
-                _lastExternalCamId = camId;
-                _lastExternalCamFrame = frame;
-            }
-        }
-
-        PreCullCameraAction action = CameraCullPolicy.DecidePreCullAction(
-            isCullingMainCam: isMainCam,
-            isCullingOpticCam: isOpticCam,
-            isOpticRendering: opticRendering,
-            isMainCamActive: mainActive,
-            isCullingWorldPerspective: isWorldPerspective,
-            currentFrame: frame,
-            suspendUntilFrame: _externalCamSuspendUntilFrame,
-            hasOtherExternalWorldCamThisFrame: hasOtherExternalSameFrame);
-
-        if (action == PreCullCameraAction.Ignore)
-            return;
-
-        if (action == PreCullCameraAction.SuspendForMultiCamera)
-        {
-            _externalCamSuspendUntilFrame = frame + CameraCullPolicy.ExternalCameraSuspendGraceFrames;
-            LogCameraModeTransition(CameraTrackMode.MultiCameraSuspended, camera);
-            if (DisabledRenderers > 0 || DisabledLodGroups > 0)
-                ShowAll();
-            return;
-        }
-
-        Camera targetCam = action == PreCullCameraAction.EvaluatePrimary ? camMgrCam! : camera;
-        if (!ReferenceEquals(_camera, targetCam))
-        {
-            _camera = targetCam;
-            _hasLastStep = false;
-            _cellsNeedPass = true;
-            _lastStepFrame = -1;
-        }
-        else if (_lastStepFrame == frame)
-        {
-            return;
-        }
-
-        LogCameraModeTransition(
-            action == PreCullCameraAction.EvaluatePrimary ? CameraTrackMode.Primary : CameraTrackMode.ExternalPrimary,
-            targetCam);
+        if (!_built || ManagedRenderers == 0 || !RuntimeGate.InRaid || !IsCullEnabled()) return;
 
         try
         {
+            if (!IsUnityAlive(camera)) return;
+
+            PreCullCameraAction action = CameraTracker.DecidePreCull(
+                camera,
+                _managedLayerMask,
+                _log,
+                out Camera? primaryCam,
+                out _);
+
+            if (action == PreCullCameraAction.Ignore)
+                return;
+
+            if (action == PreCullCameraAction.SuspendForMultiCamera)
+            {
+                if (DisabledRenderers > 0 || DisabledLodGroups > 0)
+                    ShowAll();
+                return;
+            }
+
+            int frame = Time.frameCount;
+            Camera targetCam = action == PreCullCameraAction.EvaluatePrimary ? primaryCam! : camera;
+            if (!ReferenceEquals(_camera, targetCam))
+            {
+                _camera = targetCam;
+                _hasLastStep = false;
+                _cellsNeedPass = true;
+                _lastStepFrame = -1;
+            }
+            else if (_lastStepFrame == frame)
+            {
+                return;
+            }
+
+            CameraTracker.LogActiveMode(action, targetCam, _log);
             _lastStepFrame = frame;
             Step(targetCam);
         }
@@ -742,6 +649,7 @@ internal static class ShadowCasterCuller
         _tinyCursor = 0;
         _cellsNeedPass = true;
         _hasLastStep = false;
+        _camera = null;
         _lastKeepDist = -1f;
         _lastStepFrame = -1;
     }
@@ -781,12 +689,9 @@ internal static class ShadowCasterCuller
         _camera = null;
         _updateShadowDistance = 0f;
         _managedLayerMask = 0;
-        _externalCamSuspendUntilFrame = -1;
-        _lastExternalCamId = 0;
-        _lastExternalCamFrame = -1;
         _lastStepFrame = -1;
-        _cameraTrackMode = CameraTrackMode.Primary;
-        _loggedCameraId = 0;
+        CameraTracker.Reset();
+        CameraCullTracker.ResetGlobalSuspend();
         ManagedRenderers = 0;
         DeadLayerRenderers = 0;
         LocalOnlyRenderers = 0;
@@ -1163,11 +1068,21 @@ internal static class ShadowCasterCuller
 
         _cellLodStart[cells] = cursor;
 
-        _managedLayerMask = managedLayerMask & ~skipLayers;
         DeadLayerRenderers = _deadRenderers.Length;
         LocalOnlyRenderers = localOnlyCount;
         ManagedRenderers = _deadRenderers.Length + _renderers.Length;
         ManagedLodGroups = _deadLodGroups.Length + _cellLodGroups.Length;
+
+        int receivingMask = 0;
+        if (ManagedRenderers > 0)
+        {
+            for (int i = 0; i < ShadowReceivingWorldLayers.Length; i++)
+            {
+                int l = LayerMask.NameToLayer(ShadowReceivingWorldLayers[i]);
+                if (l >= 0) receivingMask |= 1 << l;
+            }
+        }
+        _managedLayerMask = (managedLayerMask | receivingMask) & ~skipLayers;
         _log?.LogInfo($"[ShadowCasterCuller] {ManagedRenderers} static ShadowsOnly proxies ({DeadLayerRenderers} dead-layer, {LocalOnlyRenderers} local-only in {localCells} cells, {_renderers.Length - LocalOnlyRenderers} directional in {cells - localCells} cells), {ManagedLodGroups} pure-ShadowsOnly LODGroups ({_deadLodGroups.Length} dead-layer, {_cellLodGroups.Length} spatial), dir mask 0x{directionalShadowMask:X8}, local mask 0x{localShadowMask:X8}");
     }
 
@@ -1204,7 +1119,7 @@ internal static class ShadowCasterCuller
 
     /// <summary>
     /// Pauses restarting DistantShadow's 68k-object depth render pass after warmup until the sun
-    /// direction shifts &gt;= DistantShadowSunDeg (default 1.0 deg) or the player camera moves
+    /// direction shifts &gt;= DistantShadowSunDeg (default 2.0 deg) or the player camera moves
     /// &gt;= DistantShadowMoveMeters (default 120 m) from where the active shadowmap was centered,
     /// while keeping the shadow-mask compute buffer and blend timer running to completion.
     /// </summary>
@@ -1271,6 +1186,7 @@ internal static class ShadowCasterCuller
         private static Camera? _clearCam;
         private static int _instanceId;
         private static bool _passWasRunning;
+        private static bool _sawPassRender;
         private static bool _idlePaused;
         private static bool _clearPending;
         private static bool _startNextFrame;
@@ -1341,6 +1257,7 @@ internal static class ShadowCasterCuller
             _clearCam = null;
             _instanceId = 0;
             _passWasRunning = false;
+            _sawPassRender = false;
             _idlePaused = false;
             _clearPending = false;
             _startNextFrame = false;
@@ -1355,6 +1272,9 @@ internal static class ShadowCasterCuller
         // DisableFeature() cleared _renderObjectsCmdBuf mid-frame.
         private static void OnPostRender(Camera cam)
         {
+            if (_passWasRunning && IsUnityAlive(_tracked) && ReferenceEquals(cam, _tracked!.MasterCamera))
+                _sawPassRender = true;
+
             if (!_clearPending || !ReferenceEquals(cam, _clearCam)) return;
             if (IsUnityAlive(_tracked) && _tracked!.isActiveAndEnabled
                 && GateFields.RenderObjectsCmdBuf(_tracked) is { sizeInBytes: > 0 })
@@ -1409,6 +1329,7 @@ internal static class ShadowCasterCuller
             _clearCam = null;
             _startNextFrame = false;
             _passWasRunning = false;
+            _sawPassRender = false;
             _hasPassStartCamPos = false;
         }
 
@@ -1416,8 +1337,16 @@ internal static class ShadowCasterCuller
         private static void UpdatePrefix(DistantShadow __instance, out byte __state)
         {
             __state = 0;
-            if (!TODSkyProvider.IsAvailable || !IsUnityAlive(__instance.MasterCamera) || !__instance.MasterCamera.enabled)
+            if (!TODSkyProvider.IsAvailable || !IsUnityAlive(__instance.MasterCamera) || !__instance.MasterCamera.isActiveAndEnabled)
+            {
+                if (_passWasRunning)
+                {
+                    _passWasRunning = false;
+                    _sawPassRender = false;
+                    _hasPassStartCamPos = false;
+                }
                 return;
+            }
 
             try
             {
@@ -1527,6 +1456,7 @@ internal static class ShadowCasterCuller
                     {
                         _passStartCamPos = __instance.MasterCamera.transform.position;
                         _hasPassStartCamPos = true;
+                        _sawPassRender = false;
                     }
 
                     _passWasRunning = true;
@@ -1534,9 +1464,9 @@ internal static class ShadowCasterCuller
                 }
 
                 // A completed pass just finished rendering into _depthRTs[_activeRenderDepthTexture]
-                // at AfterEverything on the previous frame. Swap it into _activeShadowDepthTexture
-                // and enter idle pause unless the player already moved >= camMoveMeters since pass start.
-                if (gateOn && _passWasRunning && objCount == 0 && impCount == 0)
+                // at AfterEverything on the previous frame. Require an observed OnPostRender on
+                // MasterCamera during the pass so an inactive-camera pass can never pause on an unrendered RT.
+                if (gateOn && _passWasRunning && _sawPassRender && objCount == 0 && impCount == 0)
                 {
                     Vector3 curCamPos = __instance.MasterCamera.transform.position;
                     Vector3 passCamPos = _hasPassStartCamPos ? _passStartCamPos : curCamPos;
@@ -1547,6 +1477,7 @@ internal static class ShadowCasterCuller
                         // Pass is already off-center after a long sprint: let vanilla swap and
                         // immediately start a fresh centered pass.
                         _passWasRunning = false;
+                        _sawPassRender = false;
                         _hasPassStartCamPos = false;
                         return;
                     }
@@ -1582,6 +1513,7 @@ internal static class ShadowCasterCuller
                         _idleSunDir = sunDir;
                         _idleCamPos = passCamPos;
                         _passWasRunning = false;
+                        _sawPassRender = false;
                         _hasPassStartCamPos = false;
                         _idlePaused = true;
                         objCount = -1;

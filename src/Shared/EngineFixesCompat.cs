@@ -8,7 +8,7 @@ namespace Tushonka.Cleaner;
 public enum EfBlock { None, Smoothie, OtherMod, TushonkaExisting, FikaHeadless, EngineBuild }
 
 /// <summary>
-/// odt1 SPT-EngineFixes(MIT, 0.21.1 = 4da876a)에서 가져온 기능의 담당을 정하는 순수 로직입니다(1.3.0).
+/// odt1 SPT-EngineFixes(MIT, 0.21.4 = 1a728fe, 12-07 갱신. 처음 가져온 판 0.21.1 = 4da876a)에서 가져온 기능의 담당을 정하는 순수 로직입니다(1.3.0).
 /// 기능 id는 <c>E&lt;n&gt;.&lt;원작 키&gt;</c>, 원작 한 키 안의 일부는 <c>.Laser</c>·<c>.Extrusion</c>·<c>.Airdrop</c>처럼 하위 id.
 /// 표의 근거는 지식 저장소 projects/Tushonka-Cleaner/COMPAT-1.3.0-enginefixes.md.
 /// </summary>
@@ -51,7 +51,7 @@ public static class EngineFixesCompat
         ["E5.PauseRaidGc"] = "GC",
     };
 
-    /// <summary>원작 EngineFixes(0.21.1)와 같은 게임 함수를 고치는 투숀카 기존 기능 하나와, 원작 쪽 설정 줄입니다.</summary>
+    /// <summary>원작 EngineFixes(0.21.x)와 같은 게임 함수를 고치는 투숀카 기존 기능 하나와, 원작 쪽 설정 줄입니다.</summary>
     public sealed class EfOverlap
     {
         public string TushonkaId { get; }

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4da876a Client/Systems/FrameAllocOpt.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 1a728fe Client/Systems/FrameAllocOpt.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using System.Collections;
@@ -163,7 +163,8 @@ internal static class FrameAllocOpt
         _log = log;
 
         EnableTlsBufferReuse(harmony);
-        EnableEmptyGuiLayoutReuse(harmony);
+        if (!RuntimeGate.IsHeadless)
+            EnableEmptyGuiLayoutReuse(harmony);
         if (!RuntimeGate.IsHeadless)
             EnableCloudCommandBufferCache(harmony);
         EnableWeaponUnderbarrelFastPath(harmony);

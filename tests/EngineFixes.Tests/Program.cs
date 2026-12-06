@@ -1,15 +1,22 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4da876a Tests/EngineFixes.Tests/Program.cs; namespace renamed, tests unchanged.
+// From odt1/SPT-EngineFixes 1a728fe Tests/EngineFixes.Tests/Program.cs; namespace renamed, tests unchanged.
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Tasks;
 using Tushonka.Cleaner.Client.EngineFixes.Systems;
+#if HAS_MONOMOD
+using Cecil = Mono.Cecil;
+using Mono.Cecil.Cil;
+using MonoMod.Cil;
+#endif
 
 namespace Tushonka.Cleaner.Client.EngineFixes.Tests;
 
@@ -82,11 +89,14 @@ internal static class Program
         Run("ShadowCullMath distances, hysteresis & layers", TestShadowCullMath);
         Run("CameraCullPolicy active/external/multi-camera classification", TestCameraCullPolicy);
         Run("PhysicsRateMath 60 Hz accumulator across 30-240 fps + hitches", TestPhysicsRateMath);
+        Run("PhysicsTriggerPolicy declared MonoBehaviour trigger classification", TestPhysicsTriggerPolicy);
         Run("RaidGcMath headroom clamp & slice triggers", TestRaidGcMath);
         Run("VolumetricLightMath point/spot frustum & cone bounds", TestVolumetricLightMath);
         Run("MipStreamingMath budget, upscaler bias, decal mip & bounds", TestMipStreamingMath);
+        Run("MipStreamingFix IL manipulators preserve async MoveNext catch-leave & lazy hooks", TestMipStreamingIlManipulators);
         Run("Native CPUID & OSXSAVE feature detection", TestNativeCpuFeatures);
         Run("Native PatchBytesSafe multi-threaded stress (250 cycles)", TestNativePatchBytesSafeStress);
+        Run("Native PatchBytesSafe concurrent patchers + thread churn", TestNativePatchBytesSafeConcurrentAndChurn);
         Run("Native ClassifyLodCells & ClassifyOpticCells exact float32 parity", TestNativeLodCullParity);
         Run("BepInEx config section & key character validation", TestBepInExConfigKeys);
         Run("Reflection preflight against Assembly-CSharp.dll", TestReflectionPreflight);
@@ -276,6 +286,11 @@ internal static class Program
             cullingMask: worldLayers, managedLayerMask: worldLayers,
             hasTargetTexture: true, isAuxiliaryTargetTexture: true), "auxiliary cubemap/shadowmap/depth/tiny RT ignored");
 
+        Assert(CameraCullPolicy.IsWorldPerspectiveCamera(
+            isActiveAndEnabled: true, isGameCameraType: true, isOrthographic: false,
+            cullingMask: worldLayers, managedLayerMask: worldLayers,
+            hasTargetTexture: false, isAuxiliaryTargetTexture: true), "screen camera ignores auxiliary RT flag when hasTargetTexture is false");
+
         // 3. Normal & scoped raid dispatch
         Assert(CameraCullPolicy.DecidePreCullAction(
             isCullingMainCam: true, isCullingOpticCam: false, isOpticRendering: false,
@@ -304,9 +319,34 @@ internal static class Program
 
         Assert(CameraCullPolicy.DecidePreCullAction(
             isCullingMainCam: false, isCullingOpticCam: true, isOpticRendering: true,
+            isMainCamActive: false, isCullingWorldPerspective: false,
+            currentFrame: 100, suspendUntilFrame: -1) == PreCullCameraAction.EvaluateExternalPrimary,
+            "standalone active BaseOpticCamera takes over when FPS Camera is disabled");
+
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: true, isOpticRendering: true,
+            isMainCamActive: false, isCullingWorldPerspective: false,
+            currentFrame: 100, suspendUntilFrame: -1, hasOtherExternalWorldCamThisFrame: true) == PreCullCameraAction.SuspendForMultiCamera,
+            "standalone BaseOpticCamera alongside another external camera suspends culling");
+
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: true, isOpticRendering: true,
+            isMainCamActive: false, isCullingWorldPerspective: false,
+            currentFrame: 100, suspendUntilFrame: -1, hasPrimaryCamThisFrame: true) == PreCullCameraAction.SuspendForMultiCamera,
+            "standalone BaseOpticCamera alongside manual FPS Camera render suspends culling");
+
+        // Manual FPS Camera.Render() while disabled + external world camera in the same frame -> suspend both orders
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: true, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: false, isCullingWorldPerspective: false,
+            currentFrame: 100, suspendUntilFrame: -1, hasOtherExternalWorldCamThisFrame: true) == PreCullCameraAction.SuspendForMultiCamera,
+            "manual FPS Camera.Render() after external world camera suspends culling");
+
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: false, isOpticRendering: false,
             isMainCamActive: false, isCullingWorldPerspective: true,
-            currentFrame: 100, suspendUntilFrame: -1) == PreCullCameraAction.Ignore,
-            "optic without active main cam ignored");
+            currentFrame: 100, suspendUntilFrame: -1, hasPrimaryCamThisFrame: true) == PreCullCameraAction.SuspendForMultiCamera,
+            "external world camera after manual FPS Camera.Render() suspends culling");
 
         // 5. Failure Mode A: FPS Camera disabled + separate freecam / Killcam / UnityExplorer camera
         Assert(CameraCullPolicy.DecidePreCullAction(
@@ -373,6 +413,28 @@ internal static class Program
             isMainCamActive: false, isCullingWorldPerspective: true,
             currentFrame: extSuspendUntil + 1, suspendUntilFrame: extSuspendUntil, hasOtherExternalWorldCamThisFrame: false) == PreCullCameraAction.EvaluateExternalPrimary,
             "sole remaining external camera resumes cleanly after grace window");
+
+        // 8. Throttled secondary camera (e.g. firing every 15 frames) stays continuously suspended across grace window
+        Assert(CameraCullPolicy.ExternalCameraSuspendGraceFrames >= 15,
+            $"grace window {CameraCullPolicy.ExternalCameraSuspendGraceFrames} must cover >= 15-frame throttled secondary cameras");
+        int throttledSuspend = -1;
+        for (int f = 300; f < 360; f++)
+        {
+            if ((f - 300) % 15 == 0)
+            {
+                PreCullCameraAction secAction = CameraCullPolicy.DecidePreCullAction(
+                    isCullingMainCam: false, isCullingOpticCam: false, isOpticRendering: false,
+                    isMainCamActive: true, isCullingWorldPerspective: true,
+                    currentFrame: f, suspendUntilFrame: throttledSuspend);
+                Assert(secAction == PreCullCameraAction.SuspendForMultiCamera, $"throttled secondary cam frame {f} must suspend");
+                throttledSuspend = f + CameraCullPolicy.ExternalCameraSuspendGraceFrames;
+            }
+            PreCullCameraAction mainAction = CameraCullPolicy.DecidePreCullAction(
+                isCullingMainCam: true, isCullingOpticCam: false, isOpticRendering: false,
+                isMainCamActive: true, isCullingWorldPerspective: false,
+                currentFrame: f, suspendUntilFrame: throttledSuspend);
+            Assert(mainAction == PreCullCameraAction.Ignore, $"FPS Camera must stay suspended at throttled frame {f}");
+        }
     }
 
     private static void TestPhysicsRateMath()
@@ -445,6 +507,230 @@ internal static class Program
         }
     }
 
+    // Minimal zero-Unity stand-ins mirroring UnityEngine.MonoBehaviour, UnityEngine.Collider,
+    // IPhysicsTrigger, and EFT.Interactive.TriggerWithId for PhysicsTriggerPolicy tests.
+    private class FakeMonoBehaviour { }
+    private class FakeCollider { }
+    private class FakeDerivedCollider : FakeCollider { }
+    private interface IFakePhysicsTrigger
+    {
+        void OnTriggerEnter(FakeCollider col);
+        void OnTriggerExit(FakeCollider col);
+    }
+    private class FakeVanillaTriggerWithId : FakeMonoBehaviour, IFakePhysicsTrigger
+    {
+        public void OnTriggerEnter(FakeCollider col) { }
+        public void OnTriggerExit(FakeCollider col) { }
+        public virtual void TriggerEnter(object player) { }
+    }
+    private sealed class FakeSalvageItemTrigger : FakeVanillaTriggerWithId { }
+    private sealed class FakeZoneFlareTrigger : FakeVanillaTriggerWithId
+    {
+        public override void TriggerEnter(object player) { }
+    }
+    private sealed class FakeExplicitPhysicsTrigger : FakeMonoBehaviour, IFakePhysicsTrigger
+    {
+        void IFakePhysicsTrigger.OnTriggerEnter(FakeCollider col) { }
+        void IFakePhysicsTrigger.OnTriggerExit(FakeCollider col) { }
+    }
+    private sealed class FakeImplicitPhysicsTrigger : FakeMonoBehaviour, IFakePhysicsTrigger
+    {
+        public void OnTriggerEnter(FakeCollider col) { }
+        public void OnTriggerExit(FakeCollider col) { }
+    }
+    private sealed class FakeShadowTriggerWithId : FakeVanillaTriggerWithId
+    {
+        private new void OnTriggerEnter(FakeCollider col) { }
+    }
+    private sealed class FakeStayTriggerWithId : FakeVanillaTriggerWithId
+    {
+        private void OnTriggerStay(FakeCollider col) { }
+    }
+    private sealed class FakeStandaloneEnterListener : FakeMonoBehaviour
+    {
+        private void OnTriggerEnter(FakeCollider other) { }
+    }
+    private sealed class FakeStandaloneExitListener : FakeMonoBehaviour
+    {
+        private void OnTriggerExit(FakeCollider other) { }
+    }
+    private sealed class FakeParameterlessTrigger : FakeMonoBehaviour
+    {
+        private void OnTriggerEnter() { }
+    }
+    private sealed class FakeCoroutineTrigger : FakeMonoBehaviour
+    {
+        private System.Collections.IEnumerator OnTriggerEnter(FakeCollider other) { yield break; }
+    }
+    private sealed class FakeOverloadedTrigger : FakeMonoBehaviour
+    {
+        private void OnTriggerEnter(int customId) { }
+        private void OnTriggerEnter(FakeCollider other) { }
+    }
+    private abstract class FakeAbstractConcreteTriggerBase : FakeMonoBehaviour
+    {
+        protected void OnTriggerStay(FakeCollider other) { }
+    }
+    private sealed class FakeDerivedFromAbstractBase : FakeAbstractConcreteTriggerBase { }
+    private abstract class FakeAbstractMethodOnlyBase : FakeMonoBehaviour
+    {
+        protected abstract void OnTriggerEnter(FakeCollider other);
+    }
+    private sealed class FakeConcreteOverrideOfAbstract : FakeAbstractMethodOnlyBase
+    {
+        protected override void OnTriggerEnter(FakeCollider other) { }
+    }
+    private abstract class FakeGenericTriggerBase<T> : FakeMonoBehaviour
+    {
+        private void OnTriggerEnter(FakeCollider other) { }
+    }
+    private abstract class FakeGenericParamBase<T> : FakeMonoBehaviour
+    {
+        protected void OnTriggerEnter(T other) { }
+    }
+    private sealed class FakeSubCollider : FakeGenericParamBase<FakeCollider> { }
+    private sealed class FakeSubInt : FakeGenericParamBase<int> { }
+    private sealed class FakeObjectParamTrigger : FakeMonoBehaviour
+    {
+        private void OnTriggerEnter(object other) { }
+    }
+    private sealed class FakeDerivedColliderTrigger : FakeMonoBehaviour
+    {
+        private void OnTriggerEnter(FakeDerivedCollider other) { }
+    }
+    private sealed class FakeAsyncVoidTrigger : FakeMonoBehaviour
+    {
+        private async void OnTriggerEnter(FakeCollider other)
+        {
+            await Task.Yield();
+        }
+    }
+    private sealed class FakeNonColliderParamMono : FakeMonoBehaviour
+    {
+        private void OnTriggerEnter(string customEvent) { }
+        private void OnTriggerStay(FakeCollider entered, FakeCollider trigger) { }
+        private void OnTriggerExit(ref FakeCollider byRef) { }
+    }
+    private sealed class FakeStaticAndGenericOnlyMono : FakeMonoBehaviour
+    {
+        private static void OnTriggerEnter(FakeCollider other) { }
+        private void OnTriggerEnter<T>(T value) { }
+    }
+    private sealed class FakeNonMonoWithTrigger
+    {
+        public void OnTriggerEnter(FakeCollider other) { }
+    }
+
+    private static void TestPhysicsTriggerPolicy()
+    {
+        Type mono = typeof(FakeMonoBehaviour);
+        Type col = typeof(FakeCollider);
+        static bool IsFakeAuditedBase(Type t) => t == typeof(FakeVanillaTriggerWithId);
+
+        // Safe types (must NOT trigger false positives)
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeSalvageItemTrigger), mono, col, IsFakeAuditedBase, out bool f1) && !f1,
+            "WTT-style TriggerWithId data subclass must not be flagged when vanilla base is audited");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeZoneFlareTrigger), mono, col, IsFakeAuditedBase, out bool f2) && !f2,
+            "WTT-style TriggerWithId overriding TriggerEnter(player) must not be flagged when vanilla base is audited");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeExplicitPhysicsTrigger), mono, col, IsFakeAuditedBase, out _),
+            "explicit IPhysicsTrigger implementation must not be flagged");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeNonColliderParamMono), mono, col, IsFakeAuditedBase, out _),
+            "non-Collider, 2-arg, or ref-param methods must not be flagged");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeStaticAndGenericOnlyMono), mono, col, IsFakeAuditedBase, out _),
+            "static or generic OnTriggerEnter must not be flagged");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeNonMonoWithTrigger), mono, col, IsFakeAuditedBase, out _),
+            "non-MonoBehaviour POCO must not be flagged");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(IFakePhysicsTrigger), mono, col, IsFakeAuditedBase, out _),
+            "interface must not be flagged");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(mono, mono, col, IsFakeAuditedBase, out _),
+            "MonoBehaviour base itself must not be flagged");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeAbstractMethodOnlyBase), mono, col, IsFakeAuditedBase, out _),
+            "unimplemented abstract method signature alone must not be flagged");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeDerivedColliderTrigger), mono, col, IsFakeAuditedBase, out _),
+            "OnTriggerEnter(DerivedCollider) cannot receive base Collider and must not be flagged");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeSubInt), mono, col, IsFakeAuditedBase, out _),
+            "closed generic TriggerBase<int> must not be flagged");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(null, mono, col, IsFakeAuditedBase, out _),
+            "null type must not be flagged");
+
+        // Real Unity PhysX trigger listeners (MUST be caught)
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeImplicitPhysicsTrigger), mono, col, IsFakeAuditedBase, out _),
+            "implicit third-party IPhysicsTrigger on MonoBehaviour must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeShadowTriggerWithId), mono, col, IsFakeAuditedBase, out _),
+            "TriggerWithId subclass shadowing OnTriggerEnter must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeStayTriggerWithId), mono, col, IsFakeAuditedBase, out _),
+            "TriggerWithId subclass adding OnTriggerStay must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeStandaloneEnterListener), mono, col, IsFakeAuditedBase, out _),
+            "standalone MonoBehaviour OnTriggerEnter must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeStandaloneExitListener), mono, col, IsFakeAuditedBase, out _),
+            "standalone MonoBehaviour OnTriggerExit must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeParameterlessTrigger), mono, col, IsFakeAuditedBase, out _),
+            "parameterless MonoBehaviour OnTriggerEnter() must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeCoroutineTrigger), mono, col, IsFakeAuditedBase, out _),
+            "coroutine IEnumerator OnTriggerEnter(Collider) must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeAsyncVoidTrigger), mono, col, IsFakeAuditedBase, out _),
+            "async void OnTriggerEnter(Collider) must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeObjectParamTrigger), mono, col, IsFakeAuditedBase, out _),
+            "OnTriggerEnter(object) is assignable from Collider and must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeOverloadedTrigger), mono, col, IsFakeAuditedBase, out _),
+            "overloaded OnTriggerEnter must be caught without AmbiguousMatchException");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeAbstractConcreteTriggerBase), mono, col, IsFakeAuditedBase, out _),
+            "abstract MonoBehaviour base declaring concrete OnTriggerStay must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeDerivedFromAbstractBase), mono, col, IsFakeAuditedBase, out _),
+            "derived subclass of non-audited abstract trigger base must be caught via BaseType walk");
+        Assert(!PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeDerivedFromAbstractBase), mono, col, t => t == typeof(FakeAbstractConcreteTriggerBase), out _),
+            "BaseType walk must stop at audited base types");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeConcreteOverrideOfAbstract), mono, col, IsFakeAuditedBase, out _),
+            "concrete override of abstract OnTriggerEnter must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeGenericTriggerBase<>), mono, col, IsFakeAuditedBase, out _),
+            "open generic MonoBehaviour base declaring OnTriggerEnter must be caught");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeSubCollider), mono, col, IsFakeAuditedBase, out _),
+            "closed generic TriggerBase<Collider> subclass must be caught via BaseType walk");
+
+        // Fail-closed colliderType == null fallback
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeStandaloneEnterListener), mono, null, IsFakeAuditedBase, out _),
+            "null colliderType fallback catches 1-param OnTriggerEnter");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeParameterlessTrigger), mono, null, IsFakeAuditedBase, out _),
+            "null colliderType fallback catches 0-param OnTriggerEnter");
+        Assert(PhysicsTriggerPolicy.DeclaresUnityTriggerCallback(typeof(FakeNonColliderParamMono), mono, null, IsFakeAuditedBase, out _),
+            "null colliderType fallback fails closed on any 1-param OnTriggerEnter");
+
+        // Assembly-type array scan
+        Type?[] safeAssembly =
+        {
+            null,
+            typeof(FakeSalvageItemTrigger),
+            typeof(FakeZoneFlareTrigger),
+            typeof(FakeExplicitPhysicsTrigger),
+            typeof(FakeNonColliderParamMono),
+            typeof(FakeStaticAndGenericOnlyMono),
+            typeof(FakeNonMonoWithTrigger),
+            typeof(FakeDerivedColliderTrigger),
+            typeof(FakeSubInt),
+            typeof(IFakePhysicsTrigger),
+        };
+        Assert(PhysicsTriggerPolicy.FindDeclaredTriggerListener(safeAssembly, mono, col, IsFakeAuditedBase, out bool safeFailed) == null && !safeFailed,
+            "assembly containing only WTT-like and non-Unity triggers returns null");
+
+        Type?[] mixedWithAbstractBase =
+        {
+            null,
+            typeof(FakeSalvageItemTrigger),
+            typeof(FakeAbstractConcreteTriggerBase),
+            typeof(FakeDerivedFromAbstractBase),
+        };
+        Assert(PhysicsTriggerPolicy.FindDeclaredTriggerListener(mixedWithAbstractBase, mono, col, IsFakeAuditedBase, out _) == typeof(FakeAbstractConcreteTriggerBase),
+            "assembly with abstract MonoBehaviour trigger base returns that base type");
+
+        Type?[] closedGenericOnly =
+        {
+            typeof(FakeSalvageItemTrigger),
+            typeof(FakeSubCollider),
+        };
+        Assert(PhysicsTriggerPolicy.FindDeclaredTriggerListener(closedGenericOnly, mono, col, IsFakeAuditedBase, out _) == typeof(FakeSubCollider),
+            "assembly with closed generic TriggerBase<Collider> subclass returns that subclass");
+    }
+
     private static void TestRaidGcMath()
     {
         Assert(RaidGcMath.ClampHeadroomGb(-5) == 1, "clamp neg");
@@ -491,11 +777,14 @@ internal static class Program
             int stop = 0;
             int torn = 0;
             long calls = 0;
-            var workers = new Thread[4];
-            for (int w = 0; w < workers.Length; w++)
+            long heapOps = 0;
+            using var ready = new CountdownEvent(5);
+            var workers = new Thread[5];
+            for (int w = 0; w < 4; w++)
             {
                 workers[w] = new Thread(() =>
                 {
+                    ready.Signal();
                     long local = 0;
                     while (Volatile.Read(ref stop) == 0)
                     {
@@ -509,6 +798,25 @@ internal static class Program
                 workers[w].Start();
             }
 
+            // Dedicated heap-contention worker: continuously acquires/releases the Windows process
+            // heap lock while PatchBytesSafe suspends sibling threads (guards against Toolhelp32
+            // snapshot-while-suspended heap-lock deadlocks).
+            workers[4] = new Thread(() =>
+            {
+                ready.Signal();
+                long local = 0;
+                while (Volatile.Read(ref stop) == 0)
+                {
+                    IntPtr mem = Marshal.AllocHGlobal(64 + (int)(local & 255));
+                    Marshal.FreeHGlobal(mem);
+                    local++;
+                }
+                Interlocked.Add(ref heapOps, local);
+            });
+            workers[4].Start();
+
+            Assert(ready.Wait(TimeSpan.FromSeconds(5)), "stress workers failed to start in time");
+
             fixed (byte* pA = codeA)
             fixed (byte* pB = codeB)
             {
@@ -521,10 +829,137 @@ internal static class Program
             }
 
             Volatile.Write(ref stop, 1);
-            foreach (var t in workers) t.Join();
+            foreach (var t in workers)
+                Assert(t.Join(TimeSpan.FromSeconds(10)), "stress worker failed to exit");
 
-            Console.WriteLine($"       250 stop-the-world patches across {calls:N0} concurrent calls -> torn={torn}");
+            Console.WriteLine($"       250 stop-the-world patches across {calls:N0} concurrent calls + {heapOps:N0} heap ops -> torn={torn}");
+            Assert(calls > 0, "expected reader workers to execute calls during patching");
+            Assert(heapOps > 0, "expected heap worker to execute allocations during patching");
             Assert(torn == 0, $"detected {torn} torn reads");
+        }
+        finally
+        {
+            VirtualFree(page, UIntPtr.Zero, 0x8000);
+        }
+    }
+
+    private static unsafe void TestNativePatchBytesSafeConcurrentAndChurn()
+    {
+        IntPtr page = VirtualAlloc(IntPtr.Zero, (UIntPtr)4096, 0x3000, 0x40);
+        Assert(page != IntPtr.Zero, "VirtualAlloc failed");
+        try
+        {
+            IntPtr siteA = page;
+            IntPtr siteB = IntPtr.Add(page, 64);
+
+            byte[] codeA1 = { 0xB8, 0x11, 0x11, 0x11, 0x11, 0xC3 };
+            byte[] codeA2 = { 0xB8, 0x22, 0x22, 0x22, 0x22, 0xC3 };
+            byte[] codeB1 = { 0xB8, 0x33, 0x33, 0x33, 0x33, 0xC3 };
+            byte[] codeB2 = { 0xB8, 0x44, 0x44, 0x44, 0x44, 0xC3 };
+            Marshal.Copy(codeA1, 0, siteA, codeA1.Length);
+            Marshal.Copy(codeB1, 0, siteB, codeB1.Length);
+
+            var fnA = Marshal.GetDelegateForFunctionPointer<ReturnIntDelegate>(siteA);
+            var fnB = Marshal.GetDelegateForFunctionPointer<ReturnIntDelegate>(siteB);
+
+            int stop = 0;
+            int torn = 0;
+            int patchFailed = 0;
+            int patchesA = 0;
+            int patchesB = 0;
+            long calls = 0;
+            long spawnedThreads = 0;
+
+            using var ready = new CountdownEvent(5);
+            var threads = new List<Thread>();
+
+            // 2 reader threads continuously executing both patched sites
+            for (int r = 0; r < 2; r++)
+            {
+                threads.Add(new Thread(() =>
+                {
+                    ready.Signal();
+                    long local = 0;
+                    while (Volatile.Read(ref stop) == 0)
+                    {
+                        int va = fnA();
+                        if (va != 0x11111111 && va != 0x22222222)
+                            Interlocked.Increment(ref torn);
+                        int vb = fnB();
+                        if (vb != 0x33333333 && vb != 0x44444444)
+                            Interlocked.Increment(ref torn);
+                        local += 2;
+                    }
+                    Interlocked.Add(ref calls, local);
+                }));
+            }
+
+            // 1 thread-churn worker continuously spawning and joining short-lived OS threads
+            threads.Add(new Thread(() =>
+            {
+                ready.Signal();
+                while (Volatile.Read(ref stop) == 0)
+                {
+                    var transient = new Thread(() => Thread.SpinWait(64));
+                    transient.Start();
+                    transient.Join();
+                    Interlocked.Increment(ref spawnedThreads);
+                }
+            }));
+
+            // 2 concurrent patcher threads hammering EngineFixesPatchBytesSafe simultaneously
+            // (exercises g_patch_lock serialization so simultaneous callers never deadlock)
+            var patcherA = new Thread(() =>
+            {
+                ready.Signal();
+                fixed (byte* p1 = codeA1)
+                fixed (byte* p2 = codeA2)
+                {
+                    for (int i = 0; i < 80; i++)
+                    {
+                        byte* src = (i & 1) == 0 ? p2 : p1;
+                        if (EngineFixesPatchBytesSafe(siteA.ToPointer(), src, (UIntPtr)codeA1.Length) == 0)
+                            Interlocked.Increment(ref patchFailed);
+                        else
+                            Interlocked.Increment(ref patchesA);
+                    }
+                }
+            });
+            var patcherB = new Thread(() =>
+            {
+                ready.Signal();
+                fixed (byte* p1 = codeB1)
+                fixed (byte* p2 = codeB2)
+                {
+                    for (int i = 0; i < 80; i++)
+                    {
+                        byte* src = (i & 1) == 0 ? p2 : p1;
+                        if (EngineFixesPatchBytesSafe(siteB.ToPointer(), src, (UIntPtr)codeB1.Length) == 0)
+                            Interlocked.Increment(ref patchFailed);
+                        else
+                            Interlocked.Increment(ref patchesB);
+                    }
+                }
+            });
+
+            foreach (var t in threads) t.Start();
+            patcherA.Start();
+            patcherB.Start();
+
+            Assert(ready.Wait(TimeSpan.FromSeconds(5)), "concurrent stress threads failed to start");
+            Assert(patcherA.Join(TimeSpan.FromSeconds(15)), "concurrent patcherA deadlocked or timed out");
+            Assert(patcherB.Join(TimeSpan.FromSeconds(15)), "concurrent patcherB deadlocked or timed out");
+
+            Volatile.Write(ref stop, 1);
+            foreach (var t in threads)
+                Assert(t.Join(TimeSpan.FromSeconds(10)), "concurrent helper thread failed to exit");
+
+            Console.WriteLine($"       160 concurrent dual-patcher cycles across {calls:N0} calls + {spawnedThreads:N0} churned threads -> failed={patchFailed}, torn={torn}");
+            Assert(patchFailed == 0, $"{patchFailed} concurrent PatchBytesSafe calls failed");
+            Assert(patchesA == 80 && patchesB == 80, $"expected 80+80 patches, got {patchesA}+{patchesB}");
+            Assert(calls > 0, "expected reader calls > 0");
+            Assert(spawnedThreads > 0, "expected thread churn > 0");
+            Assert(torn == 0, $"detected {torn} torn reads under concurrent patching");
         }
         finally
         {
@@ -769,9 +1204,24 @@ internal static class Program
         }
     }
 
+    private static string ResolveSptPath()
+    {
+        string? envPath = Environment.GetEnvironmentVariable("SPT_PATH");
+        if (!string.IsNullOrWhiteSpace(envPath))
+            return envPath;
+
+        foreach (AssemblyMetadataAttribute attr in typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>())
+        {
+            if (attr.Key == "SptRoot" && !string.IsNullOrWhiteSpace(attr.Value))
+                return attr.Value;
+        }
+
+        return @"C:\Games\SPT";
+    }
+
     private static void TestReflectionPreflight()
     {
-        string sptPath = Environment.GetEnvironmentVariable("SPT_PATH") ?? @"C:\Games\SPT";
+        string sptPath = ResolveSptPath();
         string managedDir = Path.Combine(sptPath, "EscapeFromTarkov_Data", "Managed");
         string sptPluginsDir = Path.Combine(sptPath, "BepInEx", "plugins", "spt");
         if (!Directory.Exists(managedDir))
@@ -805,6 +1255,8 @@ internal static class Program
         CheckM(asmCSharp, "EFT.Interactive.LampController", "Switch", 1);
         CheckM(asmCSharp, "DistantShadow", "InvalidateRenderers", 0);
         CheckM(asmCSharp, "DistantShadow", "Update", 0);
+        CheckF(unityCore, "UnityEngine.Camera", "onPostRender");
+        CheckM(unityCore, "UnityEngine.Experimental.Rendering.GraphicsFormatUtility", "GetColorComponentCount", 1);
 
         // RaidFixes & VolumetricLightOpt
         CheckM(asmCSharp, "VolumetricLightRenderer", "CreateOpticVolumetricRenderTexture", 1);
@@ -1164,4 +1616,296 @@ internal static class Program
         Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: false, isFirstPerson: false, isAlive: true), "null player / Headless unpins (3)");
         Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: false, isFirstPerson: false, isAlive: false), "null player / Headless unpins (4)");
     }
+
+    private static float SampleVanillaIncreaseBudget() => 1024f;
+    private static void SampleVanillaRestoreBudget() { }
+    private static float SampleHookIncreaseBudget() => 4096f;
+    private static void SampleHookRestoreBudget() { }
+    private static CancellationTokenSource SampleCtsFactory() => new();
+
+    private sealed class SampleInstanceCallHost
+    {
+        public float SampleVanillaIncreaseBudget() => 1f;
+        public static float SampleVanillaIncreaseBudget(int extraArg) => extraArg;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static float SampleNegativeCallTargets(SampleInstanceCallHost host)
+    {
+        return host.SampleVanillaIncreaseBudget() + SampleInstanceCallHost.SampleVanillaIncreaseBudget(1);
+    }
+
+    private static async Task<int> SampleAsyncRenderModel(bool fail)
+    {
+        float budget = SampleVanillaIncreaseBudget();
+        await Task.Yield();
+        if (fail)
+            throw new NullReferenceException("missing PreviewPivot");
+        SampleVanillaRestoreBudget();
+        return (int)budget;
+    }
+
+    private static void TestMipStreamingIlManipulators()
+    {
+        string repoRoot = FindRepoRoot();
+        // [Tushonka] 원작 Client/Systems → 투숀카 src/Tushonka.Cleaner.Client/EngineFixes/Systems(경로만 바꿈)
+        string systemsDir = Path.Combine(repoRoot, "src", "Tushonka.Cleaner.Client", "EngineFixes", "Systems");
+
+        // 1. Source guard: never use Harmony transpilers (HarmonyX 2.9.0.0 ILManipulator.WriteTo
+        //    corrupts catch-block `leave ret` into `leave HandlerEnd` on async MoveNext methods).
+        foreach (string csFile in Directory.GetFiles(systemsDir, "*.cs"))
+        {
+            string src = File.ReadAllText(csFile);
+            Assert(!Regex.IsMatch(src, @"\btranspiler\s*:"),
+                $"Harmony transpiler: found in {Path.GetFileName(csFile)}; use MonoMod ilmanipulator: instead");
+        }
+
+        // 2. Source guard: MipStreamingFix.Init must defer active ItemIconCreator / TextureQuadTree
+        //    patches to EnsureActivePatchesInstalled so MIP Streaming: OFF installs stay untouched.
+        string mipSrc = File.ReadAllText(Path.Combine(systemsDir, "MipStreamingFix.cs"));
+        Match initMatch = Regex.Match(mipSrc, @"public static void Init\([\s\S]*?\n    \}");
+        Assert(initMatch.Success, "Could not locate MipStreamingFix.Init");
+        Assert(!initMatch.Value.Contains("typeof(ItemIconCreator)"), "MipStreamingFix.Init must not eagerly patch ItemIconCreator");
+        Assert(!initMatch.Value.Contains("typeof(TextureQuadTree)"), "MipStreamingFix.Init must not eagerly patch TextureQuadTree");
+        Assert(!initMatch.Value.Contains("typeof(IconCreatorGraphicsSettings)"), "MipStreamingFix.Init must not eagerly patch IconCreatorGraphicsSettings");
+        Assert(mipSrc.Contains("EnsureActivePatchesInstalled"), "MipStreamingFix must use lazy EnsureActivePatchesInstalled");
+
+#if HAS_MONOMOD
+        // 3. Verify MipStreamingIlPatcher on a real compiled async Task<int> state machine MoveNext
+        string selfDll = typeof(Program).Assembly.Location;
+        Assert(File.Exists(selfDll), "Tushonka.Cleaner.Client.EngineFixes.Tests assembly path missing");
+        using (Cecil.AssemblyDefinition selfAsm = Cecil.AssemblyDefinition.ReadAssembly(selfDll))
+        {
+            MethodInfo sampleAsync = typeof(Program).GetMethod(nameof(SampleAsyncRenderModel), BindingFlags.Static | BindingFlags.NonPublic)!;
+            Type smType = sampleAsync.GetCustomAttribute<AsyncStateMachineAttribute>()!.StateMachineType;
+            Cecil.TypeDefinition? progDef = selfAsm.MainModule.GetType(typeof(Program).FullName);
+            Assert(progDef != null, "Program Cecil type not found");
+            Cecil.TypeDefinition? smDef = null;
+            foreach (Cecil.TypeDefinition nt in progDef!.NestedTypes)
+            {
+                if (nt.Name == smType.Name) { smDef = nt; break; }
+            }
+            Assert(smDef != null, "SampleAsyncRenderModel state machine Cecil type not found");
+            Cecil.MethodDefinition? moveNextDef = null;
+            foreach (Cecil.MethodDefinition md in smDef!.Methods)
+            {
+                if (md.Name == "MoveNext") { moveNextDef = md; break; }
+            }
+            Assert(moveNextDef != null, "SampleAsyncRenderModel MoveNext not found");
+
+            MethodInfo hookInc = typeof(Program).GetMethod(nameof(SampleHookIncreaseBudget), BindingFlags.Static | BindingFlags.NonPublic)!;
+            MethodInfo hookRes = typeof(Program).GetMethod(nameof(SampleHookRestoreBudget), BindingFlags.Static | BindingFlags.NonPublic)!;
+            string progFullName = typeof(Program).FullName!;
+
+            // Null ILContext safety check
+            Assert(MipStreamingIlPatcher.ReplaceParameterlessStaticCalls(
+                null!, progFullName, nameof(SampleVanillaIncreaseBudget), hookInc,
+                progFullName, nameof(SampleVanillaRestoreBudget), hookRes) == (0, 0),
+                "null ILContext must return (0, 0)");
+
+            int incCount = 0;
+            int resCount = 0;
+            using (ILContext ctx = new(moveNextDef!))
+            {
+                ctx.Invoke(il =>
+                {
+                    (incCount, resCount) = MipStreamingIlPatcher.ReplaceParameterlessStaticCalls(
+                        il,
+                        progFullName,
+                        nameof(SampleVanillaIncreaseBudget),
+                        hookInc,
+                        progFullName,
+                        nameof(SampleVanillaRestoreBudget),
+                        hookRes);
+                });
+            }
+
+            Assert(incCount == 1 && resCount == 1, $"Expected (1, 1) replaced calls in SampleAsyncRenderModel.MoveNext, got ({incCount}, {resCount})");
+            AssertReplacedCallOperands(
+                moveNextDef!,
+                "SampleAsyncRenderModel.MoveNext",
+                nameof(SampleVanillaIncreaseBudget),
+                nameof(SampleVanillaRestoreBudget),
+                nameof(SampleHookIncreaseBudget),
+                nameof(SampleHookRestoreBudget));
+            AssertAsyncMoveNextCatchLeavePreserved(moveNextDef!, "SampleAsyncRenderModel.MoveNext");
+
+            // Negative check: instance method with identical name (HasThis == true) and 1-arg static overload must NOT be replaced
+            Cecil.MethodDefinition? negDef = null;
+            foreach (Cecil.MethodDefinition md in progDef!.Methods)
+            {
+                if (md.Name == nameof(SampleNegativeCallTargets)) { negDef = md; break; }
+            }
+            Assert(negDef != null, "SampleNegativeCallTargets Cecil method not found");
+            string hostFullName = typeof(SampleInstanceCallHost).FullName!;
+            int negInc = 0, negRes = 0;
+            using (ILContext ctx = new(negDef!))
+            {
+                ctx.Invoke(il =>
+                {
+                    (negInc, negRes) = MipStreamingIlPatcher.ReplaceParameterlessStaticCalls(
+                        il,
+                        hostFullName,
+                        nameof(SampleVanillaIncreaseBudget),
+                        hookInc,
+                        hostFullName,
+                        nameof(SampleVanillaRestoreBudget),
+                        hookRes);
+                });
+            }
+            Assert(negInc == 0 && negRes == 0, $"Instance/1-arg overloads must not be replaced, got ({negInc}, {negRes})");
+        }
+
+        // 4. Verify MipStreamingIlPatcher directly against EFT's real ItemIconCreator/CG_RenderModel::MoveNext
+        //    and TextureQuadTree..ctor() in Assembly-CSharp.dll when SPT is installed.
+        string sptPath = ResolveSptPath();
+        string asmCSharpPath = Path.Combine(sptPath, "EscapeFromTarkov_Data", "Managed", "Assembly-CSharp.dll");
+        if (File.Exists(asmCSharpPath))
+        {
+            using Cecil.AssemblyDefinition gameAsm = Cecil.AssemblyDefinition.ReadAssembly(asmCSharpPath);
+            Cecil.TypeDefinition? iconCreator = gameAsm.MainModule.GetType("ItemIconCreator");
+            Assert(iconCreator != null, "ItemIconCreator not found in Assembly-CSharp.dll");
+
+            Cecil.TypeDefinition? renderSm = null;
+            foreach (Cecil.TypeDefinition nt in iconCreator!.NestedTypes)
+            {
+                if (nt.Name.Contains("RenderModel", StringComparison.Ordinal)) { renderSm = nt; break; }
+            }
+            Assert(renderSm != null, "ItemIconCreator RenderModel state machine not found");
+
+            Cecil.MethodDefinition? gameMoveNext = null;
+            foreach (Cecil.MethodDefinition md in renderSm!.Methods)
+            {
+                if (md.Name == "MoveNext") { gameMoveNext = md; break; }
+            }
+            Assert(gameMoveNext != null, "ItemIconCreator RenderModel MoveNext not found");
+
+            MethodInfo hookInc = typeof(Program).GetMethod(nameof(SampleHookIncreaseBudget), BindingFlags.Static | BindingFlags.NonPublic)!;
+            MethodInfo hookRes = typeof(Program).GetMethod(nameof(SampleHookRestoreBudget), BindingFlags.Static | BindingFlags.NonPublic)!;
+
+            int gameInc = 0;
+            int gameRes = 0;
+            using (ILContext ctx = new(gameMoveNext!))
+            {
+                ctx.Invoke(il =>
+                {
+                    (gameInc, gameRes) = MipStreamingIlPatcher.ReplaceParameterlessStaticCalls(
+                        il,
+                        "EFT.Settings.Graphics.GraphicsSettingsController",
+                        "IncreaseMemoryBudgetForIcon",
+                        hookInc,
+                        "EFT.Settings.Graphics.GraphicsSettingsController",
+                        "RestoreMemoryBudget",
+                        hookRes);
+                });
+            }
+
+            Assert(gameInc == 1 && gameRes == 1, $"Expected (1, 1) replaced calls in ItemIconCreator.RenderModel.MoveNext, got ({gameInc}, {gameRes})");
+            AssertReplacedCallOperands(
+                gameMoveNext!,
+                "ItemIconCreator.RenderModel.MoveNext",
+                "IncreaseMemoryBudgetForIcon",
+                "RestoreMemoryBudget",
+                nameof(SampleHookIncreaseBudget),
+                nameof(SampleHookRestoreBudget));
+            AssertAsyncMoveNextCatchLeavePreserved(gameMoveNext!, "ItemIconCreator.RenderModel.MoveNext");
+
+            Cecil.TypeDefinition? quadTree = gameAsm.MainModule.GetType("TextureQuadTree");
+            Assert(quadTree != null, "TextureQuadTree not found in Assembly-CSharp.dll");
+            Cecil.MethodDefinition? qtCtor = null;
+            foreach (Cecil.MethodDefinition md in quadTree!.Methods)
+            {
+                if (md.Name == ".ctor" && md.Parameters.Count == 0) { qtCtor = md; break; }
+            }
+            Assert(qtCtor != null, "TextureQuadTree..ctor() not found");
+
+            ConstructorInfo ctsCtor = typeof(CancellationTokenSource).GetConstructor(Type.EmptyTypes)!;
+            MethodInfo ctsFactory = typeof(Program).GetMethod(nameof(SampleCtsFactory), BindingFlags.Static | BindingFlags.NonPublic)!;
+            int ctorReplaced = 0;
+            using (ILContext ctx = new(qtCtor!))
+            {
+                ctx.Invoke(il =>
+                {
+                    ctorReplaced = MipStreamingIlPatcher.ReplaceNewobjWithStaticCall(il, ctsCtor, ctsFactory);
+                });
+            }
+
+            Assert(ctorReplaced == 1, $"Expected 1 replaced newobj in TextureQuadTree..ctor(), got {ctorReplaced}");
+            int remainingCtsNewobj = 0;
+            int factoryCalls = 0;
+            foreach (Instruction ins in qtCtor!.Body.Instructions)
+            {
+                if (ins.OpCode == OpCodes.Newobj && ins.Operand is Cecil.MethodReference mr
+                    && mr.DeclaringType?.FullName == typeof(CancellationTokenSource).FullName && mr.Parameters.Count == 0)
+                {
+                    remainingCtsNewobj++;
+                }
+                else if (ins.OpCode == OpCodes.Call && ins.Operand is Cecil.MethodReference cr
+                    && cr.Name == nameof(SampleCtsFactory))
+                {
+                    factoryCalls++;
+                }
+            }
+            Assert(remainingCtsNewobj == 0 && factoryCalls == 1,
+                $"TextureQuadTree..ctor() post-IL mismatch: remainingCtsNewobj={remainingCtsNewobj}, factoryCalls={factoryCalls}");
+            Console.WriteLine("       Verified ILContext manipulators against synthetic async MoveNext + negative overloads + live Assembly-CSharp.dll");
+        }
+        else
+        {
+            Console.WriteLine("       [SKIP] Live Assembly-CSharp.dll ILContext verification (SPT Managed dir not found)");
+        }
+#else
+        Console.WriteLine("       [SKIP] MonoMod ILContext tests (BepInEx/core Mono.Cecil/MonoMod.Utils not found)");
+#endif
+    }
+
+#if HAS_MONOMOD
+    private static void AssertReplacedCallOperands(
+        Cecil.MethodDefinition method,
+        string label,
+        string origNameA,
+        string origNameB,
+        string repNameA,
+        string repNameB)
+    {
+        int origA = 0, origB = 0, repA = 0, repB = 0;
+        foreach (Instruction ins in method.Body.Instructions)
+        {
+            if (ins.Operand is not Cecil.MethodReference mr)
+                continue;
+            if (mr.Name == origNameA) origA++;
+            if (mr.Name == origNameB) origB++;
+            if (mr.Name == repNameA)
+            {
+                Assert(ins.OpCode == OpCodes.Call, $"{label}: {repNameA} must use OpCodes.Call, got {ins.OpCode}");
+                repA++;
+            }
+            if (mr.Name == repNameB)
+            {
+                Assert(ins.OpCode == OpCodes.Call, $"{label}: {repNameB} must use OpCodes.Call, got {ins.OpCode}");
+                repB++;
+            }
+        }
+        Assert(origA == 0 && origB == 0 && repA == 1 && repB == 1,
+            $"{label}: post-IL operand mismatch orig=({origA},{origB}) rep=({repA},{repB})");
+    }
+
+    private static void AssertAsyncMoveNextCatchLeavePreserved(Cecil.MethodDefinition moveNext, string label)
+    {
+        Assert(moveNext.Body.ExceptionHandlers.Count == 1, $"{label}: expected 1 exception handler, got {moveNext.Body.ExceptionHandlers.Count}");
+        ExceptionHandler eh = moveNext.Body.ExceptionHandlers[0];
+        Assert(eh.HandlerType == ExceptionHandlerType.Catch, $"{label}: expected Catch handler");
+        Assert(eh.HandlerEnd != null && eh.HandlerEnd.Previous != null, $"{label}: missing HandlerEnd/Previous");
+
+        Instruction catchLeave = eh.HandlerEnd!.Previous!;
+        Assert(catchLeave.OpCode == OpCodes.Leave || catchLeave.OpCode == OpCodes.Leave_S,
+            $"{label}: expected catch exit to be Leave/Leave_S, got {catchLeave.OpCode}");
+        Instruction? target = catchLeave.Operand as Instruction;
+        Assert(target != null, $"{label}: catch exit Leave has null target");
+        Assert(!ReferenceEquals(target, eh.HandlerEnd),
+            $"{label}: catch exit Leave was corrupted to fall through into HandlerEnd (SetResult)!");
+        Assert(target!.OpCode == OpCodes.Ret,
+            $"{label}: expected catch exit Leave to target Ret, got {target.OpCode}");
+    }
+#endif
 }

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4da876a Client/Config/Settings.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 1a728fe Client/Config/Settings.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using BepInEx.Configuration;
@@ -267,10 +267,10 @@ internal static class Settings
             45, new AcceptableValueRange<float>(10f, 400f));
 
         DistantShadowSunDeg = BindAdvanced(config, SectionCulling,
-            "Distant shadow redraw sun movement (degrees)", 1.0f,
+            "Distant shadow redraw sun movement (degrees)", 2.0f,
             "How many degrees the sun must move across the sky before paused distant horizon shadows refresh. Only used when Pause distant terrain shadow redraws is ON.\n"
             + "Impact: CPU + GPU (higher = fewer rebuilds; lower = smoother long-range shadow movement at sunrise/sunset).\n"
-            + "Safety: High. Default: 1.0 deg. Recommended: Leave at 1.0 deg.",
+            + "Safety: High. Default: 2.0 deg. Recommended: Leave at 2.0 deg.",
             40, new AcceptableValueRange<float>(0.1f, 5.0f));
 
         // =====================================================================
@@ -416,7 +416,7 @@ internal static class Settings
 
         EnablePhysicsAndMovement = BindStandard(config, SectionPhysics,
             "Enable physics and movement fixes", true,
-            "Master switch for collision grid improvements, dead bot collider cleanup, vaulting scan fixes, distant shell physics culling, and optional 60 Hz raid physics capping.\n"
+            "Master switch for collision grid improvements, dead bot collider cleanup, vaulting scan fixes, and distant shell physics culling (Cap raid physics simulation at 60 Hz below is an independent opt-in toggle).\n"
             + "Impact: CPU (noticeable savings in heavy bot raids and high-FPS movement).\n"
             + "Safety: High (strictly preserves gameplay feel; auto-disables individual sub-fixes if incompatible mods are detected).\n"
             + "Default: ON. Recommended: Keep ON.",
@@ -441,7 +441,7 @@ internal static class Settings
         SkipUnusedHitTriggers = BindAdvanced(config, SectionPhysics,
             "Skip unused collision trigger checks", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
             "Turns off Unity physics overlap checks between character hit-collider layers that vanilla never listens to.\n"
-            + "What to know: Automatically detects if any installed mod (such as WTT-ClientCommonLib, DoorDash, or trigger-based mods) listens to physics triggers and safely disables itself to avoid breaking mod interactions.\n"
+            + "What to know: Automatically detects if any installed mod (such as DoorDash or custom trigger-based mods) listens to physics triggers and safely disables itself to avoid breaking mod interactions.\n"
             + "Impact: CPU (fewer wasted physics overlap checks around bots and players).\n"
             + "Safety: Very high (self-disables when other mods need triggers). Default: ON. Recommended: Keep ON.",
             70);

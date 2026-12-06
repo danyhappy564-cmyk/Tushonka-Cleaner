@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4da876a Client/Systems/CameraCullPolicy.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 1a728fe Client/Systems/CameraCullPolicy.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 namespace Tushonka.Cleaner.Client.EngineFixes.Systems;
 
@@ -23,9 +23,10 @@ internal static class CameraCullPolicy
 {
     /// <summary>
     /// Number of frames primary/external culling remains suspended after observing a second live
-    /// world-rendering camera in the same frame so cameras do not ping-pong force/unforce state.
+    /// world-rendering camera in the same frame so cameras (including 15-30 Hz throttled secondary
+    /// cameras) do not ping-pong force/unforce state.
     /// </summary>
-    public const int ExternalCameraSuspendGraceFrames = 2;
+    public const int ExternalCameraSuspendGraceFrames = 20;
 
     /// <summary>
     /// Minimum RenderTexture width/height (px) for a targetTexture camera to be treated as a real
@@ -76,11 +77,14 @@ internal static class CameraCullPolicy
     /// <summary>
     /// Decides how a culler should respond to a Camera.onPreCull callback:
     /// - Known OpticCamera is checked by identity first so unscope transitions and IE_PreWarm never
-    ///   masquerade as external world cameras.
-    /// - Known MainCamera evaluates primary culling unless inside a multi-camera suspend window.
+    ///   masquerade as external world cameras. When OpticCamera is actively rendering while
+    ///   MainCamera is disabled (e.g. standalone AttachToCamera or a mod disabling only FPS Camera),
+    ///   it participates as an external world camera so LODs/shadows are never stranded or torn.
+    /// - Known MainCamera evaluates primary culling unless another external world camera rendered in
+    ///   the same frame (suspends immediately) or a multi-camera suspend grace window is active.
     /// - Unrecognized world perspective cameras replace primary culling when MainCamera is inactive
     ///   (separate freecam / Killcam / UnityExplorer camera), or immediately suspend culling when
-    ///   rendering alongside an active MainCamera or another external world camera in the same frame.
+    ///   rendering alongside an active/culling MainCamera or another external world camera.
     /// </summary>
     public static PreCullCameraAction DecidePreCullAction(
         bool isCullingMainCam,
@@ -90,19 +94,33 @@ internal static class CameraCullPolicy
         bool isCullingWorldPerspective,
         int currentFrame,
         int suspendUntilFrame,
-        bool hasOtherExternalWorldCamThisFrame = false)
+        bool hasOtherExternalWorldCamThisFrame = false,
+        bool hasPrimaryCamThisFrame = false)
     {
         if (isCullingOpticCam)
         {
             if (!isOpticRendering)
                 return PreCullCameraAction.Ignore;
+            if (isMainCamActive)
+            {
+                if (hasOtherExternalWorldCamThisFrame)
+                    return PreCullCameraAction.SuspendForMultiCamera;
+                if (currentFrame <= suspendUntilFrame)
+                    return PreCullCameraAction.Ignore;
+                return PreCullCameraAction.EvaluatePrimary;
+            }
+
+            if (hasPrimaryCamThisFrame || hasOtherExternalWorldCamThisFrame)
+                return PreCullCameraAction.SuspendForMultiCamera;
             if (currentFrame <= suspendUntilFrame)
                 return PreCullCameraAction.Ignore;
-            return isMainCamActive ? PreCullCameraAction.EvaluatePrimary : PreCullCameraAction.Ignore;
+            return PreCullCameraAction.EvaluateExternalPrimary;
         }
 
         if (isCullingMainCam)
         {
+            if (hasOtherExternalWorldCamThisFrame)
+                return PreCullCameraAction.SuspendForMultiCamera;
             if (currentFrame <= suspendUntilFrame)
                 return PreCullCameraAction.Ignore;
             return PreCullCameraAction.EvaluatePrimary;
@@ -111,7 +129,7 @@ internal static class CameraCullPolicy
         if (!isCullingWorldPerspective)
             return PreCullCameraAction.Ignore;
 
-        if (isMainCamActive || hasOtherExternalWorldCamThisFrame)
+        if (isMainCamActive || hasPrimaryCamThisFrame || hasOtherExternalWorldCamThisFrame)
             return PreCullCameraAction.SuspendForMultiCamera;
 
         if (currentFrame <= suspendUntilFrame)

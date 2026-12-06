@@ -1,11 +1,15 @@
 // Copyright (c) 2026 ODT — MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4da876a Native/patchmem.c, unchanged below this header.
+// From odt1/SPT-EngineFixes 1a728fe Native/patchmem.c, unchanged below this header.
 // Stop-the-world code patching and runtime SIMD feature detection for EngineFixes.
 //
 // EngineFixesPatchBytesSafe rewrites live code bytes (in Mono and UnityPlayer) while all
-// sibling threads in the process are suspended (converged via fixpoint snapshots) and verified
-// not to have RIP inside the patched byte range, avoiding torn instruction fetches or resuming
-// mid-instruction.
+// sibling threads in the process are suspended (converged via zero-heap NtGetNextThread
+// fixpoint walks, falling back to a single pre-suspend TH32CS_SNAPTHREAD pass only when
+// NtGetNextThread is unavailable) and verified not to have RIP inside the patched byte range,
+// avoiding torn instruction fetches, resuming mid-instruction, or heap-lock deadlocks.
+//
+// Caller precondition: [target, target + len) must start and end on exact instruction
+// boundaries, and no sibling thread may hold a call-stack return address inside (start, end).
 //
 // EngineFixesCpuFeatures queries CPUID (and XCR0 via raw XGETBV bytes) using baseline x86-64
 // instructions only, so the DLL compiles without requiring -mavx2 or -mxsave.
@@ -46,6 +50,49 @@
 #define PATCH_STACK_THREADS 256
 #define PATCH_INIT_THREADS 2048
 
+typedef LONG EF_NTSTATUS;
+#define EF_STATUS_NO_MORE_ENTRIES        ((EF_NTSTATUS)0x8000001AL)
+#define EF_STATUS_NOT_IMPLEMENTED        ((EF_NTSTATUS)0xC0000002L)
+#define EF_STATUS_INVALID_SYSTEM_SERVICE ((EF_NTSTATUS)0xC000001CL)
+#define EF_STATUS_ACCESS_DENIED          ((EF_NTSTATUS)0xC0000022L)
+#define EF_STATUS_NOT_SUPPORTED          ((EF_NTSTATUS)0xC00000BBL)
+
+// Lock-free serialization flag preventing two concurrent EngineFixesPatchBytesSafe callers
+// from mutually suspending each other. Acquired BEFORE suspending any sibling thread so a
+// contending thread yields safely while the owner finishes and resumes all threads.
+static volatile LONG g_patch_lock = 0;
+
+static int is_nt_get_next_thread_unsupported(EF_NTSTATUS st)
+{
+    return st == EF_STATUS_NOT_IMPLEMENTED
+        || st == EF_STATUS_INVALID_SYSTEM_SERVICE
+        || st == EF_STATUS_NOT_SUPPORTED
+        || st == EF_STATUS_ACCESS_DENIED;
+}
+
+typedef EF_NTSTATUS (NTAPI *PFN_NtGetNextThread)(
+    HANDLE ProcessHandle,
+    HANDLE ThreadHandle,
+    ACCESS_MASK DesiredAccess,
+    ULONG HandleAttributes,
+    ULONG Flags,
+    PHANDLE NewThreadHandle);
+
+static PFN_NtGetNextThread resolve_nt_get_next_thread(void)
+{
+    HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    if (ntdll == NULL)
+        return NULL;
+
+    union
+    {
+        FARPROC raw;
+        PFN_NtGetNextThread fn;
+    } cast;
+    cast.raw = GetProcAddress(ntdll, "NtGetNextThread");
+    return cast.fn;
+}
+
 typedef struct
 {
     DWORD tid;
@@ -79,9 +126,20 @@ EXPORT int EngineFixesPatchBytesSafe(void *target, const uint8_t *bytes, size_t 
     if (end < start)
         return 0;
 
+    HANDLE selfProc = GetCurrentProcess();
     DWORD selfPid = GetCurrentProcessId();
     DWORD selfTid = GetCurrentThreadId();
     HANDLE heap = GetProcessHeap();
+    const ACCESS_MASK threadAccess =
+        THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_LIMITED_INFORMATION | SYNCHRONIZE;
+
+    while (InterlockedCompareExchange(&g_patch_lock, 1, 0) != 0)
+        SwitchToThread();
+
+    // Resolve NtGetNextThread before suspending any sibling thread (never touch loader/heap locks
+    // while threads are suspended). NtGetNextThread is a direct kernel syscall walking only this
+    // process's thread list with zero user-mode heap allocations.
+    PFN_NtGetNextThread fnNtGetNextThread = resolve_nt_get_next_thread();
 
     // Pre-allocate before suspending any thread: never touch the process/CRT heap while any
     // sibling thread is suspended (a suspended thread may hold the heap lock -> deadlock).
@@ -107,83 +165,163 @@ EXPORT int EngineFixesPatchBytesSafe(void *target, const uint8_t *bytes, size_t 
         int needGrow = 0;
         int fatal = 0;
 
-        // Fixpoint loop: snapshot, suspend newly discovered siblings, synchronize via
-        // GetThreadContext + check RIP, and re-snapshot until a fresh snapshot observes zero
-        // unsuspended sibling threads.
-        for (int pass = 0; pass < PATCH_MAX_FIXPOINT; pass++)
+        // Fixpoint loop: enumerate sibling threads via zero-heap NtGetNextThread, suspend newly
+        // discovered siblings, synchronize via GetThreadContext + check RIP, and re-walk until a
+        // fresh pass observes zero unsuspended sibling threads. If NtGetNextThread is unavailable,
+        // fall back to a single pre-suspend TH32CS_SNAPTHREAD pass (never re-snapshotting while
+        // any sibling thread is suspended, since Toolhelp32 allocates on the process heap).
+        int maxPasses = fnNtGetNextThread != NULL ? PATCH_MAX_FIXPOINT : 1;
+        for (int pass = 0; pass < maxPasses; pass++)
         {
-            HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
-            if (snap == INVALID_HANDLE_VALUE)
-            {
-                if (GetLastError() == ERROR_BAD_LENGTH)
-                    busy = 1;
-                else
-                    fatal = 1;
-                break;
-            }
-
-            THREADENTRY32 te;
-            te.dwSize = sizeof(te);
-            if (!Thread32First(snap, &te))
-            {
-                CloseHandle(snap);
-                fatal = 1;
-                break;
-            }
-
             size_t passStart = count;
             int sawNew = 0;
 
-            do
+            if (fnNtGetNextThread != NULL)
             {
-                if (te.dwSize >= offsetof(THREADENTRY32, th32OwnerProcessID) + sizeof(te.th32OwnerProcessID)
-                    && te.th32OwnerProcessID == selfPid
-                    && te.th32ThreadID != selfTid)
+                HANDLE cur = NULL;
+                int curOwned = 0;
+
+                for (;;)
                 {
-                    if (has_tid(slots, count, te.th32ThreadID))
+                    int isFirstCall = (cur == NULL);
+                    HANDLE next = NULL;
+                    EF_NTSTATUS st = fnNtGetNextThread(selfProc, cur, threadAccess, 0, 0, &next);
+                    if (curOwned && cur != NULL)
+                        CloseHandle(cur);
+                    cur = NULL;
+                    curOwned = 0;
+
+                    if (st == EF_STATUS_NO_MORE_ENTRIES)
+                        break;
+
+                    if (st < 0 || next == NULL)
                     {
-                        te.dwSize = sizeof(te);
+                        if (pass == 0 && isFirstCall && (next == NULL || is_nt_get_next_thread_unsupported(st)))
+                        {
+                            // Environment blocked or lacks NtGetNextThread on the very first call:
+                            // switch to pre-suspend Toolhelp32 fallback for subsequent attempts.
+                            fnNtGetNextThread = NULL;
+                        }
+                        busy = 1;
+                        break;
+                    }
+
+                    DWORD tid = GetThreadId(next);
+                    if (tid == 0)
+                    {
+                        // Fail closed: skip only if proven terminated; otherwise abort this pass.
+                        if (WaitForSingleObject(next, 0) == WAIT_OBJECT_0)
+                        {
+                            cur = next;
+                            curOwned = 1;
+                            continue;
+                        }
+                        CloseHandle(next);
+                        busy = 1;
+                        break;
+                    }
+
+                    if (tid == selfTid || has_tid(slots, count, tid))
+                    {
+                        cur = next;
+                        curOwned = 1;
                         continue;
                     }
 
                     if (count == capacity)
                     {
+                        CloseHandle(next);
                         needGrow = 1;
                         busy = 1;
                         break;
                     }
 
-                    HANDLE h = OpenThread(
-                        THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_LIMITED_INFORMATION,
-                        FALSE,
-                        te.th32ThreadID);
-                    if (h == NULL)
+                    slots[count].tid = tid;
+                    slots[count].handle = next;
+                    slots[count].suspended = 0;
+                    count++;
+                    sawNew = 1;
+
+                    cur = next;
+                    curOwned = 0;
+                }
+
+                if (curOwned && cur != NULL)
+                    CloseHandle(cur);
+
+                if (busy)
+                    break;
+            }
+            else
+            {
+                // Pre-suspend fallback only (pass == 0, zero threads suspended).
+                HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+                if (snap == INVALID_HANDLE_VALUE)
+                {
+                    if (GetLastError() == ERROR_BAD_LENGTH)
+                        busy = 1;
+                    else
+                        fatal = 1;
+                    break;
+                }
+
+                THREADENTRY32 te;
+                te.dwSize = sizeof(te);
+                if (!Thread32First(snap, &te))
+                {
+                    CloseHandle(snap);
+                    fatal = 1;
+                    break;
+                }
+
+                do
+                {
+                    if (te.dwSize >= offsetof(THREADENTRY32, th32OwnerProcessID) + sizeof(te.th32OwnerProcessID)
+                        && te.th32OwnerProcessID == selfPid
+                        && te.th32ThreadID != selfTid)
                     {
-                        if (GetLastError() != ERROR_INVALID_PARAMETER)
+                        if (has_tid(slots, count, te.th32ThreadID))
                         {
+                            te.dwSize = sizeof(te);
+                            continue;
+                        }
+
+                        if (count == capacity)
+                        {
+                            needGrow = 1;
                             busy = 1;
                             break;
                         }
 
-                        // Thread naturally exited between snapshot and OpenThread.
-                        te.dwSize = sizeof(te);
-                        continue;
+                        HANDLE h = OpenThread(threadAccess, FALSE, te.th32ThreadID);
+                        if (h == NULL)
+                        {
+                            if (GetLastError() != ERROR_INVALID_PARAMETER)
+                            {
+                                busy = 1;
+                                break;
+                            }
+
+                            // Thread naturally exited between snapshot and OpenThread.
+                            te.dwSize = sizeof(te);
+                            continue;
+                        }
+
+                        slots[count].tid = te.th32ThreadID;
+                        slots[count].handle = h;
+                        slots[count].suspended = 0;
+                        count++;
+                        sawNew = 1;
                     }
 
-                    slots[count].tid = te.th32ThreadID;
-                    slots[count].handle = h;
-                    slots[count].suspended = 0;
-                    count++;
-                    sawNew = 1;
-                }
+                    te.dwSize = sizeof(te);
+                } while (Thread32Next(snap, &te));
 
-                te.dwSize = sizeof(te);
-            } while (Thread32Next(snap, &te));
+                CloseHandle(snap);
 
-            CloseHandle(snap);
-
-            if (busy)
-                break;
+                if (busy)
+                    break;
+            }
 
             if (!sawNew)
                 break;
@@ -196,8 +334,8 @@ EXPORT int EngineFixesPatchBytesSafe(void *target, const uint8_t *bytes, size_t 
                 }
                 else
                 {
-                    DWORD exitCode = 0;
-                    if (!GetExitCodeThread(slots[i].handle, &exitCode) || exitCode == STILL_ACTIVE)
+                    // Direct zero-heap NtWaitForSingleObject check (avoids STILL_ACTIVE == 259 ambiguity).
+                    if (WaitForSingleObject(slots[i].handle, 0) != WAIT_OBJECT_0)
                     {
                         busy = 1;
                         break;
@@ -233,7 +371,7 @@ EXPORT int EngineFixesPatchBytesSafe(void *target, const uint8_t *bytes, size_t 
             if (busy)
                 break;
 
-            if (pass + 1 == PATCH_MAX_FIXPOINT)
+            if (fnNtGetNextThread != NULL && pass + 1 == maxPasses)
             {
                 busy = 1;
                 break;
@@ -248,7 +386,7 @@ EXPORT int EngineFixesPatchBytesSafe(void *target, const uint8_t *bytes, size_t 
                 memcpy(target, bytes, len);
                 DWORD dummy = 0;
                 VirtualProtect(target, len, oldProtect, &dummy);
-                FlushInstructionCache(GetCurrentProcess(), target, len);
+                FlushInstructionCache(selfProc, target, len);
                 ok = 1;
             }
         }
@@ -263,7 +401,7 @@ EXPORT int EngineFixesPatchBytesSafe(void *target, const uint8_t *bytes, size_t 
         if (fatal || !busy)
             break;
 
-        if (needGrow)
+        if (needGrow && attempt + 1 < PATCH_MAX_ATTEMPTS)
         {
             size_t newCap = capacity * 2;
             if (heap == NULL || newCap < capacity || newCap > SIZE_MAX / sizeof(ThreadSlot))
@@ -287,6 +425,7 @@ EXPORT int EngineFixesPatchBytesSafe(void *target, const uint8_t *bytes, size_t 
     if (slots != stackSlots)
         HeapFree(heap, 0, slots);
 
+    InterlockedExchange(&g_patch_lock, 0);
     return ok;
 }
 

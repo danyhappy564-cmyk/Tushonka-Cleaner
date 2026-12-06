@@ -40,7 +40,7 @@
   - **Original Link:** https://github.com/rootdarkarchon
   - **License:** MIT (included with permission, 1.2.0)
 - **Original Author:** ODT (odt1)
-  - **Original Repository:** SPT-EngineFixes 0.21.1
+  - **Original Repository:** SPT-EngineFixes 0.21.4
   - **Original Link:** https://github.com/odt1/SPT-EngineFixes
   - **License:** MIT (1.3.0)
   - **Note:** As its README says, many of its ideas started from morphox's Smoothie (https://sp-mod.com/mod/3132/smoothie).
@@ -57,7 +57,7 @@
 
 ## Changelog
 
-The full changelog (10 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (11 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-002.md`](changelog/CHANGELOG-002.md)). Per-release summaries: [Releases](../../releases).
 
 ## Features
 
@@ -74,7 +74,7 @@ The full changelog (10 entries) is in the [`changelog/`](changelog/) folder, 10 
   - From FuckTheseOptics 0.4.3, only turning off a leftover scope camera (section 13). Since 1.2.1 it pauses while PiP-Disabler is on (that mod manages the scope camera itself; running both made the scope view fail to follow when turning).
   - **You can keep the original mods installed.** When an original is installed it handles the overlapping features, Tushonka does not install them at all and locks their F12 and web switches. FuckThisCulling and FuckThisJIT can be used alongside too (nothing overlaps).
   - **Other graphics mods work alongside.** The code of Amands's Graphics, CloudSix, FogSix, POMSix, AOSix, ReflectSix, TraceSix and Project Refresh was checked. The only overlap is TraceSix with the distant shadow fix, so only that feature turns off. Streets glass culling also recognises the window shader Project Refresh swaps in. The **Other mods detected** box in the web settings (Quick setup, Server and Graphics tabs) lists the installed originals and graphics mods and which features they turn off or take over.
-- **ODT's (odt1) SPT-EngineFixes 0.21.1 is included (1.3.0, MIT).** The original code is brought over with only the namespace changed, and the native DLL is rebuilt from the unchanged original C code. It lives in the E1-E7 sections of F12 and the web page (sections 20-26).
+- **ODT's (odt1) SPT-EngineFixes 0.21.4 is included (1.3.0, MIT).** The original code is brought over with only the namespace changed, and the native DLL is rebuilt from the unchanged original C code. It lives in the E1-E7 sections of F12 and the web page (sections 20-26).
   - E1 engine core (native), E2 visibility, lighting and shadows, E3 graphics and raid bug fixes, E4 physics and movement, E5 memory and stutter, E6 menu, stash and traders, E7 troubleshooting.
   - The 8 settings marked **(experimental)** are off by default. Everything else follows the original defaults.
   - **You can keep the original EngineFixes installed.** When it is installed, no E feature is installed here; the original handles them and the F12 and web switches are locked. Where the original has the same work switched on (airdrop physics, disabled colliders, texture streaming, idle distant shadows, effect skipping), the matching older Tushonka feature steps aside too, so nothing is patched twice.
