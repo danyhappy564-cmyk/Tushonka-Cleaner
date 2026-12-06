@@ -112,6 +112,33 @@ public class EngineFixesCompatTests
     public void Original_takes_over_only_when_its_setting_is_on(bool loaded, bool? feature, bool? master, bool expected)
         => Assert.Equal(expected, EngineFixesCompat.OriginalTakesOver(loaded, feature, master));
 
+    // 12-07 Fuck 시리즈 제작자 공지(원작 EngineFixes와 같이 쓸 때 끌 것) — 투숀카에서는 이 셋을 우리 기존 기능이 늘 맡아 E판을 설치하지 않는다.
+    [Theory]
+    [InlineData("E3.FixMipStreaming", "L2")]        // FuckThisLoadingScreen과 텍스처 스트리밍 이중 관리(VRAM 예산 과다·두 번 흐려짐)
+    [InlineData("E3.TrimIdleGpuPasses", "F5")]      // FuckTheseFX와 흑백 효과가 꺼진 채 멈춤
+    [InlineData("E2.PauseIdleDistantShadows", "F3")] // FuckTheseFX와 움직이기 시작할 때 먼 그림자 튐
+    public void Darkarchon_author_conflicts_stay_with_tushonka_features(string id, string owner)
+        => Assert.Equal(owner, EngineFixesCompat.TushonkaOwnerOf(id));
+
+    // FuckThisCulling의 네이티브 CullingManager 상태 거울·측정 옵션이 하나라도 켜지면 E2 '보이는지·조명 거리 판정 빠르게'가 양보한다(실시간).
+    [Theory]
+    [InlineData(false, true, true, false)]     // FuckThisCulling 없음
+    [InlineData(true, false, false, false)]    // 기본 설정 → 같이 써도 됨
+    [InlineData(true, true, false, true)]      // 상태 거울 켬
+    [InlineData(true, false, true, true)]      // 측정·로그·검증 중 하나 켬
+    [InlineData(true, null, null, false)]      // 옛 판이라 키 없음 → 거울 기능 자체가 없음
+    public void Culling_manager_yields_to_fuckthisculling_native_options(bool loaded, bool? mirror, bool? debug, bool expected)
+        => Assert.Equal(expected, EngineFixesCompat.CullingManagerYields(loaded, mirror, debug));
+
+    [Fact]
+    public void Culling_manager_yield_keys_match_fuckthisculling_050()
+    {
+        Assert.Equal("com.rootdarkarchon.fuckthisculling", EngineFixesCompat.CullingManagerYieldGuid);
+        Assert.Equal(new[] { "StateMirrorLoop", "MeasureUpdateTimings", "LogUpdateTimingsEverySecond", "ValidateStateMirrorEveryFrame" },
+            System.Array.ConvertAll(EngineFixesCompat.CullingManagerYieldKeys, k => k.Key));
+        Assert.All(EngineFixesCompat.CullingManagerYieldKeys, k => Assert.Equal("NativeCullingManager", k.Section));
+    }
+
     [Theory]
     [InlineData("E1.FastUnityCoreLoops", true)]
     [InlineData("E1.EnableNativePatches", true)]

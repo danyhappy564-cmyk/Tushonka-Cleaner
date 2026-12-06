@@ -221,7 +221,9 @@ internal static class CullingManagerOpt
     private static bool RefreshMainGate()
     {
         bool on = RuntimeGate.InRaid
-            && RuntimeGate.IsRaidFeatureOn(Settings.EnableCullingAndShadows, Settings.OptimizeCullingManager);
+            && RuntimeGate.IsRaidFeatureOn(Settings.EnableCullingAndShadows, Settings.OptimizeCullingManager)
+            // [Tushonka 1.3.0] FuckThisCulling 네이티브 CullingManager 거울·측정 옵션이 켜지면 양보(제작자 공지 12-07).
+            && !CullingManagerYield.Active;
         _gateEnabled = on;
         return on;
     }

@@ -109,6 +109,7 @@ internal sealed class Plugin : MonoBehaviour
         // Managed systems (pure-GPU/rendering and GC controllers stay dormant on FIKA Headless)
         if (!isHeadless)
             StaticLodCuller.Init(_harmony, Logger);
+        CullingManagerYield.Log = Logger; // [Tushonka 1.3.0] FuckThisCulling 양보 알림용
         CullingManagerOpt.Init(_harmony, Logger);
         if (!isHeadless)
         {

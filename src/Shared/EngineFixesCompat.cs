@@ -85,6 +85,25 @@ public static class EngineFixesCompat
     public static bool OriginalTakesOver(bool originalLoaded, bool? featureOn, bool? masterOn)
         => originalLoaded && (featureOn ?? true) && (masterOn ?? true);
 
+    /// <summary>
+    /// 12-07 Fuck 시리즈 제작자 공지: FuckThisCulling의 네이티브 CullingManager 상태 거울이나 그 측정·로그·검증 옵션을 켜면
+    /// 원작 '보이는지·조명 거리 판정 빠르게'(E2.OptimizeCullingManager)를 꺼야 한다(둘 다 CullingManager.Update를 바꿈).
+    /// 그 옵션들은 게임 중에 바로 바뀌므로 시작 때 한 번이 아니라 매 프레임 실행 조건에서 봅니다. 키는 FuckThisCulling 0.5.0 PluginSettings.
+    /// </summary>
+    public const string CullingManagerYieldGuid = "com.rootdarkarchon.fuckthisculling";
+
+    public static readonly (string Section, string Key)[] CullingManagerYieldKeys =
+    {
+        ("NativeCullingManager", "StateMirrorLoop"),
+        ("NativeCullingManager", "MeasureUpdateTimings"),
+        ("NativeCullingManager", "LogUpdateTimingsEverySecond"),
+        ("NativeCullingManager", "ValidateStateMirrorEveryFrame"),
+    };
+
+    /// <summary>FuckThisCulling이 있고 상태 거울(<paramref name="mirror"/>)이나 측정 옵션 중 하나(<paramref name="anyDebug"/>)가 켜졌으면 양보. 키가 없으면(옛 판) 그 기능이 없는 것이므로 양보하지 않습니다.</summary>
+    public static bool CullingManagerYields(bool fuckThisCullingLoaded, bool? mirror, bool? anyDebug)
+        => fuckThisCullingLoaded && (mirror == true || anyDebug == true);
+
     public static IReadOnlyList<string> BlockersOf(string id)
         => id != null && ModBlockers.TryGetValue(id, out var g) ? g : None;
 

@@ -57,7 +57,7 @@
 
 ## Changelog
 
-The full changelog (11 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-002.md`](changelog/CHANGELOG-002.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (12 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-002.md`](changelog/CHANGELOG-002.md)). Per-release summaries: [Releases](../../releases).
 
 ## Features
 
@@ -72,7 +72,7 @@ The full changelog (11 entries) is in the [`changelog/`](changelog/) folder, 10 
   - FuckThisLoadingScreen 1.1.1: raid loading improvements and texture streaming fixes (sections 11 and 12).
   - Only the performance part of FuckTheseFX 1.11.0: Streets glass culling fix, auto exposure / distant shadow / bloom input resolution, skipping screen effects that change nothing (section 13). The distant shadow fix is a quality fix (1-2% FPS when on), so it is off by default. Features that change image quality are not included. Bloom input scaling and effect skipping turn off while Hollywood FX/Graphics is installed. The distant shadow fix turns off while TraceSix is installed (TraceSix uses the full-size distant shadow mask). Features turned off this way have their F12 and web switches locked with the reason shown.
   - From FuckTheseOptics 0.4.3, only turning off a leftover scope camera (section 13). Since 1.2.1 it pauses while PiP-Disabler is on (that mod manages the scope camera itself; running both made the scope view fail to follow when turning).
-  - **You can keep the original mods installed.** When an original is installed it handles the overlapping features, Tushonka does not install them at all and locks their F12 and web switches. FuckThisCulling and FuckThisJIT can be used alongside too (nothing overlaps).
+  - **You can keep the original mods installed.** When an original is installed it handles the overlapping features, Tushonka does not install them at all and locks their F12 and web switches. FuckThisCulling and FuckThisJIT can be used alongside too. If you turn on FuckThisCulling's native CullingManager state mirror or its timing/logging options, Tushonka's "Speed up visibility and light range checks" steps aside automatically while they are on.
   - **Other graphics mods work alongside.** The code of Amands's Graphics, CloudSix, FogSix, POMSix, AOSix, ReflectSix, TraceSix and Project Refresh was checked. The only overlap is TraceSix with the distant shadow fix, so only that feature turns off. Streets glass culling also recognises the window shader Project Refresh swaps in. The **Other mods detected** box in the web settings (Quick setup, Server and Graphics tabs) lists the installed originals and graphics mods and which features they turn off or take over.
 - **ODT's (odt1) SPT-EngineFixes 0.21.4 is included (1.3.0, MIT).** The original code is brought over with only the namespace changed, and the native DLL is rebuilt from the unchanged original C code. It lives in the E1-E7 sections of F12 and the web page (sections 20-26).
   - E1 engine core (native), E2 visibility, lighting and shadows, E3 graphics and raid bug fixes, E4 physics and movement, E5 memory and stutter, E6 menu, stash and traders, E7 troubleshooting.
