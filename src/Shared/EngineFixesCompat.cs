@@ -25,7 +25,6 @@ public static class EngineFixesCompat
     {
         ["E4.FixVaultingRaycasts"] = new[] { "com.tarkin.ladders", "com.odt.betterclimbing" },
         ["E4.AutoVaultScanHz"] = new[] { "com.tarkin.ladders", "com.odt.betterclimbing" },
-        ["E4.FinerPhysicsBroadphase"] = new[] { "com.manimal.icebreaker" },
         ["E4.OptimizeCombatPhysics.Laser"] = new[] { "com.acidphantasm.brightlasers" },
     };
 
@@ -103,6 +102,14 @@ public static class EngineFixesCompat
     /// <summary>FuckThisCulling이 있고 상태 거울(<paramref name="mirror"/>)이나 측정 옵션 중 하나(<paramref name="anyDebug"/>)가 켜졌으면 양보. 키가 없으면(옛 판) 그 기능이 없는 것이므로 양보하지 않습니다.</summary>
     public static bool CullingManagerYields(bool fuckThisCullingLoaded, bool? mirror, bool? anyDebug)
         => fuckThisCullingLoaded && (mirror == true || anyDebug == true);
+
+    /// <summary>
+    /// E4 맵 충돌 격자 촘촘하게(16×16)를 이 장면에서 건너뛸지입니다. 12-07: 쇄빙선(Icebreaker) 모드는 자기 맵에서만
+    /// 격자를 직접 깔고(720×100×800, 16칸) 다른 맵에서는 LevelPhysicsSettings.Awake의 소유자 넘김만 합니다(디컴파일 확인).
+    /// 그래서 모드가 깔려 있다고 통째로 끄지 않고 그 맵 장면(이름이 Icebreaker로 시작, 그 모드와 같은 판별)에서만 비킵니다.
+    /// </summary>
+    public static bool SkipsFinerBroadphaseOnScene(string sceneName)
+        => !string.IsNullOrEmpty(sceneName) && sceneName.StartsWith("Icebreaker", StringComparison.OrdinalIgnoreCase);
 
     public static IReadOnlyList<string> BlockersOf(string id)
         => id != null && ModBlockers.TryGetValue(id, out var g) ? g : None;

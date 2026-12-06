@@ -1,5 +1,6 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 1a728fe Client/Systems/PhysicsFixes.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 1a728fe Client/Systems/PhysicsFixes.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged
+// (Tushonka addition: the finer broadphase grid steps aside on the Icebreaker map scene only).
 #nullable enable
 using System;
 using System.Collections.Concurrent;
@@ -77,6 +78,7 @@ internal static class PhysicsFixes
     private static int _origSubdivisions = 1;
     private static bool _hasRegionState;
     private static bool _appliedFinerRegions;
+    private static bool _skipSceneRegions; // [Tushonka 1.3.0] 쇄빙선 맵 장면이면 true
 
     // HitCollider trigger matrix state
     private static int _hitColliderLayer = -1;
@@ -177,6 +179,7 @@ internal static class PhysicsFixes
         _regionsOwner = null;
         _hasRegionState = false;
         _appliedFinerRegions = false;
+        _skipSceneRegions = false;
         RestoreHitColliderMatrix();
     }
 
@@ -211,6 +214,7 @@ internal static class PhysicsFixes
         _regionsOwner = null;
         _hasRegionState = false;
         _appliedFinerRegions = false;
+        _skipSceneRegions = false;
 
         RestoreHitColliderMatrix();
         _flippedLayerMask = 0;
@@ -261,6 +265,12 @@ internal static class PhysicsFixes
 
             origSubdivisions = Mathf.Clamp(origSubdivisions, 1, TargetBroadphaseSubdivisions);
 
+            // [Tushonka 1.3.0] 쇄빙선 맵은 그 모드가 격자를 직접 깐다 → 이 맵에서만 비킨다(EngineFixesCompat 설명).
+            string sceneName = __instance.gameObject.scene.name;
+            _skipSceneRegions = Tushonka.Cleaner.EngineFixesCompat.SkipsFinerBroadphaseOnScene(sceneName);
+            if (_skipSceneRegions)
+                _log?.LogInfo($"[PhysicsFixes] Finer collision grid skipped on '{sceneName}' (Icebreaker map lays out its own grid).");
+
             _regionsOwner = new WeakReference<LevelPhysicsSettings>(__instance);
             _regionBounds = bounds;
             _origSubdivisions = origSubdivisions;
@@ -286,7 +296,8 @@ internal static class PhysicsFixes
         }
 
         bool wantFiner = RuntimeGate.IsRaidFeatureOn(Settings.EnablePhysicsAndMovement, Settings.FinerPhysicsBroadphase)
-            && _origSubdivisions < TargetBroadphaseSubdivisions;
+            && _origSubdivisions < TargetBroadphaseSubdivisions
+            && !_skipSceneRegions;
 
         try
         {

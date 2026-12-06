@@ -111,6 +111,7 @@ internal sealed class Plugin : MonoBehaviour
             StaticLodCuller.Init(_harmony, Logger);
         CullingManagerYield.Log = Logger; // [Tushonka 1.3.0] FuckThisCulling 양보 알림용
         CullingManagerOpt.Init(_harmony, Logger);
+        CullingManagerProbe.Init(_harmony, Logger); // [Tushonka 1.3.0] 진단: E7 상세 기록이 켜졌을 때만 Update 시간 기록
         if (!isHeadless)
         {
             LightSystemsOpt.Init(_harmony, Logger);

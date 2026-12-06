@@ -57,7 +57,7 @@
 
 ## Changelog
 
-The full changelog (12 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-002.md`](changelog/CHANGELOG-002.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (13 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-002.md`](changelog/CHANGELOG-002.md)). Per-release summaries: [Releases](../../releases).
 
 ## Features
 
@@ -79,7 +79,7 @@ The full changelog (12 entries) is in the [`changelog/`](changelog/) folder, 10 
   - The 8 settings marked **(experimental)** are off by default. Everything else follows the original defaults.
   - **You can keep the original EngineFixes installed.** When it is installed, no E feature is installed here; the original handles them and the F12 and web switches are locked. Where the original has the same work switched on (airdrop physics, disabled colliders, texture streaming, idle distant shadows, effect skipping), the matching older Tushonka feature steps aside too, so nothing is patched twice.
   - Where Tushonka already has the same feature (menu video pause, airdrop physics, disabled colliders, texture streaming, idle distant shadows, effect skipping, GC handling and so on), the existing Tushonka feature handles it and the E switch is locked.
-  - When another mod patches the same game code, only that part turns off: tarkin's Ladders → vaulting scan fix, Manimal Icebreaker → finer collision grid, Bright Lasers → the laser part. The reason is shown next to the F12 and web switches and in the **Other mods detected** box.
+  - When another mod patches the same game code, only that part turns off: tarkin's Ladders → vaulting scan fix, Bright Lasers → the laser part. With Manimal Icebreaker installed, the finer collision grid only steps aside on the Icebreaker map (that mod lays out its own grid there) and stays on everywhere else. The reason is shown next to the F12 and web switches and in the **Other mods detected** box.
 - Since 1.2.0 distant objects disappear sooner per level: Hide a bit more 85%, Hide more clutter 67%, Light touch and Off unchanged (adjustable 50-100%).
 - Since 1.2.0 the Hide more clutter level no longer changes the shadow cascade count, after reports of a shadow boundary ring around the player.
 

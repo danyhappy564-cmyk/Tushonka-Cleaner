@@ -1,5 +1,6 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4da876a Client/Systems/CullingManagerOpt.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 4da876a Client/Systems/CullingManagerOpt.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged
+// (Tushonka additions: FuckThisCulling yield in RefreshMainGate, diagnostic counters for CullingManagerProbe).
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -216,6 +217,9 @@ internal static class CullingManagerOpt
             return false;
         return CachedPtrRef != null ? CachedPtrRef(obj) != IntPtr.Zero : obj != null;
     }
+
+    /// <summary>[Tushonka 1.3.0] 진단(CullingManagerProbe)용: 이번 프레임에 최적화 경로였는지.</summary>
+    internal static bool GateEnabled => _gateEnabled;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool RefreshMainGate()
@@ -519,6 +523,7 @@ internal static class CullingManagerOpt
         List<int> activeList)
     {
         int rawCount = activeList.Count;
+        CullingManagerProbe.SyncCount++; // [Tushonka 1.3.0] 진단
         EnsureSlotMetadataCapacity(objectsData.Length);
         if (_slotKnownObject.Length > 0) Array.Clear(_slotKnownObject, 0, _slotKnownObject.Length);
 
@@ -979,6 +984,7 @@ internal static class CullingManagerOpt
             int knownCount = _knownCount;
             if (needFull)
             {
+                CullingManagerProbe.FullScanCount++; // [Tushonka 1.3.0] 진단
                 int[] knownIndices = _knownIndices;
                 CullingObject[] knownObjects = _knownObjects;
                 for (int i = 0; i < knownCount; i++)

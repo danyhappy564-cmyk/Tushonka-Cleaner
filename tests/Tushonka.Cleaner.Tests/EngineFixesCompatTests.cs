@@ -44,10 +44,25 @@ public class EngineFixesCompatTests
     [InlineData("E4.FixVaultingRaycasts", "com.tarkin.ladders")]
     [InlineData("E4.FixVaultingRaycasts", "com.odt.betterclimbing")]
     [InlineData("E4.AutoVaultScanHz", "com.tarkin.ladders")]
-    [InlineData("E4.FinerPhysicsBroadphase", "com.manimal.icebreaker")]
     [InlineData("E4.OptimizeCombatPhysics.Laser", "com.acidphantasm.brightlasers")]
     public void Mod_blockers_match_compat_table(string id, string guid)
         => Assert.Contains(guid, EngineFixesCompat.BlockersOf(id));
+
+    // 12-07: 쇄빙선은 6번을 통째로 막지 않고, 그 맵 장면에서만 비킨다.
+    [Fact]
+    public void Icebreaker_no_longer_blocks_finer_broadphase()
+        => Assert.Empty(EngineFixesCompat.BlockersOf("E4.FinerPhysicsBroadphase"));
+
+    [Theory]
+    [InlineData("Icebreaker_Scripts", true)]
+    [InlineData("icebreaker", true)]
+    [InlineData("Icebreaker_Design_Main", true)]
+    [InlineData("City_Scripts", false)]
+    [InlineData("Shopping_Mall_Terrain", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Finer_broadphase_skips_only_icebreaker_scenes(string scene, bool skip)
+        => Assert.Equal(skip, EngineFixesCompat.SkipsFinerBroadphaseOnScene(scene));
 
     [Theory]
     [InlineData("E3.PauseHiddenMenuVideos", "C1")]

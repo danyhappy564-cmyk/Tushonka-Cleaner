@@ -140,8 +140,9 @@ public static class DarkarchonCompat
             "E4 뛰어넘기 검사 줄이기를 끕니다(사다리가 그 계산 결과를 씁니다).", "E4 vaulting check trimming is off (ladders read that result)."),
         new KnownMod("com.odt.betterclimbing", "BetterClimbing", KnownModEffect.Lock,
             "E4 뛰어넘기 검사 줄이기를 끕니다.", "E4 vaulting check trimming is off."),
-        new KnownMod("com.manimal.icebreaker", "Icebreaker", KnownModEffect.Lock,
-            "E4 물리 영역 세분화를 끕니다(이 지도가 물리 영역을 직접 관리합니다).", "E4 finer physics regions is off (this map manages physics regions itself)."),
+        new KnownMod("com.manimal.icebreaker", "Icebreaker", KnownModEffect.Alongside,
+            "E4 맵 충돌 격자 촘촘하게는 쇄빙선 맵에서만 쉽니다(그 맵은 모드가 격자를 직접 깝니다). 다른 맵은 그대로 씁니다.",
+            "E4 finer map collision grid only steps aside on the Icebreaker map (that mod lays out its own grid there). Other maps keep it."),
         new KnownMod("com.acidphantasm.brightlasers", "Bright Lasers", KnownModEffect.Lock,
             "E4 전투 물리 중 레이저 부분만 끕니다.", "Only the laser part of E4 combat physics is off."),
     };
