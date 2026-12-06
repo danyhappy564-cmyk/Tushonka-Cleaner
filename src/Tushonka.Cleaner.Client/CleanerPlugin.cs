@@ -26,6 +26,7 @@ namespace Tushonka.Cleaner.Client
     [BepInDependency("com.rootdarkarchon.fuckthesefx", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("com.rootdarkarchon.fucktheseoptics", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency("com.odt.enginefixes", BepInDependency.DependencyFlags.SoftDependency)]
     public partial class CleanerPlugin : BaseUnityPlugin
     {
         private const float RaidStartFallbackSeconds = 120f;

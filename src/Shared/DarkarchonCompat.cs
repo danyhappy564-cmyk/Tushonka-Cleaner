@@ -130,6 +130,20 @@ public static class DarkarchonCompat
         new KnownMod(OpticGuardPolicy.PipDisablerGuid, "PiP-Disabler", KnownModEffect.Alongside,
             "이 모드가 켜져 있는 동안 남은 조준경 카메라 끄기(O1)가 쉽니다. 조준경 카메라는 이 모드가 직접 관리합니다.",
             "While this mod is on, the leftover scope camera fix (O1) pauses: this mod manages the scope camera itself."),
+        // 1.3.0 EngineFixes(E1~E7). 근거: 지식 저장소 COMPAT-1.3.0-enginefixes.md
+        new KnownMod(EngineFixesCompat.OriginalGuid, "EngineFixes", KnownModEffect.Handover,
+            "원작이 깔려 있어 E1~E7 전부를 원작이 맡습니다(투숀카는 설치하지 않음).",
+            "The original is installed, so it handles all of E1-E7 (Tushonka installs none of them)."),
+        new KnownMod(EngineFixesCompat.SmoothieGuid, "Smoothie", KnownModEffect.Lock,
+            "E1~E7을 전부 끕니다(같은 엔진 처리를 고칩니다).", "E1-E7 are all off (it changes the same engine work)."),
+        new KnownMod("com.tarkin.ladders", "Ladders", KnownModEffect.Lock,
+            "E4 뛰어넘기 검사 줄이기를 끕니다(사다리가 그 계산 결과를 씁니다).", "E4 vaulting check trimming is off (ladders read that result)."),
+        new KnownMod("com.odt.betterclimbing", "BetterClimbing", KnownModEffect.Lock,
+            "E4 뛰어넘기 검사 줄이기를 끕니다.", "E4 vaulting check trimming is off."),
+        new KnownMod("com.manimal.icebreaker", "Icebreaker", KnownModEffect.Lock,
+            "E4 물리 영역 세분화를 끕니다(이 지도가 물리 영역을 직접 관리합니다).", "E4 finer physics regions is off (this map manages physics regions itself)."),
+        new KnownMod("com.acidphantasm.brightlasers", "Bright Lasers", KnownModEffect.Lock,
+            "E4 전투 물리 중 레이저 부분만 끕니다.", "Only the laser part of E4 combat physics is off."),
     };
 
     /// <summary>깔려 있는 첫 차단 모드의 이름입니다. 없으면 null.</summary>
