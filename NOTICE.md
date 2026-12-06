@@ -25,6 +25,13 @@ Tushonka Cleaner는 아래 원작자들의 모드를 바탕으로 R_F가 고쳐 
 5. **nesrak1 — AssetsTools.NET 3.0.0** (FuckThisLoadingScreen이 쓰는 라이브러리)
    - 원본: https://github.com/nesrak1/AssetsTools.NET
    - 라이선스: MIT. 전문은 아래와 zip의 `AssetsTools.NET-LICENSE.txt`에 있습니다.
+6. **ODT (odt1) — SPT-EngineFixes 0.21.1** (1.3.0, 원본 커밋 `4da876a`)
+   - 원본: https://github.com/odt1/SPT-EngineFixes
+   - 라이선스: MIT, `Copyright (c) 2026 ODT`. 전문은 아래에 있습니다.
+   - C# 코드는 `src/Tushonka.Cleaner.Client/EngineFixes/`로 옮겼습니다. 이름공간만 바꾸고 동작은 그대로이며, 옮긴 파일 머리에 출처와 MIT 표기를 남겼습니다. 설정은 F12·웹에서 E1~E7 분류로 보입니다.
+   - 네이티브 DLL `EngineFixesNative.dll`은 원본 C 코드(`native/EngineFixes/`)를 고치지 않고 zig로 다시 빌드했습니다.
+   - 원작이나 Smoothie가 같이 설치되어 있으면 E 기능은 하나도 켜지 않고 원작에 맡깁니다.
+   - 원작 README가 밝힌 대로, 여러 착상은 morphox의 **Smoothie**에서 시작되었습니다: https://sp-mod.com/mod/3132/smoothie
 
 ## 그래픽 기능
 
@@ -68,6 +75,34 @@ FuckThesePhysics, FuckThisLoadingScreen, FuckTheseFX, FuckTheseOptics에 똑같�
 MIT License
 
 Copyright (c) 2026 rootdarkarchon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## EngineFixes MIT 라이선스 전문
+
+SPT-EngineFixes(C# 코드와 네이티브 C 코드)에 적용됩니다.
+
+```text
+MIT License
+
+Copyright (c) 2026 ODT
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
