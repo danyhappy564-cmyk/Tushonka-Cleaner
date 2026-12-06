@@ -35,6 +35,15 @@
   - **Original Repository:** Tyrian-DeClutterer
   - **Original Link:** https://github.com/Xenoxia8953/Tyrian-DeClutterer
   - **Note:** The idea of hiding small decorations came from this mod. No code was used.
+- **Original Author:** darkarchon (rootdarkarchon)
+  - **Original Repository:** FuckThesePhysics, FuckThisLoadingScreen, FuckTheseFX, FuckTheseOptics
+  - **Original Link:** https://github.com/rootdarkarchon
+  - **License:** MIT (included with permission, 1.2.0)
+- **Original Author:** ODT (odt1)
+  - **Original Repository:** SPT-EngineFixes 0.21.1
+  - **Original Link:** https://github.com/odt1/SPT-EngineFixes
+  - **License:** MIT (1.3.0)
+  - **Note:** As its README says, many of its ideas started from morphox's Smoothie (https://sp-mod.com/mod/3132/smoothie).
 - **License of This Build:** GPL-3.0. See [NOTICE.md](NOTICE.md) and [LICENSE](LICENSE).
 - **This Port By:** R_F (danyhappy564-cmyk) — unofficial, AI-assisted port. Not affiliated with or endorsed by the original authors.
 
@@ -55,7 +64,7 @@ The full changelog (9 entries) is in the [`changelog/`](changelog/) folder, 10 p
 - Preserves the five RAM cleaner modes, custom settings, web pages, reports and diagnostics.
 - From CompoundingPerf only the features with a measured or confirmed effect remain: S9 (response compression), S12 (bot gear bug fix) and C1 (pause hidden menu videos). Since 1.2.0, C2 (landed airdrop physics) uses darkarchon's FuckThesePhysics code. 1.1.0 removed what had no effect or carried risk; per-feature numbers are at the top of the two documents below.
 - Old mods (RAM Cleaner, CompoundingPerf, DeClutter) are moved to `Tushonka-Cleaner-OldMods` in the game folder when the server starts. Nothing is deleted, so you can restore them. Overlapping features stay off on that first run, so restart the server once. Matching legacy RAM configuration sections and keys are imported once when the new cfg does not exist.
-- **Do not use this mod together with Smoothie.** Both change the same game systems, which can cause overlapping effects or errors. If both are installed, a warning appears in the server console and on the menu screen. Smoothie files are left untouched.
+- **Do not use this mod together with Smoothie.** Both change the same game systems, which can cause overlapping effects or errors. If both are installed, a warning appears in the server console and on the menu screen, and none of the 1.3.0 E1-E7 features turn on. Smoothie files are left untouched.
 - The graphics feature hides small decorations that do not affect play and adjusts graphics values. It is off by default and has no recommended level. Hide more clutter is the level that raises FPS by a large amount. It was written from scratch without other mods' code; the supporting material is in `tests/SceneCleanup/`.
 
 - **darkarchon's (rootdarkarchon) FuckThis series is included with his permission (1.2.0).** Huge, heartfelt thanks to him. His code, built from his own measurements, is brought over unchanged.
@@ -65,6 +74,12 @@ The full changelog (9 entries) is in the [`changelog/`](changelog/) folder, 10 p
   - From FuckTheseOptics 0.4.3, only turning off a leftover scope camera (section 13). Since 1.2.1 it pauses while PiP-Disabler is on (that mod manages the scope camera itself; running both made the scope view fail to follow when turning).
   - **You can keep the original mods installed.** When an original is installed it handles the overlapping features, Tushonka does not install them at all and locks their F12 and web switches. FuckThisCulling and FuckThisJIT can be used alongside too (nothing overlaps).
   - **Other graphics mods work alongside.** The code of Amands's Graphics, CloudSix, FogSix, POMSix, AOSix, ReflectSix, TraceSix and Project Refresh was checked. The only overlap is TraceSix with the distant shadow fix, so only that feature turns off. Streets glass culling also recognises the window shader Project Refresh swaps in. The **Other mods detected** box in the web settings (Quick setup, Server and Graphics tabs) lists the installed originals and graphics mods and which features they turn off or take over.
+- **ODT's (odt1) SPT-EngineFixes 0.21.1 is included (1.3.0, MIT).** The original code is brought over with only the namespace changed, and the native DLL is rebuilt from the unchanged original C code. It lives in the E1-E7 sections of F12 and the web page (sections 20-26).
+  - E1 engine core (native), E2 visibility, lighting and shadows, E3 graphics and raid bug fixes, E4 physics and movement, E5 memory and stutter, E6 menu, stash and traders, E7 troubleshooting.
+  - The 8 settings marked **(experimental)** are off by default. Everything else follows the original defaults.
+  - **You can keep the original EngineFixes installed.** When it is installed, no E feature is installed here; the original handles them and the F12 and web switches are locked.
+  - Where Tushonka already has the same feature (menu video pause, airdrop physics, disabled colliders, texture streaming, idle distant shadows, effect skipping, GC handling and so on), the existing Tushonka feature handles it and the E switch is locked.
+  - When another mod patches the same game code, only that part turns off: tarkin's Ladders → vaulting scan fix, Manimal Icebreaker → finer collision grid, Bright Lasers → the laser part. The reason is shown next to the F12 and web switches and in the **Other mods detected** box.
 - Since 1.2.0 distant objects disappear sooner per level: Hide a bit more 85%, Hide more clutter 67%, Light touch and Off unchanged (adjustable 50-100%).
 - Since 1.2.0 the Hide more clutter level no longer changes the shadow cascade count, after reports of a shadow boundary ring around the player.
 
@@ -85,14 +100,18 @@ dotnet build Tushonka.Cleaner.sln -c Release -p:DeployPlugin=false -p:SkipDeploy
 dotnet test tests/Tushonka.Cleaner.Tests/Tushonka.Cleaner.Tests.csproj -c Release -p:SkipPackage=true -p:DeployPlugin=false -p:SkipDeploy=true
 ```
 
-Use `-p:SptRoot="path"` to override the game directory. Release builds are configured to create `release/Tushonka-Cleaner-1.2.1.zip` containing:
+Use `-p:SptRoot="path"` to override the game directory. Release builds are configured to create `release/Tushonka-Cleaner-1.3.0.zip` containing the files below. To rebuild the native DLL use `native/EngineFixes/build.ps1` (needs zig).
 
 ```text
 BepInEx/plugins/Tushonka-Cleaner/Tushonka.Cleaner.dll
+BepInEx/plugins/Tushonka-Cleaner/EngineFixesNative.dll
+BepInEx/plugins/Tushonka-Cleaner/AssetsTools.NET.dll
+BepInEx/plugins/Tushonka-Cleaner/AssetsTools.NET-LICENSE.txt
+BepInEx/plugins/Tushonka-Cleaner/Assets/distantshadows
 BepInEx/plugins/Tushonka-Cleaner/scene-rules.json
 BepInEx/plugins/Tushonka-Cleaner/tushonka-exclude.example.txt
 SPT_Runtime/user/mods/Tushonka-Cleaner/Tushonka.Cleaner.Server.dll
-SPT_Runtime/user/mods/Tushonka-Cleaner/config.json
+SPT_Runtime/user/mods/Tushonka-Cleaner/config.default.json
 LICENSE
 NOTICE.md
 ```

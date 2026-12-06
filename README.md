@@ -35,6 +35,15 @@
   - **Original Repository:** Tyrian-DeClutterer
   - **Original Link:** https://github.com/Xenoxia8953/Tyrian-DeClutterer
   - **Note:** 작은 장식을 가린다는 착상을 참고했습니다. 코드는 사용하지 않았습니다.
+- **Original Author:** darkarchon (rootdarkarchon)
+  - **Original Repository:** FuckThesePhysics, FuckThisLoadingScreen, FuckTheseFX, FuckTheseOptics
+  - **Original Link:** https://github.com/rootdarkarchon
+  - **License:** MIT (included with permission, 1.2.0)
+- **Original Author:** ODT (odt1)
+  - **Original Repository:** SPT-EngineFixes 0.21.1
+  - **Original Link:** https://github.com/odt1/SPT-EngineFixes
+  - **License:** MIT (1.3.0)
+  - **Note:** 원작 README에 따르면 여러 착상은 morphox님의 Smoothie(https://sp-mod.com/mod/3132/smoothie)에서 시작되었습니다.
 - **License of This Build:** GPL-3.0. See [NOTICE.md](NOTICE.md) and [LICENSE](LICENSE).
 - **This Port By:** R_F (danyhappy564-cmyk) — unofficial, AI-assisted port. Not affiliated with or endorsed by the original authors.
 
@@ -55,7 +64,7 @@
 - RAM 클리너의 자동 정리·간단 확인·집중 분석·누수 추적·꺼짐 모드와 직접 설정, 웹·보고서·진단 기능을 유지합니다.
 - CompoundingPerf에서는 측정으로 효과가 확인된 S9(응답 압축), S12(봇 장비 오류 수정), C1(숨겨진 메뉴 영상 일시정지)만 유지합니다. C2(착지한 에어드랍 물리 정리)는 1.2.0부터 darkarchon님의 FuckThesePhysics 코드로 바꿨습니다. 1.1.0에서 효과가 없거나 위험한 기능을 뺐으며, 기능별 수치는 [서버 기능](docs/server-optimizations.md)과 [메모리 기능](docs/ram-cleaner.md) 맨 위에 있습니다.
 - 이전 모드(RAM Cleaner, CompoundingPerf, DeClutter)는 서버를 켤 때 게임 폴더의 `Tushonka-Cleaner-OldMods`로 자동으로 옮깁니다. 지우지 않으므로 필요하면 되돌릴 수 있습니다. 옮긴 첫 실행에서는 겹치는 기능이 멈추므로 서버를 한 번 다시 켜야 합니다. 새 cfg가 없을 때 구형 RAM cfg의 같은 절·키를 한 번 이전합니다.
-- **Smoothie 모드와 함께 쓰지 마십시오.** 같은 게임 기능을 건드려 효과가 겹치거나 오류가 날 수 있습니다. 함께 설치되어 있으면 서버 콘솔과 메뉴 화면에 경고를 표시합니다. Smoothie 파일은 건드리지 않습니다.
+- **Smoothie 모드와 함께 쓰지 마십시오.** 같은 게임 기능을 건드려 효과가 겹치거나 오류가 날 수 있습니다. 함께 설치되어 있으면 서버 콘솔과 메뉴 화면에 경고를 표시하고, 1.3.0의 E1~E7 기능은 하나도 켜지 않습니다. Smoothie 파일은 건드리지 않습니다.
 - 그래픽 기능은 게임 진행과 무관한 작은 장식을 가리고 그래픽 값을 조정합니다. 기본값은 꺼짐이고 권장 단계는 없습니다. 프레임을 크게 올리는 단계는 많이 가림입니다. 다른 모드의 코드 없이 새로 작성했으며 근거 자료는 `tests/SceneCleanup/`에 있습니다.
 
 - **darkarchon(rootdarkarchon)님의 FuckThis 시리즈를 허락받아 넣었습니다(1.2.0).** 진짜 정말 최고로 감사드립니다. 원작자가 직접 측정해서 만든 코드를 그대로 옮겼습니다.
@@ -65,6 +74,12 @@
   - FuckTheseOptics 0.4.3의 남은 조준경 카메라 끄기 하나(13번 분류). 1.2.1부터 PiP-Disabler가 켜져 있는 동안에는 쉽니다(그 모드가 조준경 카메라를 직접 관리하며, 같이 돌면 조준 화면이 돌리는 방향을 따라오지 못했습니다).
   - **원작 모드를 같이 깔아도 됩니다.** 원작이 깔려 있으면 겹치는 기능은 원작이 맡고, 투숀카 쪽은 그 기능을 아예 설치하지 않으며 F12·웹 스위치를 잠급니다. FuckThisCulling·FuckThisJIT도 같이 써도 됩니다(겹치는 기능이 없습니다).
   - **다른 그래픽 모드와도 함께 쓸 수 있습니다.** Amands's Graphics, CloudSix, FogSix, POMSix, AOSix, ReflectSix, TraceSix, Project Refresh의 코드를 확인했습니다. 겹치는 곳은 TraceSix와 먼 그림자 수정 하나라 그 기능만 꺼집니다. 스트리트 유리 가림은 Project Refresh가 바꾼 창문 셰이더도 유리로 알아봅니다. 웹 설정의 **'감지한 다른 모드'** 칸(빠른 설정·서버·그래픽 탭)에 깔려 있는 원작·그래픽 모드와, 그 때문에 꺼지거나 넘어간 기능이 표시됩니다.
+- **ODT(odt1)님의 SPT-EngineFixes 0.21.1을 넣었습니다(1.3.0, MIT).** 원작 코드를 이름공간만 바꿔 그대로 옮겼고, 네이티브 DLL은 원작 C 코드를 그대로 다시 빌드했습니다. F12·웹의 E1~E7 분류(20~26번)에 있습니다.
+  - E1 엔진 핵심(네이티브), E2 가시성·조명·그림자, E3 그래픽·레이드 버그 수정, E4 물리·이동, E5 메모리·끊김, E6 메뉴·창고·상인, E7 문제 해결.
+  - 이름에 **(실험)**이 붙은 8개는 기본 꺼짐입니다. 나머지는 원작 기본값을 따릅니다.
+  - **원작 EngineFixes를 같이 깔아도 됩니다.** 원작이 깔려 있으면 E 기능은 하나도 설치하지 않고 원작에 맡기며, F12·웹 스위치를 잠급니다.
+  - 투숀카에 이미 있는 같은 기능(메뉴 영상 일시정지, 에어드랍 물리, 꺼진 충돌체, 텍스처 스트리밍, 먼 그림자 멈춤, 화면 효과 건너뛰기, GC 관리 등)은 기존 투숀카 쪽이 맡고 E 쪽 스위치는 잠깁니다.
+  - 같은 게임 코드를 고치는 다른 모드가 깔려 있으면 그 부분만 꺼집니다: tarkin 사다리 → 뛰어넘기 검사 수정, Manimal Icebreaker → 더 촘촘한 충돌 격자, Bright Lasers → 레이저 부분. 꺼진 이유는 F12·웹 스위치 옆과 '감지한 다른 모드' 칸에 표시됩니다.
 - 1.2.0부터 먼 물체가 사라지는 거리를 단계별로 줄입니다: 조금 더 가림 85%, 많이 가림 67%, 간단하게만·끔은 원래 거리(설정에서 50~100%).
 - 1.2.0부터 많이 가림이 그림자 분할 수를 바꾸지 않습니다. 플레이어 주변에 그림자 경계 원이 보인다는 제보에 따른 수정입니다.
 
@@ -85,14 +100,18 @@ dotnet build Tushonka.Cleaner.sln -c Release -p:DeployPlugin=false -p:SkipDeploy
 dotnet test tests/Tushonka.Cleaner.Tests/Tushonka.Cleaner.Tests.csproj -c Release -p:SkipPackage=true -p:DeployPlugin=false -p:SkipDeploy=true
 ```
 
-다른 게임 경로는 `-p:SptRoot="경로"`로 지정합니다. Release 빌드는 `release/Tushonka-Cleaner-1.2.1.zip`을 생성하도록 구성되어 있습니다.
+다른 게임 경로는 `-p:SptRoot="경로"`로 지정합니다. Release 빌드는 `release/Tushonka-Cleaner-1.3.0.zip`을 생성하도록 구성되어 있습니다. 네이티브 DLL을 다시 빌드하려면 `native/EngineFixes/build.ps1`(zig 필요)을 씁니다.
 
 ```text
 BepInEx/plugins/Tushonka-Cleaner/Tushonka.Cleaner.dll
+BepInEx/plugins/Tushonka-Cleaner/EngineFixesNative.dll
+BepInEx/plugins/Tushonka-Cleaner/AssetsTools.NET.dll
+BepInEx/plugins/Tushonka-Cleaner/AssetsTools.NET-LICENSE.txt
+BepInEx/plugins/Tushonka-Cleaner/Assets/distantshadows
 BepInEx/plugins/Tushonka-Cleaner/scene-rules.json
 BepInEx/plugins/Tushonka-Cleaner/tushonka-exclude.example.txt
 SPT_Runtime/user/mods/Tushonka-Cleaner/Tushonka.Cleaner.Server.dll
-SPT_Runtime/user/mods/Tushonka-Cleaner/config.json
+SPT_Runtime/user/mods/Tushonka-Cleaner/config.default.json
 LICENSE
 NOTICE.md
 ```
