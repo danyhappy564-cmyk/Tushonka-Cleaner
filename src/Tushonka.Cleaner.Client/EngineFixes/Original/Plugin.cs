@@ -111,7 +111,12 @@ internal sealed class Plugin : MonoBehaviour
             StaticLodCuller.Init(_harmony, Logger);
         CullingManagerYield.Log = Logger; // [Tushonka 1.3.0] FuckThisCulling 양보 알림용
         CullingManagerOpt.Init(_harmony, Logger);
-        CullingManagerProbe.Init(_harmony, Logger); // [Tushonka 1.3.0] 진단: E7 상세 기록이 켜졌을 때만 Update 시간 기록
+        // [Tushonka 1.3.0] 진단 두 개는 E7 상세 기록을 켠 채 게임을 시작했을 때만 붙인다(평소엔 패치 자체가 없음 — 비용 0).
+        if (Settings.DetailedPatchLogging.Value)
+        {
+            CullingManagerProbe.Init(_harmony, Logger); // 3번 CullingManager.Update 시간·스냅샷 재생성 횟수
+            FrameAllocProbe.Init(_harmony, Logger); // 4a·4d·4e 대체 경로/원본 시간(공장 −2% 가리기)
+        }
         if (!isHeadless)
         {
             LightSystemsOpt.Init(_harmony, Logger);
