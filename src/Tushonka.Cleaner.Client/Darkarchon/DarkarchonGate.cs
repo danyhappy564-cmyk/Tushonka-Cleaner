@@ -57,6 +57,19 @@ namespace Tushonka.Cleaner.Client.Darkarchon
                             (known ? (anyMatched.ContainsKey(guid) || NoKeys(guid) ? "" : " (none of its known settings found: it keeps all of its features)") : " (used side by side, nothing overlaps)"));
             }
 
+            // 1.3.0: 원작 EngineFixes가 같은 함수를 고치는 기능은, 원작 쪽 설정이 켜져 있으면 원작에 넘깁니다(12-06 공존 시험에서 이중 설치 확인).
+            bool efLoaded = Chainloader.PluginInfos.ContainsKey(EngineFixesCompat.OriginalGuid);
+            var efConfig = OriginalConfig(EngineFixesCompat.OriginalGuid);
+            foreach (var o in EngineFixesCompat.OriginalOverlaps)
+            {
+                if (!Owners.TryGetValue(o.TushonkaId, out var owner) || owner != FeatureOwner.Tushonka) continue;
+                if (!EngineFixesCompat.OriginalTakesOver(efLoaded, ReadBool(efConfig, o.Section, o.Key), ReadBool(efConfig, o.Section, o.MasterKey))) continue;
+                Owners[o.TushonkaId] = FeatureOwner.Original;
+                TakenByEngineFixes.Add(o.TushonkaId);
+            }
+            if (TakenByEngineFixes.Count > 0)
+                log.LogInfo("[darkarchon] original EngineFixes handles the same work, Tushonka steps aside for: " + string.Join(" ", TakenByEngineFixes));
+
             var parts = new List<string>();
             foreach (var f in DarkarchonCompat.Features) parts.Add(f.Id + "=" + Owners[f.Id]);
             log.LogInfo("[darkarchon] feature owners: " + string.Join(" ", parts) + (BlockedBy.Count > 0 ? " (off for overlapping graphics mods: " + string.Join(", ", BlockedBy) + ")" : ""));
@@ -66,6 +79,17 @@ namespace Tushonka.Cleaner.Client.Darkarchon
         {
             foreach (var f in DarkarchonCompat.Features) if (f.OriginalGuid == guid && f.Key != null) return false;
             return true;
+        }
+
+        /// <summary>원작 EngineFixes에 넘긴 기능 id입니다(안내 문구를 원작 EngineFixes 이름으로).</summary>
+        private static readonly HashSet<string> TakenByEngineFixes = new HashSet<string>();
+
+        /// <summary>원작 설정 한 줄의 켜짐 값. 원작이 없거나 그 줄이 없으면 null.</summary>
+        private static bool? ReadBool(ConfigFile config, string section, string key)
+        {
+            if (config == null) return null;
+            var d = new ConfigDefinition(section, key);
+            return config.ContainsKey(d) && config[d].BoxedValue is bool b ? b : (bool?)null;
         }
 
         private static ConfigFile OriginalConfig(string guid) =>
@@ -81,6 +105,8 @@ namespace Tushonka.Cleaner.Client.Darkarchon
             var f = DarkarchonCompat.Find(id);
             switch (Owner(id))
             {
+                case FeatureOwner.Original when TakenByEngineFixes.Contains(id):
+                    return korean ? "원작 EngineFixes가 같은 일을 맡는 중(그쪽 설정을 따름)" : "Handled by the original EngineFixes (its own settings apply)";
                 case FeatureOwner.Original:
                     return korean ? $"{f.OriginalName}가 맡는 중(그쪽 설정을 따름)" : $"Handled by {f.OriginalName} (its own settings apply)";
                 case FeatureOwner.Disabled:

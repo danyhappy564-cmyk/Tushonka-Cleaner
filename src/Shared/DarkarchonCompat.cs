@@ -132,8 +132,8 @@ public static class DarkarchonCompat
             "While this mod is on, the leftover scope camera fix (O1) pauses: this mod manages the scope camera itself."),
         // 1.3.0 EngineFixes(E1~E7). 근거: 지식 저장소 COMPAT-1.3.0-enginefixes.md
         new KnownMod(EngineFixesCompat.OriginalGuid, "EngineFixes", KnownModEffect.Handover,
-            "원작이 깔려 있어 E1~E7 전부를 원작이 맡습니다(투숀카는 설치하지 않음).",
-            "The original is installed, so it handles all of E1-E7 (Tushonka installs none of them)."),
+            "원작이 깔려 있어 E1~E7 전부를 원작이 맡습니다(투숀카는 설치하지 않음). 원작에서 켜 둔 같은 일(에어드랍·꺼진 충돌체·텍스처 스트리밍·먼 그림자 멈춤·화면 효과 건너뛰기)은 투숀카 쪽 기능도 원작에 넘깁니다.",
+            "The original is installed, so it handles all of E1-E7 (Tushonka installs none of them). Where the original has the same work switched on (airdrops, disabled colliders, texture streaming, idle distant shadows, effect skipping), the matching Tushonka feature steps aside too."),
         new KnownMod(EngineFixesCompat.SmoothieGuid, "Smoothie", KnownModEffect.Lock,
             "E1~E7을 전부 끕니다(같은 엔진 처리를 고칩니다).", "E1-E7 are all off (it changes the same engine work)."),
         new KnownMod("com.tarkin.ladders", "Ladders", KnownModEffect.Lock,

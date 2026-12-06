@@ -49,6 +49,8 @@ namespace Tushonka.Cleaner.Client.Darkarchon.Loading
             bool fixMipBudget = Settings.AccountForNonstreamingTextures.Value;
             bool markStreamable = Settings.MarkItemTexturesStreamable.Value;
             bool retainMips = Settings.RetainUnusedStreamedMips.Value;
+            // 1.3.0: 원작 EngineFixes의 텍스처 스트리밍 수정이 켜져 있으면 같은 함수를 고치는 L2 전체를 원작에 넘깁니다(DarkarchonGate).
+            bool l2 = DarkarchonGate.Ours("L2");
             try
             {
                 Type app = Find("EFT.TarkovApplication");
@@ -98,28 +100,31 @@ namespace Tushonka.Cleaner.Client.Darkarchon.Loading
                 StartBotPreloadDelayFix();
                 LogDebug("Armed; native comparison modes retained. Options are frozen per attempt. " + ReadOptions());
                 TryStart("Texture-worker teardown fix", StartTextureWorkerFix, StopTextureWorkerFix);
-                if (Settings.Enabled.Value && fixDecalResults)
+                if (!l2)
+                    Log.LogInfo("Texture streaming fixes (L2) left to the original EngineFixes.");
+                if (l2 && Settings.Enabled.Value && fixDecalResults)
                     TryStart("Decal result synchronization", StartDecalResultsFix, StopDecalResultsFix);
-                if (Settings.Enabled.Value && fixDecalArrays)
+                if (l2 && Settings.Enabled.Value && fixDecalArrays)
                     TryStart("Decal texture-array resync", StartDecalArrayResync, StopDecalArrayResync);
-                if (Settings.Enabled.Value && fixIconMips)
+                if (l2 && Settings.Enabled.Value && fixIconMips)
                     TryStart("Icon mip lifetimes", StartIconMipFix, AbandonIconMipFix);
-                if (Settings.Enabled.Value && fixMipBudget && _iconMipsArmed)
+                if (l2 && Settings.Enabled.Value && fixMipBudget && _iconMipsArmed)
                     TryStart("Mip budget accounting", StartMipBudgetAccounting, StopMipBudgetAccounting);
-                else if (Settings.Enabled.Value && fixMipBudget)
+                else if (l2 && Settings.Enabled.Value && fixMipBudget)
                     Log.LogWarning("Mip budget accounting requires the icon lifetime adapter; accounting remains off.");
-                if (Settings.Enabled.Value && retainMips)
+                if (l2 && Settings.Enabled.Value && retainMips)
                     TryStart("Unused-mip retention", StartMipResidencyPolicy, StopMipResidencyPolicy);
-                if (Settings.Enabled.Value)
+                if (l2 && Settings.Enabled.Value)
                     TryStart("Texture quality with streaming", StartTextureQualityWithStreaming, StopTextureQualityWithStreaming);
-                if (Settings.Enabled.Value && markStreamable)
+                if (l2 && Settings.Enabled.Value && markStreamable)
                 {
                     if (BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(FikaHeadlessGuid))
                         LogDebug("Streamable texture patch not armed and item bundles not scanned: Fika headless client.");
                     else
                         TryStart("Streamable texture patch gate", () => _streamableGate = GameMipStreaming.Bind(Find), () => _streamableGate = null);
                 }
-                TryStart("Streaming budget measurement", StartStreamingBudgetMeasurement, StopStreamingBudgetMeasurement);
+                if (l2)
+                    TryStart("Streaming budget measurement", StartStreamingBudgetMeasurement, StopStreamingBudgetMeasurement);
                 if (researchEnabled)
                     TryStart("Hideout research", StartHideoutResearch, StopHideoutResearch);
                 Log.LogInfo(PluginInfo.Name + " " + PluginInfo.Version + " loaded." + migrated);

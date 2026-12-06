@@ -85,6 +85,33 @@ public class EngineFixesCompatTests
     public void Risk_A_features_are_marked_experimental(string id, bool experimental)
         => Assert.Equal(experimental, EngineFixesCompat.IsExperimental(id));
 
+    // 12-06 Task 7 ⑦: 원작 EngineFixes를 같이 깔면 원작이 같은 함수를 고치는 투숀카 기존 기능(darkarchon 쪽)과 이중으로 설치됐음.
+    // 원작에서 그 기능(과 분류 큰 스위치)이 켜져 있으면 투숀카 쪽이 양보합니다.
+    [Fact]
+    public void Original_overlap_table_maps_tushonka_features_to_original_keys()
+    {
+        var map = EngineFixesCompat.OriginalOverlaps.ToDictionary(o => o.TushonkaId);
+        Assert.Equal(new[] { "F3", "F5", "L2", "P1", "P4" }, map.Keys.OrderBy(k => k));
+        Assert.Equal("3. Graphics, Textures, and Raid Fixes", map["L2"].Section);
+        Assert.Equal("Fix and modernize Texture MipStreaming", map["L2"].Key);
+        Assert.Equal("Enable graphics and raid bug fixes", map["L2"].MasterKey);
+        Assert.Equal("4. Physics and Movement", map["P4"].Section);
+        Assert.Equal("Fix dead bot colliders, laser spam, and BTR physics", map["P4"].Key);
+        Assert.Equal("2. Visibility, Lighting, and Shadows", map["F3"].Section);
+        Assert.Equal("Pause distant terrain shadow redraws when still", map["F3"].Key);
+        Assert.Equal("Skip inactive screen effects and finished shadow blends", map["F5"].Key);
+        Assert.Equal("Skip off-screen ambient lighting and fix raid leaks", map["P1"].Key);
+    }
+
+    [Theory]
+    [InlineData(false, true, true, false)]   // 원작 없음
+    [InlineData(true, true, true, true)]     // 원작 있고 켜짐 → 원작이 맡음
+    [InlineData(true, false, true, false)]   // 원작에서 그 기능을 끔 → 투숀카가 계속 맡음
+    [InlineData(true, true, false, false)]   // 원작 분류 큰 스위치를 끔
+    [InlineData(true, null, null, true)]     // 키를 못 찾음(이름 바뀜) → 두 번 고치지 않게 원작
+    public void Original_takes_over_only_when_its_setting_is_on(bool loaded, bool? feature, bool? master, bool expected)
+        => Assert.Equal(expected, EngineFixesCompat.OriginalTakesOver(loaded, feature, master));
+
     [Theory]
     [InlineData("E1.FastUnityCoreLoops", true)]
     [InlineData("E1.EnableNativePatches", true)]

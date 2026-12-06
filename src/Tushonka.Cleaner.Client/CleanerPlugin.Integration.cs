@@ -47,8 +47,15 @@ namespace Tushonka.Cleaner.Client
                         foreach (object tag in Config[d].Description.Tags ?? Array.Empty<object>())
                             if (tag is ConfigurationManagerAttributes a && a.Order.HasValue) order = a.Order.Value;
                         PerformanceModule.Instance?.AddSettings(new[] { Config[d] });
+                        // 1.3.0: L2를 원작 EngineFixes에 넘겼으면 그 줄을 잠그고 담당을 이름에 붙입니다(화면 이름만, 설정 목록에는 안 섞음).
+                        bool lockMip = mip && !Darkarchon.DarkarchonGate.Ours("L2");
+                        if (lockMip)
+                            foreach (object tag in Config[d].Description.Tags ?? Array.Empty<object>())
+                                if (tag is ConfigurationManagerAttributes a2) a2.ReadOnly = true;
                         menu.Adopt(Config[d], mip ? Darkarchon.Loading.LoadingTexts.MipKo : Darkarchon.Loading.LoadingTexts.LoadingKo,
-                            mip ? Darkarchon.Loading.LoadingTexts.MipEn : Darkarchon.Loading.LoadingTexts.LoadingEn, ko.Name, ko.Desc, order);
+                            mip ? Darkarchon.Loading.LoadingTexts.MipEn : Darkarchon.Loading.LoadingTexts.LoadingEn, ko.Name, ko.Desc, order,
+                            lockMip ? " — " + Darkarchon.DarkarchonGate.OwnerText("L2", true) : "",
+                            lockMip ? " — " + Darkarchon.DarkarchonGate.OwnerText("L2", false) : "");
                     }
                 }
             }

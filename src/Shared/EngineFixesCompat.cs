@@ -51,6 +51,40 @@ public static class EngineFixesCompat
         ["E5.PauseRaidGc"] = "GC",
     };
 
+    /// <summary>원작 EngineFixes(0.21.1)와 같은 게임 함수를 고치는 투숀카 기존 기능 하나와, 원작 쪽 설정 줄입니다.</summary>
+    public sealed class EfOverlap
+    {
+        public string TushonkaId { get; }
+        public string Section { get; }
+        public string Key { get; }
+        public string MasterKey { get; }
+        public EfOverlap(string tushonkaId, string section, string key, string masterKey)
+        {
+            TushonkaId = tushonkaId; Section = section; Key = key; MasterKey = masterKey;
+        }
+    }
+
+    private const string OrigCulling = "2. Visibility, Lighting, and Shadows";
+    private const string OrigRendering = "3. Graphics, Textures, and Raid Fixes";
+    private const string OrigPhysics = "4. Physics and Movement";
+
+    /// <summary>
+    /// 원작을 같이 깔면 원작이 이 기능들을 우리와 같은 함수에 다시 설치합니다(원작은 BetterClimbing·Smoothie 말고는 양보하지 않음, 12-06 Task 7 ⑦에서 확인).
+    /// 원작 쪽 설정이 켜져 있으면 투숀카 쪽(darkarchon 기능 id)이 양보합니다. 표의 짝은 위 TushonkaOwned와 같습니다.
+    /// </summary>
+    public static readonly IReadOnlyList<EfOverlap> OriginalOverlaps = new[]
+    {
+        new EfOverlap("P1", OrigRendering, "Skip off-screen ambient lighting and fix raid leaks", "Enable graphics and raid bug fixes"),
+        new EfOverlap("P4", OrigPhysics, "Fix dead bot colliders, laser spam, and BTR physics", "Enable physics and movement fixes"),
+        new EfOverlap("L2", OrigRendering, "Fix and modernize Texture MipStreaming", "Enable graphics and raid bug fixes"),
+        new EfOverlap("F3", OrigCulling, "Pause distant terrain shadow redraws when still", "Enable visibility, lighting, and shadow optimizations"),
+        new EfOverlap("F5", OrigRendering, "Skip inactive screen effects and finished shadow blends", "Enable graphics and raid bug fixes"),
+    };
+
+    /// <summary>원작이 있고 그 기능·분류 큰 스위치가 꺼져 있지 않으면 원작이 맡습니다. 키를 못 찾으면(null) 두 번 고치지 않도록 원작 쪽으로 봅니다.</summary>
+    public static bool OriginalTakesOver(bool originalLoaded, bool? featureOn, bool? masterOn)
+        => originalLoaded && (featureOn ?? true) && (masterOn ?? true);
+
     public static IReadOnlyList<string> BlockersOf(string id)
         => id != null && ModBlockers.TryGetValue(id, out var g) ? g : None;
 
