@@ -58,7 +58,11 @@ namespace Tushonka.Cleaner.Client
         // EngineFixes(E1~E7, odt1, MIT): 원작·Smoothie가 없으면 원작 코드를 우리 GameObject에 붙입니다. 잠금은 EngineFixesGate.
         private void StartEngineFixes()
         {
-            try { EngineFixes.EngineFixesHost.Start(gameObject, Config, Logger); }
+            try
+            {
+                EngineFixes.EngineFixesHost.Start(gameObject, Config, Logger);
+                EngineFixes.EngineFixesHost.AdoptToMenu();
+            }
             catch (Exception ex) { Logger.LogWarning("[EngineFixes] unavailable: " + ex.Message); }
         }
 

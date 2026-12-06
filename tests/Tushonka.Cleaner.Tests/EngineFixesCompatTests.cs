@@ -70,6 +70,21 @@ public class EngineFixesCompatTests
         Assert.Null(EngineFixesCompat.TushonkaOwnerOf("E6.FastMongoIdParse"));
     }
 
+    // 위험 등급 A: 인게임 시험(Task 7) 통과 전까지 웹·F12에 "실험" 표시
+    [Theory]
+    [InlineData("E1.EnableNativePatches", true)]
+    [InlineData("E2.StaticLodCull", true)]
+    [InlineData("E2.CullShadowProxies", true)]
+    [InlineData("E2.OptimizeCullingManager", true)]
+    [InlineData("E4.FinerPhysicsBroadphase", true)]
+    [InlineData("E4.SkipUnusedHitTriggers", true)]
+    [InlineData("E5.PauseRaidGc", true)]
+    [InlineData("E4.CapRaidPhysics60Hz", true)]
+    [InlineData("E6.FastMongoIdParse", false)]
+    [InlineData("E1.FastUnityCoreLoops", false)]
+    public void Risk_A_features_are_marked_experimental(string id, bool experimental)
+        => Assert.Equal(experimental, EngineFixesCompat.IsExperimental(id));
+
     [Theory]
     [InlineData("E1.FastUnityCoreLoops", true)]
     [InlineData("E1.EnableNativePatches", true)]

@@ -38,7 +38,39 @@ namespace Tushonka.Cleaner.Client.EngineFixes
             }
             Plugin.HostLog = log;
             Plugin.HostConfig = config;
-            host.AddComponent<Plugin>();
+            host.AddComponent<Plugin>(); // Awake가 여기서 바로 돌며 잠금(MarkLocks)까지 끝냅니다.
+        }
+
+        /// <summary>E1~E7 설정을 투숀카 F12·웹 목록에 한국어 이름·분류로 올립니다. 잠긴 줄은 담당을, 위험 기능은 "실험"을 이름에 붙입니다.</summary>
+        internal static void AdoptToMenu()
+        {
+            var menu = Performance.ServerSettingsMenu.Instance;
+            if (menu == null) return;
+            foreach (var f in typeof(Settings).GetFields(BindingFlags.Public | BindingFlags.Static))
+            {
+                if (!(f.GetValue(null) is ConfigEntryBase entry)) continue;
+                string section = entry.Definition.Section;
+                if (section.Length < 2 || section[0] != 'E' || !EngineFixesTexts.Ko.TryGetValue(f.Name, out var t)) continue;
+                int cat = section[1] - '1';
+                if (cat < 0 || cat >= EngineFixesTexts.Categories.Length) continue;
+                string id = section.Substring(0, 2) + "." + f.Name;
+                string nameKo = t.Name, nameEn = entry.Definition.Key;
+                if (EngineFixesCompat.IsExperimental(id)) { nameKo += EngineFixesTexts.ExperimentalKo; nameEn += EngineFixesTexts.ExperimentalEn; }
+                if (!EngineFixesGate.Ours(id))
+                {
+                    nameKo += " — " + EngineFixesGate.OwnerText(id, true);
+                    nameEn += " — " + EngineFixesGate.OwnerText(id, false);
+                }
+                int order = 0;
+                foreach (object tag in entry.Description.Tags ?? new object[0])
+                    if (tag is ConfigurationManagerAttributes a)
+                    {
+                        a.DispName = nameEn;
+                        if (a.Order.HasValue) order = a.Order.Value;
+                    }
+                Performance.PerformanceModule.Instance?.AddSettings(new[] { entry });
+                menu.Adopt(entry, EngineFixesTexts.Categories[cat].Ko, EngineFixesTexts.Categories[cat].En, nameKo, t.Desc + EngineFixesTexts.Credit, order);
+            }
         }
 
         /// <summary>Settings의 모든 설정 줄마다 담당을 보고, 우리가 맡지 않으면 원작 방식으로 '사용 불가' + F12·웹 잠금.</summary>

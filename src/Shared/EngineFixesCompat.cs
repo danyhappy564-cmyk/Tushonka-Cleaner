@@ -57,6 +57,15 @@ public static class EngineFixesCompat
     public static string TushonkaOwnerOf(string id)
         => id != null && TushonkaOwned.TryGetValue(id, out var o) ? o : null;
 
+    /// <summary>위험 등급 A — 인게임 시험(PLAN-1.3.0 Task 7)을 통과하기 전까지 기본 끔 + "실험" 표시. 통과한 것은 여기서 뺍니다.</summary>
+    private static readonly HashSet<string> Experimental = new HashSet<string>
+    {
+        "E1.EnableNativePatches", "E2.StaticLodCull", "E2.CullShadowProxies", "E2.OptimizeCullingManager",
+        "E4.FinerPhysicsBroadphase", "E4.SkipUnusedHitTriggers", "E5.PauseRaidGc", "E4.CapRaidPhysics60Hz",
+    };
+
+    public static bool IsExperimental(string id) => id != null && Experimental.Contains(id);
+
     /// <summary>엔진 기계어를 고치는 기능(E1)인지입니다. 엔진 빌드 ID가 다르면 설치하지 않습니다.</summary>
     public static bool IsNative(string id) => id != null && id.StartsWith("E1.", StringComparison.Ordinal);
 
