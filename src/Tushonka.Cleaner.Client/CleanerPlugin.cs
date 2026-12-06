@@ -193,6 +193,7 @@ namespace Tushonka.Cleaner.Client
             BindSettings();
             CompleteIntegrationSettings();
             StartDarkarchonLoading();
+            StartEngineFixes();
             if (_ramEnabled) GameFixes.Apply(new HarmonyLib.Harmony("com.zzap.tushonka.cleaner.fixes"), Logger);
             StartWebServer();
             if (_ramEnabled) StartCoroutine(EndOfFrameLoop());

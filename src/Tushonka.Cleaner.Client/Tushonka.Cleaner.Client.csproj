@@ -5,6 +5,7 @@
     <RootNamespace>Tushonka.Cleaner.Client</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- 규칙 파일의 필드는 JSON 불러오기가 채웁니다. -->
     <NoWarn>$(NoWarn);CS0649</NoWarn>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -35,10 +36,20 @@
     <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(Managed)\UnityEngine.JSONSerializeModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Comfort.Unity"><HintPath>$(Managed)\Comfort.Unity.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.AssetBundleModule"><HintPath>$(Managed)\UnityEngine.AssetBundleModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UIModule"><HintPath>$(Managed)\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(Managed)\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(Managed)\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="ItemComponent.Types"><HintPath>$(Managed)\ItemComponent.Types.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(Managed)\UnityEngine.AnimationModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.StreamingModule"><HintPath>$(Managed)\UnityEngine.StreamingModule.dll</HintPath><Private>false</Private></Reference>
     <!-- FuckThisLoadingScreen의 아이템 텍스처 스트리밍 패치가 번들 머리말을 읽을 때 씁니다(MIT). 출력 폴더로 복사해 zip에 넣습니다. -->
     <PackageReference Include="AssetsTools.NET" Version="3.0.0" GeneratePathProperty="true" />
     <Reference Include="Newtonsoft.Json"><HintPath>$(Managed)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+    <!-- 1.3.0 EngineFixes(odt1, MIT): 원작처럼 Assembly-CSharp를 공개 처리해 컴파일합니다(원작 코드가 비공개 멤버를 직접 씀). -->
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
+    <Publicize Include="Assembly-CSharp" PublicizeTarget="All" PublicizeCompilerGenerated="false" IncludeOriginalAttributesAttribute="true" Strip="false" />
+    <!-- 원작 C 소스를 zig로 직접 빌드한 DLL(native/EngineFixes/build.ps1). 출력 폴더로 복사해 zip에 넣습니다. -->
+    <None Include="..\..\native\EngineFixes\EngineFixesNative.dll" Link="EngineFixesNative.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CopyAssetsTools" AfterTargets="Build">
     <ItemGroup><AssetsToolsDll Include="$(PkgAssetsTools_NET)\lib\netstandard2.0\AssetsTools.NET.dll" /></ItemGroup>

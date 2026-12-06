@@ -59,6 +59,16 @@ namespace Tushonka.Cleaner.Client.EngineFixes
                     log.LogInfo($"[EngineFixes] {(ModNames.TryGetValue(g, out var n) ? n : g)} detected: overlapping E features stay off");
         }
 
+        /// <summary>원작이나 Smoothie가 있으면 그 자리에서 판정을 끝내고 true(원작 Plugin을 붙이지 않음). 없으면 false — 판정은 엔진 빌드 확인 뒤 원작 Plugin.Awake가 합니다.</summary>
+        internal static bool DetectOnly(ManualLogSource log)
+        {
+            bool original = Chainloader.PluginInfos.ContainsKey(EngineFixesCompat.OriginalGuid);
+            bool smoothie = Chainloader.PluginInfos.ContainsKey(EngineFixesCompat.SmoothieGuid);
+            if (!original && !smoothie) return false;
+            Decide(log, true);
+            return true;
+        }
+
         internal static (FeatureOwner owner, EfBlock why) Decision(string id)
         {
             if (Cache.TryGetValue(id, out var d)) return d;

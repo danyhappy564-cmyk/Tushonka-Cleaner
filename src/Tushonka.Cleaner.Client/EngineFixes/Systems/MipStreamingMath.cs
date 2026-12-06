@@ -1,0 +1,314 @@
+// Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
+// From odt1/SPT-EngineFixes 4da876a Client/Systems/MipStreamingMath.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+#nullable enable
+using System;
+
+namespace Tushonka.Cleaner.Client.EngineFixes.Systems;
+
+/// <summary>
+/// Pure C# (zero-Unity) mipmap streaming budget, bias, and decal-quadtree math helpers,
+/// compiled directly into both ODT-EngineFixes and EngineFixes.Tests for offline verification.
+/// </summary>
+internal static class MipStreamingMath
+{
+    public const float MinBudgetMb = 512f;
+    public const float MaxBudgetMb = 32768f;
+    public const float FallbackAutoBudgetMb = 4096f;
+    public const float NonStreamingHeadroomMb = 1024f;
+    public const float MaxVramCeilingFraction = 0.80f;
+
+    public const int MinUploadBufferMb = 16;
+    public const int MaxUploadBufferMb = 512;
+    public const int AutoUploadBufferFallbackMb = 64;
+    public const int MinMaxFileIoRequests = 256;
+    public const int MaxMaxFileIoRequests = 4096;
+    public const int AutoMaxFileIoRequests = 1024;
+
+    /// <summary>
+    /// Computes a VRAM-aware Unity Texture2D streaming budget in MB.
+    /// Unity's QualitySettings.streamingMipmapsMemoryBudget counts BOTH nonStreamingTextureMemory
+    /// and streaming textures; keeping budget above nonStreamingMb + 1024 MB (up to 80% VRAM)
+    /// avoids permanent budget starvation on high-VRAM GPUs while still evicting distant mips.
+    /// </summary>
+    public static float ComputeMemoryBudgetMb(
+        int gpuVramMb,
+        int vramBudgetPercent,
+        int explicitBudgetMb,
+        float nonStreamingMb,
+        float vanillaMapBudgetMb)
+    {
+        if (explicitBudgetMb > 0)
+            return Clamp(explicitBudgetMb, MinBudgetMb, MaxBudgetMb);
+
+        float safeVanilla = float.IsNaN(vanillaMapBudgetMb) || float.IsInfinity(vanillaMapBudgetMb)
+            ? 1024f
+            : Math.Max(MinBudgetMb, vanillaMapBudgetMb);
+
+        float safeNonStream = float.IsNaN(nonStreamingMb) || float.IsInfinity(nonStreamingMb) || nonStreamingMb < 0f
+            ? 0f
+            : nonStreamingMb;
+
+        if (gpuVramMb <= 0)
+        {
+            float fallback = Math.Max(FallbackAutoBudgetMb, safeVanilla);
+            if (safeNonStream > 0f)
+                fallback = Math.Max(fallback, safeNonStream + NonStreamingHeadroomMb);
+            return Clamp(fallback, MinBudgetMb, MaxBudgetMb);
+        }
+
+        float pct = Clamp(vramBudgetPercent, 25, 80) / 100f;
+        float ceiling = Math.Max(MinBudgetMb, gpuVramMb * MaxVramCeilingFraction);
+        float target = gpuVramMb * pct;
+
+        // Never drop below the map's own authored budget (up to the safe VRAM ceiling).
+        if (safeVanilla > target)
+            target = safeVanilla;
+
+        // Ensure streaming textures keep at least NonStreamingHeadroomMb above non-streaming usage,
+        // without exceeding the safe VRAM ceiling (leaving space for RTs, shadows, DLSS, and DWM).
+        if (safeNonStream > 0f)
+        {
+            float floorWithHeadroom = safeNonStream + NonStreamingHeadroomMb;
+            if (floorWithHeadroom > target)
+                target = floorWithHeadroom;
+        }
+
+        if (target > ceiling)
+            target = ceiling;
+
+        return Clamp(target, MinBudgetMb, MaxBudgetMb);
+    }
+
+    /// <summary>
+    /// Computes QualitySettings.asyncUploadBufferSize (CPU RAM staging ring buffer in MB),
+    /// completely overriding EFT's 16-64 MB menu slider while MipStreamingFix is active.
+    /// Auto (0) scales from usable system RAM (with headroom below exact powers of two):
+    /// <14 GB -> 32 MB, 14-27.9 GB (16 GB systems) -> 64 MB, >=28 GB (32+ GB systems) -> 128 MB.
+    /// </summary>
+    public static int ComputeUploadBufferMb(int systemRamMb, int explicitBufferMb)
+    {
+        if (explicitBufferMb > 0)
+            return Clamp(explicitBufferMb, MinUploadBufferMb, MaxUploadBufferMb);
+
+        if (systemRamMb <= 0)
+            return AutoUploadBufferFallbackMb;
+        if (systemRamMb >= 28672)
+            return 128;
+        if (systemRamMb >= 14336)
+            return 64;
+        return 32;
+    }
+
+    /// <summary>
+    /// Computes QualitySettings.streamingMipmapsMaxFileIORequests, completely overriding EFT's
+    /// 256-1024 disk usage intensity slider while MipStreamingFix is active. Auto (0) uses 1024.
+    /// </summary>
+    public static int ComputeMaxFileIoRequests(int explicitIoRequests)
+    {
+        if (explicitIoRequests > 0)
+            return Clamp(explicitIoRequests, MinMaxFileIoRequests, MaxMaxFileIoRequests);
+
+        return AutoMaxFileIoRequests;
+    }
+
+    /// <summary>
+    /// Matches EFT's 4 - quality formula (High=2, Med=3, Low=4), clamped to [1, 4],
+    /// and never degraded to 4 on High during icon renders.
+    /// </summary>
+    public static int ComputeMaxLevelReduction(int textureQuality)
+    {
+        int q = textureQuality < 0 ? 0 : (textureQuality > 3 ? 3 : textureQuality);
+        int reduction = 4 - q;
+        return reduction < 1 ? 1 : (reduction > 4 ? 4 : reduction);
+    }
+
+    /// <summary>
+    /// Computes an accurate negative StreamingController mip bias for DLSS/FSR upscalers from
+    /// actual internal/output render scale: log2(scaleRatio) - 0.25f.
+    /// Replaces vanilla CameraManager's flat -1.5f over-bias (which over-fetched ~2.8x on Quality).
+    /// </summary>
+    public static float ComputeUpscalerMipBias(bool upscalerActive, float scaleRatio)
+    {
+        if (!upscalerActive || float.IsNaN(scaleRatio) || float.IsInfinity(scaleRatio)
+            || scaleRatio <= 0f || scaleRatio >= 0.999f)
+            return 0f;
+
+        float ratio = Clamp(scaleRatio, 0.25f, 1.0f);
+        float bias = (float)(Math.Log(ratio) / Math.Log(2.0)) - 0.25f;
+        return Clamp(bias, -2.0f, 0.0f);
+    }
+
+    public static float ComputeUpscalerMipBias(bool upscalerActive, int inputWidth, int outputWidth)
+    {
+        if (!upscalerActive || inputWidth <= 0 || outputWidth <= 0 || inputWidth >= outputWidth)
+            return 0f;
+
+        return ComputeUpscalerMipBias(true, (float)inputWidth / outputWidth);
+    }
+
+    /// <summary>
+    /// Computes EFT's TextureQualityToMipBias(quality, sdMode) + upscaler bias + optional camera offset.
+    /// </summary>
+    public static float ComputeCameraStreamingBias(
+        int textureQuality,
+        bool applySdMode,
+        bool upscalerActive,
+        float upscalerScaleRatio,
+        float extraBiasOffset)
+    {
+        int rawQualityBias = 2 - textureQuality + (applySdMode ? 1 : 0);
+        int qualityBias = rawQualityBias < 0 ? 0 : (rawQualityBias > 2 ? 2 : rawQualityBias);
+        float upscalerBias = ComputeUpscalerMipBias(upscalerActive, upscalerScaleRatio);
+        float safeOffset = float.IsNaN(extraBiasOffset) || float.IsInfinity(extraBiasOffset)
+            ? 0f
+            : Clamp(extraBiasOffset, -2.0f, 3.0f);
+        return qualityBias + upscalerBias + safeOffset;
+    }
+
+    public static float ComputeCameraStreamingBias(
+        int textureQuality,
+        bool applySdMode,
+        bool upscalerActive,
+        int inputWidth,
+        int outputWidth,
+        float extraBiasOffset)
+    {
+        float ratio = (inputWidth > 0 && outputWidth > 0) ? (float)inputWidth / outputWidth : 1f;
+        return ComputeCameraStreamingBias(textureQuality, applySdMode, upscalerActive, ratio, extraBiasOffset);
+    }
+
+    /// <summary>
+    /// Computes the valid requested mip level for TextureQuadTree static deferred decals, fixing
+    /// vanilla's Math.Max(..., -1) bug that assigned -1 to Texture2D.requestedMipmapLevel.
+    /// </summary>
+    public static int ComputeDecalQuadTreeMip(
+        int bestCalculatedMip,
+        int mipOffset,
+        int qualityBias,
+        int mipmapCount,
+        out bool shouldClearRequest)
+    {
+        if (mipmapCount <= 1 || bestCalculatedMip >= mipmapCount)
+        {
+            shouldClearRequest = true;
+            return 0;
+        }
+
+        shouldClearRequest = false;
+        int maxMip = mipmapCount - 1;
+        int mip = bestCalculatedMip + mipOffset + qualityBias;
+        if (mip < 0)
+            mip = 0;
+        else if (mip > maxMip)
+            mip = maxMip;
+        return mip;
+    }
+
+    /// <summary>
+    /// Expands an axis-aligned 2D rectangle (minX, minY, maxX, maxY) to include a square centered at
+    /// (cx, cy) with side length size. Fixes TextureQuadTree.Insert where `flag` was never set true.
+    /// </summary>
+    public static void ExpandBoundsRect(
+        ref bool initialized,
+        ref float minX,
+        ref float minY,
+        ref float maxX,
+        ref float maxY,
+        float cx,
+        float cy,
+        float size)
+    {
+        float half = Math.Abs(size) * 0.5f;
+        float x0 = cx - half;
+        float y0 = cy - half;
+        float x1 = cx + half;
+        float y1 = cy + half;
+
+        if (!initialized)
+        {
+            minX = x0;
+            minY = y0;
+            maxX = x1;
+            maxY = y1;
+            initialized = true;
+            return;
+        }
+
+        if (x0 < minX) minX = x0;
+        if (y0 < minY) minY = y0;
+        if (x1 > maxX) maxX = x1;
+        if (y1 > maxY) maxY = y1;
+    }
+
+    /// <summary>
+    /// Accumulates horizontal/vertical screen-space pixel factors and closest distance for one
+    /// TextureQuadTree decal entry. Fixes two vanilla TextureTreeQuadrant.GetMaxPixelsSizeFactor
+    /// bugs: dividing the accumulated max by uvSpan on every loop iteration (exponential blow-up
+    /// instead of max(acc, (maxSize / dist) / uvSpan)) and dividing by zero on degenerate UV spans.
+    /// </summary>
+    public static void AccumulateDecalPixelsFactor(
+        float dx,
+        float dy,
+        float dz,
+        float maxSize,
+        float uvMinX,
+        float uvMinY,
+        float uvMaxX,
+        float uvMaxY,
+        ref float maxHPixelsFactor,
+        ref float maxVPixelsFactor,
+        ref float closestDist)
+    {
+        if (float.IsNaN(maxSize) || float.IsInfinity(maxSize) || maxSize <= 0f)
+            return;
+
+        float sqrMag = dx * dx + dy * dy + dz * dz;
+        if (float.IsNaN(sqrMag) || float.IsInfinity(sqrMag))
+            return;
+
+        float dist = sqrMag > 0.001f ? (float)Math.Sqrt(sqrMag) : 1f;
+        if (dist < closestDist)
+            closestDist = dist;
+
+        float sizeOverDist = maxSize / dist;
+        float uvW = Math.Abs(uvMaxX - uvMinX);
+        float uvH = Math.Abs(uvMaxY - uvMinY);
+
+        if (!float.IsNaN(uvW) && !float.IsInfinity(uvW) && uvW > 1e-4f)
+        {
+            float h = sizeOverDist / uvW;
+            if (h > maxHPixelsFactor)
+                maxHPixelsFactor = h;
+        }
+
+        if (!float.IsNaN(uvH) && !float.IsInfinity(uvH) && uvH > 1e-4f)
+        {
+            float v = sizeOverDist / uvH;
+            if (v > maxVPixelsFactor)
+                maxVPixelsFactor = v;
+        }
+    }
+
+    /// <summary>
+    /// Returns true only while a live local player is viewing their own first-person weapon and hands.
+    /// Releases first-person mip pins when dead, extracted, spectating (e.g. FIKA FreeCam), or in Hideout overview.
+    /// </summary>
+    public static bool ShouldPinFirstPersonGear(bool hasPlayer, bool isFirstPerson, bool isAlive)
+    {
+        return hasPlayer && isFirstPerson && isAlive;
+    }
+
+    private static float Clamp(float v, float min, float max)
+    {
+        if (v < min) return min;
+        if (v > max) return max;
+        return v;
+    }
+
+    private static int Clamp(int v, int min, int max)
+    {
+        if (v < min) return min;
+        if (v > max) return max;
+        return v;
+    }
+}

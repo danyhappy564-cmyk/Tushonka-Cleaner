@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Pure C# logic modules compiled directly for zero-Unity offline unit testing -->
+    <Compile Include="..\..\src\Tushonka.Cleaner.Client\EngineFixes\Systems\MenuUiHelpers.cs" Link="Shared\MenuUiHelpers.cs" />
+    <Compile Include="..\..\src\Tushonka.Cleaner.Client\EngineFixes\Systems\CameraCullPolicy.cs" Link="Shared\CameraCullPolicy.cs" />
+    <Compile Include="..\..\src\Tushonka.Cleaner.Client\EngineFixes\Systems\ShadowCullMath.cs" Link="Shared\ShadowCullMath.cs" />
+    <Compile Include="..\..\src\Tushonka.Cleaner.Client\EngineFixes\Systems\PhysicsRateMath.cs" Link="Shared\PhysicsRateMath.cs" />
+    <Compile Include="..\..\src\Tushonka.Cleaner.Client\EngineFixes\Systems\RaidGcMath.cs" Link="Shared\RaidGcMath.cs" />
+    <Compile Include="..\..\src\Tushonka.Cleaner.Client\EngineFixes\Systems\VolumetricLightMath.cs" Link="Shared\VolumetricLightMath.cs" />
+    <Compile Include="..\..\src\Tushonka.Cleaner.Client\EngineFixes\Systems\MipStreamingMath.cs" Link="Shared\MipStreamingMath.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\native\EngineFixes\EngineFixesNative.dll" CopyToOutputDirectory="PreserveNewest" Link="EngineFixesNative.dll" Condition="Exists('..\..\native\EngineFixes\EngineFixesNative.dll')" />
+  </ItemGroup>
+</Project>

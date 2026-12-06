@@ -1,0 +1,1167 @@
+// Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
+// From odt1/SPT-EngineFixes 4da876a Tests/EngineFixes.Tests/Program.cs; namespace renamed, tests unchanged.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+using System.Threading;
+using Tushonka.Cleaner.Client.EngineFixes.Systems;
+
+namespace Tushonka.Cleaner.Client.EngineFixes.Tests;
+
+internal static class Program
+{
+    private const string NativeDll = "EngineFixesNative.dll";
+
+    [DllImport(NativeDll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint EngineFixesCpuFeatures();
+
+    [DllImport(NativeDll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern unsafe int EngineFixesPatchBytesSafe(void* target, byte* bytes, UIntPtr len);
+
+    [DllImport(NativeDll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern unsafe void EngineFixesClassifyLodCells(
+        int cellCount,
+        float* centers,
+        float* radii,
+        float* planes,
+        float eyeX, float eyeY, float eyeZ,
+        float showMargin, float hideMargin, float hideShare, float keepDist,
+        float* outNear,
+        byte* outFlags);
+
+    [DllImport(NativeDll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern unsafe void EngineFixesClassifyOpticCells(
+        int cellCount,
+        float* centers,
+        float* radii,
+        float* planes,
+        float eyeX, float eyeY, float eyeZ,
+        float scopeMargin, float shadowKeepDist,
+        float* outNear,
+        byte* outFlags);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr VirtualAlloc(IntPtr lpAddress, UIntPtr dwSize, uint flAllocationType, uint flProtect);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool VirtualFree(IntPtr lpAddress, UIntPtr dwSize, uint dwFreeType);
+
+    private static int _passed;
+    private static int _failed;
+
+    private static void Assert(bool cond, string message)
+    {
+        if (!cond)
+            throw new Exception("ASSERT FAILED: " + message);
+    }
+
+    private static void Run(string name, Action test)
+    {
+        try
+        {
+            test();
+            _passed++;
+            Console.WriteLine($"[PASS] {name}");
+        }
+        catch (Exception ex)
+        {
+            _failed++;
+            Console.Error.WriteLine($"[FAIL] {name}: {ex.Message}");
+        }
+    }
+
+    private static int Main()
+    {
+        Run("HexParse randomized & edge parity", TestHexParse);
+        Run("FastDelegateList FIFO/LIFO/re-entrancy/immutable", TestFastDelegateList);
+        Run("ShadowCullMath distances, hysteresis & layers", TestShadowCullMath);
+        Run("CameraCullPolicy active/external/multi-camera classification", TestCameraCullPolicy);
+        Run("PhysicsRateMath 60 Hz accumulator across 30-240 fps + hitches", TestPhysicsRateMath);
+        Run("RaidGcMath headroom clamp & slice triggers", TestRaidGcMath);
+        Run("VolumetricLightMath point/spot frustum & cone bounds", TestVolumetricLightMath);
+        Run("MipStreamingMath budget, upscaler bias, decal mip & bounds", TestMipStreamingMath);
+        Run("Native CPUID & OSXSAVE feature detection", TestNativeCpuFeatures);
+        Run("Native PatchBytesSafe multi-threaded stress (250 cycles)", TestNativePatchBytesSafeStress);
+        Run("Native ClassifyLodCells & ClassifyOpticCells exact float32 parity", TestNativeLodCullParity);
+        Run("BepInEx config section & key character validation", TestBepInExConfigKeys);
+        Run("Reflection preflight against Assembly-CSharp.dll", TestReflectionPreflight);
+
+        Console.WriteLine($"\nSummary: {_passed} passed, {_failed} failed.");
+        return _failed == 0 ? 0 : 1;
+    }
+
+    private static void TestHexParse()
+    {
+        var rng = new Random(0x5EED1234);
+        const string chars = "0123456789abcdefABCDEF";
+
+        for (int i = 0; i < 2000; i++)
+        {
+            char[] s8 = new char[8];
+            for (int j = 0; j < 8; j++) s8[j] = chars[rng.Next(chars.Length)];
+            string str8 = new string(s8);
+            Assert(HexParse.TryParseHexUInt32(str8, 0, 8, out uint got32), $"TryParseHexUInt32({str8})");
+            Assert(got32 == Convert.ToUInt32(str8, 16), $"u32 mismatch on {str8}");
+
+            char[] s16 = new char[16];
+            for (int j = 0; j < 16; j++) s16[j] = chars[rng.Next(chars.Length)];
+            string str16 = new string(s16);
+            Assert(HexParse.TryParseHexUInt64(str16, 0, 16, out ulong got64), $"TryParseHexUInt64({str16})");
+            Assert(got64 == Convert.ToUInt64(str16, 16), $"u64 mismatch on {str16}");
+        }
+
+        // Substring offsets
+        Assert(HexParse.TryParseHexUInt32("zzDEADBEEFzz", 2, 8, out uint sub32) && sub32 == 0xDEADBEEFu, "sub32");
+        Assert(HexParse.TryParseHexUInt64("xx0123456789aBcDeFyy", 2, 16, out ulong sub64) && sub64 == 0x0123456789ABCDEFul, "sub64");
+
+        // Invalid edges
+        Assert(!HexParse.TryParseHexUInt32(null, 0, 8, out _), "null u32");
+        Assert(!HexParse.TryParseHexUInt32("1234", 0, 8, out _), "short u32");
+        Assert(!HexParse.TryParseHexUInt32("1234567G", 0, 8, out _), "bad char u32");
+        Assert(!HexParse.TryParseHexUInt32("12345678", -1, 8, out _), "neg offset");
+        Assert(!HexParse.TryParseHexUInt64("0123456789abcde/", 0, 16, out _), "slash u64");
+        Assert(!HexParse.TryParseHexUInt64("0123456789abcde:", 0, 16, out _), "colon u64");
+    }
+
+    private static void TestFastDelegateList()
+    {
+        var list = new FastDelegateList<Action<int>>(4);
+        var order = new List<int>();
+
+        Action<int> a = x => order.Add(x + 1);
+        Action<int> b = x => order.Add(x + 2);
+        Action<int> c = x => order.Add(x + 3);
+
+        // Add FIFO + duplicate add + LIFO remove
+        list.Add(a);
+        list.Add(b);
+        list.Add(a);
+        list.Add(c);
+        Assert(list.Count == 4 && list.HasSubscribers, "count 4");
+
+        var snap1 = list.SnapshotImmutable();
+        var snap2 = list.SnapshotImmutable();
+        Assert(snap1 != null && ReferenceEquals(snap1, snap2), "immutable snapshot reused");
+        foreach (var d in snap1!) d(10);
+        Assert(string.Join(",", order) == "11,12,11,13", "FIFO order");
+
+        // LIFO remove removes the second 'a' (index 2), leaving a, b, c
+        Assert(list.Remove(a), "remove second a");
+        order.Clear();
+        var snap3 = list.SnapshotImmutable();
+        Assert(snap3 != null && !ReferenceEquals(snap3, snap1), "snapshot invalidated on remove");
+        foreach (var d in snap3!) d(20);
+        Assert(string.Join(",", order) == "21,22,23", "LIFO remove preserved first a");
+
+        // Re-entrancy: remove during snapshot iteration does not corrupt iteration
+        Action<int>? self = null;
+        int selfHits = 0;
+        self = _ => { selfHits++; list.Remove(self); };
+        list.Add(self);
+        var snap4 = list.Snapshot();
+        foreach (var d in snap4!) d(0);
+        Assert(selfHits == 1 && list.Count == 3, "re-entrant remove safe");
+
+        // Multicast add & partial remove (distinct tail delegate triggers Delegate.Remove fallback)
+        Action<int> dTail = x => order.Add(x + 4);
+        Action<int> multi = a + dTail;
+        list.Add(multi);
+        Assert(list.Count == 4, "multicast added as 1 entry");
+        Assert(list.Remove(dTail), "partial remove dTail from multicast");
+        Assert(list.Count == 4, "count stays 4 with trimmed 'a' remaining");
+        order.Clear();
+        foreach (var d in list.Snapshot()!) d(30);
+        Assert(string.Join(",", order) == "31,32,33,31", "partial multicast trim left 'a' at tail");
+        Assert(list.Remove(a), "remove trimmed 'a' at tail");
+        Assert(list.Count == 3, "count back to 3");
+
+        list.Clear();
+        Assert(list.Count == 0 && !list.HasSubscribers && list.SnapshotImmutable() == null, "cleared");
+    }
+
+    private static void TestShadowCullMath()
+    {
+        Assert(Math.Abs(ShadowCullMath.KeepDistance(30f) - 45f) < 1e-5f, "KeepDistance(30)");
+        Assert(Math.Abs(ShadowCullMath.KeepDistance(5f) - 30f) < 1e-5f, "KeepDistance floor");
+        Assert(Math.Abs(ShadowCullMath.HideDistance(45f) - 55f) < 1e-5f, "HideDistance(45)");
+        Assert(ShadowCullMath.IsDeadLayer(1, 21) && !ShadowCullMath.IsDeadLayer(1 << 21, 21), "IsDeadLayer");
+        Assert(ShadowCullMath.ClassifyShadowLayer(1, 1 << 21, 21) == ShadowCullMath.ShadowLayerKind.LocalOnly, "LocalOnly");
+        Assert(ShadowCullMath.ClassifyShadowLayer(1, 1, 0) == ShadowCullMath.ShadowLayerKind.Directional, "Directional");
+        Assert(ShadowCullMath.ClassifyShadowLayer(1, 0, 21) == ShadowCullMath.ShadowLayerKind.Dead, "Dead");
+
+        // Hysteresis & sqr parity
+        for (float d = 0f; d <= 120f; d += 1.5f)
+        {
+            foreach (bool wasHidden in new[] { false, true })
+            {
+                bool a = ShadowCullMath.NextCellState(wasHidden, d - 10f, 45f, 55f);
+                bool b = ShadowCullMath.NextCellStateSqr(wasHidden, d * d, 10f, 45f, 55f);
+                Assert(a == b, $"NextCellState parity mismatch at d={d} wasHidden={wasHidden}: {a} vs {b}");
+            }
+        }
+
+        // Sun direction stationary, camera moves 121 m -> resume
+        Assert(ShadowCullMath.ShouldResumeDistantShadow(0, 1, 0, 0, 1, 0, 0, 0, 0, 121, 0, 0, 1.0, 120.0), "resume on move");
+        // Sun direction shifts 2 deg, camera stationary -> resume
+        double rad2 = 2.0 * Math.PI / 180.0;
+        Assert(ShadowCullMath.ShouldResumeDistantShadow(0, 1, 0, Math.Sin(rad2), Math.Cos(rad2), 0, 0, 0, 0, 0, 0, 0, 1.0, 120.0), "resume on sun");
+        // Both below threshold -> stay paused
+        double rad04 = 0.4 * Math.PI / 180.0;
+        Assert(!ShadowCullMath.ShouldResumeDistantShadow(0, 1, 0, Math.Sin(rad04), Math.Cos(rad04), 0, 0, 0, 0, 50, 0, 0, 1.0, 120.0), "stay paused");
+    }
+
+    private static void TestCameraCullPolicy()
+    {
+        const int worldLayers = (1 << 0) | (1 << 11) | (1 << 12) | (1 << 26); // Default, Terrain, HighPolyCollider, Foliage
+        const int weaponPreviewLayer = 1 << 29;
+        const int uiLayer = 1 << 5;
+
+        // 1. Auxiliary target texture classification
+        Assert(!CameraCullPolicy.IsAuxiliaryTargetTexture(false, false, 1920, 1080), "full color 2D RT is not auxiliary");
+        Assert(!CameraCullPolicy.IsAuxiliaryTargetTexture(false, false, 128, 128), "128x128 color 2D RT passes min size");
+        Assert(CameraCullPolicy.IsAuxiliaryTargetTexture(true, false, 512, 512), "cubemap/3D RT is auxiliary");
+        Assert(CameraCullPolicy.IsAuxiliaryTargetTexture(false, true, 2048, 2048), "shadowmap/depth RT is auxiliary");
+        Assert(CameraCullPolicy.IsAuxiliaryTargetTexture(false, false, 127, 256), "narrow <128px RT is auxiliary");
+        Assert(CameraCullPolicy.IsAuxiliaryTargetTexture(false, false, 256, 64), "short <128px RT is auxiliary");
+        Assert(CameraCullPolicy.IsAuxiliaryTargetTexture(false, false, 0, 0), "zero-size RT is auxiliary");
+
+        // 2. World perspective camera classification
+        Assert(CameraCullPolicy.IsWorldPerspectiveCamera(
+            isActiveAndEnabled: true, isGameCameraType: true, isOrthographic: false,
+            cullingMask: worldLayers, managedLayerMask: worldLayers,
+            hasTargetTexture: false, isAuxiliaryTargetTexture: false), "normal screen world camera");
+
+        Assert(CameraCullPolicy.IsWorldPerspectiveCamera(
+            isActiveAndEnabled: true, isGameCameraType: true, isOrthographic: false,
+            cullingMask: 1 << 0, managedLayerMask: worldLayers,
+            hasTargetTexture: true, isAuxiliaryTargetTexture: false), "SSAA / full color RT world camera");
+
+        Assert(!CameraCullPolicy.IsWorldPerspectiveCamera(
+            isActiveAndEnabled: false, isGameCameraType: true, isOrthographic: false,
+            cullingMask: worldLayers, managedLayerMask: worldLayers,
+            hasTargetTexture: false, isAuxiliaryTargetTexture: false), "disabled manual-Render camera ignored");
+
+        Assert(!CameraCullPolicy.IsWorldPerspectiveCamera(
+            isActiveAndEnabled: true, isGameCameraType: true, isOrthographic: true,
+            cullingMask: worldLayers, managedLayerMask: worldLayers,
+            hasTargetTexture: false, isAuxiliaryTargetTexture: false), "orthographic camera ignored");
+
+        Assert(!CameraCullPolicy.IsWorldPerspectiveCamera(
+            isActiveAndEnabled: true, isGameCameraType: false, isOrthographic: false,
+            cullingMask: worldLayers, managedLayerMask: worldLayers,
+            hasTargetTexture: false, isAuxiliaryTargetTexture: false), "Reflection/Preview cameraType ignored");
+
+        Assert(!CameraCullPolicy.IsWorldPerspectiveCamera(
+            isActiveAndEnabled: true, isGameCameraType: true, isOrthographic: false,
+            cullingMask: weaponPreviewLayer, managedLayerMask: worldLayers,
+            hasTargetTexture: true, isAuxiliaryTargetTexture: false), "WeaponPreview disjoint layer mask ignored");
+
+        Assert(!CameraCullPolicy.IsWorldPerspectiveCamera(
+            isActiveAndEnabled: true, isGameCameraType: true, isOrthographic: false,
+            cullingMask: uiLayer, managedLayerMask: worldLayers,
+            hasTargetTexture: false, isAuxiliaryTargetTexture: false), "UI camera disjoint layer mask ignored");
+
+        Assert(!CameraCullPolicy.IsWorldPerspectiveCamera(
+            isActiveAndEnabled: true, isGameCameraType: true, isOrthographic: false,
+            cullingMask: worldLayers, managedLayerMask: 0,
+            hasTargetTexture: false, isAuxiliaryTargetTexture: false), "empty managedLayerMask ignored");
+
+        Assert(!CameraCullPolicy.IsWorldPerspectiveCamera(
+            isActiveAndEnabled: true, isGameCameraType: true, isOrthographic: false,
+            cullingMask: worldLayers, managedLayerMask: worldLayers,
+            hasTargetTexture: true, isAuxiliaryTargetTexture: true), "auxiliary cubemap/shadowmap/depth/tiny RT ignored");
+
+        // 3. Normal & scoped raid dispatch
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: true, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: true, isCullingWorldPerspective: false,
+            currentFrame: 100, suspendUntilFrame: -1) == PreCullCameraAction.EvaluatePrimary,
+            "normal FPS Camera evaluates primary");
+
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: true, isCullingOpticCam: false, isOpticRendering: true,
+            isMainCamActive: true, isCullingWorldPerspective: false,
+            currentFrame: 100, suspendUntilFrame: -1) == PreCullCameraAction.EvaluatePrimary,
+            "scoped FPS Camera evaluates primary");
+
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: true, isOpticRendering: true,
+            isMainCamActive: true, isCullingWorldPerspective: false,
+            currentFrame: 100, suspendUntilFrame: -1) == PreCullCameraAction.EvaluatePrimary,
+            "scoped BaseOpticCamera evaluates primary union");
+
+        // 4. Unscope transition & IE_PreWarm safety (never misclassified as external camera)
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: true, isOpticRendering: false,
+            isMainCamActive: true, isCullingWorldPerspective: true,
+            currentFrame: 100, suspendUntilFrame: -1) == PreCullCameraAction.Ignore,
+            "unscope / IE_PreWarm BaseOpticCamera ignored");
+
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: true, isOpticRendering: true,
+            isMainCamActive: false, isCullingWorldPerspective: true,
+            currentFrame: 100, suspendUntilFrame: -1) == PreCullCameraAction.Ignore,
+            "optic without active main cam ignored");
+
+        // 5. Failure Mode A: FPS Camera disabled + separate freecam / Killcam / UnityExplorer camera
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: false, isCullingWorldPerspective: true,
+            currentFrame: 100, suspendUntilFrame: -1) == PreCullCameraAction.EvaluateExternalPrimary,
+            "external world camera replaces disabled FPS Camera");
+
+        // Auxiliary camera while FPS Camera is disabled stays ignored
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: false, isCullingWorldPerspective: false,
+            currentFrame: 100, suspendUntilFrame: -1) == PreCullCameraAction.Ignore,
+            "auxiliary camera ignored when FPS Camera disabled");
+
+        // 6. Failure Mode B: FPS Camera active + second live world camera -> suspend + grace window
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: true, isCullingWorldPerspective: true,
+            currentFrame: 100, suspendUntilFrame: -1) == PreCullCameraAction.SuspendForMultiCamera,
+            "second world camera alongside active FPS Camera suspends culling");
+
+        int suspendUntil = 100 + CameraCullPolicy.ExternalCameraSuspendGraceFrames;
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: true, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: true, isCullingWorldPerspective: false,
+            currentFrame: 101, suspendUntilFrame: suspendUntil) == PreCullCameraAction.Ignore,
+            "FPS Camera ignored during suspend grace window");
+
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: true, isOpticRendering: true,
+            isMainCamActive: true, isCullingWorldPerspective: false,
+            currentFrame: suspendUntil, suspendUntilFrame: suspendUntil) == PreCullCameraAction.Ignore,
+            "BaseOpticCamera ignored on last frame of suspend grace window");
+
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: true, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: true, isCullingWorldPerspective: false,
+            currentFrame: suspendUntil + 1, suspendUntilFrame: suspendUntil) == PreCullCameraAction.EvaluatePrimary,
+            "FPS Camera resumes cleanly after grace window expires");
+
+        // 7. Dual external cameras while FPS Camera is disabled -> suspend without ping-pong
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: false, isCullingWorldPerspective: true,
+            currentFrame: 200, suspendUntilFrame: -1, hasOtherExternalWorldCamThisFrame: true) == PreCullCameraAction.SuspendForMultiCamera,
+            "second external world camera in same frame suspends culling");
+
+        int extSuspendUntil = 200 + CameraCullPolicy.ExternalCameraSuspendGraceFrames;
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: false, isCullingWorldPerspective: true,
+            currentFrame: 201, suspendUntilFrame: extSuspendUntil, hasOtherExternalWorldCamThisFrame: false) == PreCullCameraAction.Ignore,
+            "first external camera stays suspended during grace window");
+
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: false, isCullingWorldPerspective: true,
+            currentFrame: 201, suspendUntilFrame: extSuspendUntil, hasOtherExternalWorldCamThisFrame: true) == PreCullCameraAction.SuspendForMultiCamera,
+            "second external camera refreshes suspend grace window");
+
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: false, isCullingWorldPerspective: true,
+            currentFrame: extSuspendUntil + 1, suspendUntilFrame: extSuspendUntil, hasOtherExternalWorldCamThisFrame: false) == PreCullCameraAction.EvaluateExternalPrimary,
+            "sole remaining external camera resumes cleanly after grace window");
+    }
+
+    private static void TestPhysicsRateMath()
+    {
+        const float maxStep = 0.03f;
+
+        // 1. Below or at 60 fps with zero pending debt: ALWAYS pass through with owed == 0
+        foreach (float fps in new[] { 20f, 30f, 45f, 59.5f, 60f })
+        {
+            float owed = 0f;
+            float dt = 1f / fps;
+            bool step = PhysicsRateMath.TryConsumeStep(ref owed, dt, maxStep, out float simDt);
+            Assert(step && Math.Abs(simDt - dt) < 1e-6f && owed == 0f, $"passthrough at {fps} fps");
+        }
+
+        // 1b. Oscillating across 60 fps (58/62 fps and 55/65 fps): must NOT drop pending debt (simTotal/realTotal ~ 1.0)
+        foreach ((float dtA, float dtB) in new[] { (1f / 62f, 1f / 58f), (1f / 65f, 1f / 55f), (0.0160f, 0.0170f) })
+        {
+            float owed = 0f;
+            double realTotal = 0.0;
+            double simTotal = 0.0;
+            for (int i = 0; i < 6000; i++)
+            {
+                float dt = (i & 1) == 0 ? dtA : dtB;
+                realTotal += dt;
+                if (PhysicsRateMath.TryConsumeStep(ref owed, dt, maxStep, out float simDt))
+                {
+                    Assert(simDt <= maxStep + 1e-6f, $"oscillating simDt > maxStep ({simDt})");
+                    simTotal += simDt;
+                }
+            }
+            double ratio = simTotal / realTotal;
+            Assert(ratio > 0.98 && ratio < 1.02, $"oscillating ({dtA:F4}/{dtB:F4}) physics time ratio drift: {ratio:F4}");
+        }
+
+        // 2. Above 60 fps: steady 60.00 Hz average across 61..240 fps, every simDt == 1/60f <= maxStep
+        foreach (float fps in new[] { 61f, 75f, 90f, 120f, 144f, 165f, 240f })
+        {
+            float owed = 0f;
+            float dt = 1f / fps;
+            int steps = 0;
+            const int frames = 12000;
+            for (int i = 0; i < frames; i++)
+            {
+                if (PhysicsRateMath.TryConsumeStep(ref owed, dt, maxStep, out float simDt))
+                {
+                    steps++;
+                    Assert(simDt <= maxStep + 1e-6f, $"simDt > maxStep at {fps} fps");
+                    Assert(Math.Abs(simDt - PhysicsRateMath.TargetStep) < 1e-5f, $"exact 1/60 step at {fps} fps");
+                }
+            }
+            double elapsed = frames * (double)dt;
+            double hz = steps / elapsed;
+            Assert(Math.Abs(hz - 60.0) < 0.25, $"expected ~60 Hz at {fps} fps, got {hz:F2} Hz");
+        }
+
+        // 3. Hitch clamping (pre-accumulated owed >= 2*TargetStep): clamped strictly to maxStep
+        {
+            float owed = 0.05f;
+            bool step = PhysicsRateMath.TryConsumeStep(ref owed, 0.01f, maxStep, out float simDt);
+            Assert(step && Math.Abs(simDt - maxStep) < 1e-6f && owed == 0f, "hitch clamped to maxStep");
+        }
+
+        // 4. Invalid / NaN / zero dt: passes through safely without NaN poison
+        {
+            float owed = 0.005f;
+            Assert(PhysicsRateMath.TryConsumeStep(ref owed, float.NaN, maxStep, out _) && owed == 0f, "NaN dt");
+            owed = 0.005f;
+            Assert(PhysicsRateMath.TryConsumeStep(ref owed, 0f, maxStep, out _) && owed == 0f, "zero dt");
+        }
+    }
+
+    private static void TestRaidGcMath()
+    {
+        Assert(RaidGcMath.ClampHeadroomGb(-5) == 1, "clamp neg");
+        Assert(RaidGcMath.ClampHeadroomGb(0) == 1, "clamp zero");
+        Assert(RaidGcMath.ClampHeadroomGb(4) == 4, "clamp 4");
+        Assert(RaidGcMath.ClampHeadroomGb(99) == 32, "clamp 99");
+
+        long gb = 1024L * 1024L * 1024L;
+        Assert(!RaidGcMath.ShouldForceSafetyCollect(3L * gb, 0, 4), "below 4 GB");
+        Assert(RaidGcMath.ShouldForceSafetyCollect(4L * gb, 0, 4), "at 4 GB");
+        Assert(RaidGcMath.ShouldForceSafetyCollect(1L * gb, 0, 0), "0 GB clamped to 1 GB");
+
+        long mb = 1024L * 1024L;
+        Assert(!RaidGcMath.ShouldRunInventorySlice(400L * mb, 0, 100.0, 0.0, 512, 45), "growth too small");
+        Assert(!RaidGcMath.ShouldRunInventorySlice(600L * mb, 0, 30.0, 0.0, 512, 45), "cooldown active");
+        Assert(RaidGcMath.ShouldRunInventorySlice(600L * mb, 0, 50.0, 0.0, 512, 45), "slice allowed");
+    }
+
+    private static void TestNativeCpuFeatures()
+    {
+        uint feat = EngineFixesCpuFeatures();
+        Console.WriteLine($"       EngineFixesCpuFeatures = 0x{feat:X} (AVX2={(feat & 1) != 0}, SSE4.1={(feat & 2) != 0}, POPCNT={(feat & 4) != 0})");
+        Assert((feat & ~7u) == 0, "unexpected reserved CPU feature bits");
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int ReturnIntDelegate();
+
+    private static unsafe void TestNativePatchBytesSafeStress()
+    {
+        // Allocate executable page with function returning either 0x11111111 or 0x22222222
+        IntPtr page = VirtualAlloc(IntPtr.Zero, (UIntPtr)4096, 0x3000, 0x40);
+        Assert(page != IntPtr.Zero, "VirtualAlloc failed");
+        try
+        {
+            // mov eax, 0x11111111; ret  vs  mov eax, 0x22222222; ret
+            byte[] codeA = { 0xB8, 0x11, 0x11, 0x11, 0x11, 0xC3 };
+            byte[] codeB = { 0xB8, 0x22, 0x22, 0x22, 0x22, 0xC3 };
+            Marshal.Copy(codeA, 0, page, codeA.Length);
+
+            var fn = Marshal.GetDelegateForFunctionPointer<ReturnIntDelegate>(page);
+            Assert(fn() == 0x11111111, "initial call");
+
+            int stop = 0;
+            int torn = 0;
+            long calls = 0;
+            var workers = new Thread[4];
+            for (int w = 0; w < workers.Length; w++)
+            {
+                workers[w] = new Thread(() =>
+                {
+                    long local = 0;
+                    while (Volatile.Read(ref stop) == 0)
+                    {
+                        int v = fn();
+                        if (v != 0x11111111 && v != 0x22222222)
+                            Interlocked.Increment(ref torn);
+                        local++;
+                    }
+                    Interlocked.Add(ref calls, local);
+                });
+                workers[w].Start();
+            }
+
+            fixed (byte* pA = codeA)
+            fixed (byte* pB = codeB)
+            {
+                for (int i = 0; i < 250; i++)
+                {
+                    byte* src = (i & 1) == 0 ? pB : pA;
+                    int ok = EngineFixesPatchBytesSafe(page.ToPointer(), src, (UIntPtr)codeA.Length);
+                    Assert(ok != 0, $"PatchBytesSafe failed on cycle {i}");
+                }
+            }
+
+            Volatile.Write(ref stop, 1);
+            foreach (var t in workers) t.Join();
+
+            Console.WriteLine($"       250 stop-the-world patches across {calls:N0} concurrent calls -> torn={torn}");
+            Assert(torn == 0, $"detected {torn} torn reads");
+        }
+        finally
+        {
+            VirtualFree(page, UIntPtr.Zero, 0x8000);
+        }
+    }
+
+    private static unsafe void TestNativeLodCullParity()
+    {
+        var rng = new Random(0xC0FFEE);
+        const int n = 131; // non-multiple of 4 to test SIMD + scalar tail
+        float[] centers = new float[n * 3];
+        float[] radii = new float[n];
+        float[] planes =
+        {
+            1f, 0f, 0.2f, 5f,
+            -1f, 0f, 0.2f, 5f,
+            0f, 1f, 0.2f, 4f,
+            0f, -1f, 0.2f, 4f
+        };
+
+        for (int i = 0; i < n; i++)
+        {
+            centers[i * 3 + 0] = (float)(rng.NextDouble() * 400.0 - 200.0);
+            centers[i * 3 + 1] = (float)(rng.NextDouble() * 100.0 - 50.0);
+            centers[i * 3 + 2] = (float)(rng.NextDouble() * 400.0 - 100.0);
+            radii[i] = (float)(rng.NextDouble() * 30.0 + 1.0);
+        }
+        // Inject NaN & +Inf edge cells
+        centers[0] = float.NaN;
+        radii[1] = float.PositiveInfinity;
+
+        float[] gotNear = new float[n];
+        byte[] gotFlags = new byte[n];
+
+        const float eyeX = 3f, eyeY = 2f, eyeZ = -5f;
+        const float showM = 1.5f, hideM = 4f, hideS = 0.05f, keepD = 60f;
+
+        fixed (float* pC = centers)
+        fixed (float* pR = radii)
+        fixed (float* pP = planes)
+        fixed (float* pN = gotNear)
+        fixed (byte* pF = gotFlags)
+        {
+            EngineFixesClassifyLodCells(n, pC, pR, pP, eyeX, eyeY, eyeZ, showM, hideM, hideS, keepD, pN, pF);
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            float cx = centers[i * 3 + 0], cy = centers[i * 3 + 1], cz = centers[i * 3 + 2];
+            float r = radii[i];
+            float dx = cx - eyeX, dy = cy - eyeY, dz = cz - eyeZ;
+            float dist = MathF.Sqrt((dx * dx + dy * dy) + dz * dz);
+            float near = dist - r;
+
+            if (float.IsNaN(near))
+                Assert(float.IsNaN(gotNear[i]), $"cell {i} expected NaN");
+            else if (float.IsInfinity(near))
+                Assert(float.IsInfinity(gotNear[i]) && MathF.Sign(near) == MathF.Sign(gotNear[i]), $"cell {i} inf mismatch");
+            else
+                Assert(MathF.Abs(gotNear[i] - near) <= 1e-4f, $"cell {i} near mismatch {gotNear[i]} vs {near}");
+
+            float d0 = ((planes[0] * cx + planes[1] * cy) + planes[2] * cz) + planes[3];
+            float d1 = ((planes[4] * cx + planes[5] * cy) + planes[6] * cz) + planes[7];
+            float d2 = ((planes[8] * cx + planes[9] * cy) + planes[10] * cz) + planes[11];
+            float d3 = ((planes[12] * cx + planes[13] * cy) + planes[14] * cz) + planes[15];
+            float negShow = -(r + showM);
+            float negHide = -((r + hideM) + hideS * dist);
+            byte expFlags = 0;
+            if (d0 >= negShow && d1 >= negShow && d2 >= negShow && d3 >= negShow) expFlags |= 1;
+            if (d0 >= negHide && d1 >= negHide && d2 >= negHide && d3 >= negHide) expFlags |= 2;
+            if (near <= keepD) expFlags |= 4;
+            Assert(gotFlags[i] == expFlags, $"cell {i} lod flags mismatch {gotFlags[i]} vs {expFlags}");
+        }
+
+        fixed (float* pC = centers)
+        fixed (float* pR = radii)
+        fixed (float* pP = planes)
+        fixed (float* pN = gotNear)
+        fixed (byte* pF = gotFlags)
+        {
+            EngineFixesClassifyOpticCells(n, pC, pR, pP, eyeX, eyeY, eyeZ, 2.5f, keepD, pN, pF);
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            float cx = centers[i * 3 + 0], cy = centers[i * 3 + 1], cz = centers[i * 3 + 2];
+            float r = radii[i];
+            float dx = cx - eyeX, dy = cy - eyeY, dz = cz - eyeZ;
+            float dist = MathF.Sqrt((dx * dx + dy * dy) + dz * dz);
+            float near = dist - r;
+            float d0 = ((planes[0] * cx + planes[1] * cy) + planes[2] * cz) + planes[3];
+            float d1 = ((planes[4] * cx + planes[5] * cy) + planes[6] * cz) + planes[7];
+            float d2 = ((planes[8] * cx + planes[9] * cy) + planes[10] * cz) + planes[11];
+            float d3 = ((planes[12] * cx + planes[13] * cy) + planes[14] * cz) + planes[15];
+            float negScope = -(r + 2.5f);
+            byte expFlags = 0;
+            if (d0 >= negScope && d1 >= negScope && d2 >= negScope && d3 >= negScope) expFlags |= 1;
+            if (near <= keepD) expFlags |= 4;
+            Assert(gotFlags[i] == expFlags, $"cell {i} optic flags mismatch {gotFlags[i]} vs {expFlags}");
+        }
+    }
+
+    private static string FindRepoRoot()
+    {
+        string dir = AppContext.BaseDirectory;
+        for (int i = 0; i < 8; i++)
+        {
+            if (File.Exists(Path.Combine(dir, "Directory.Build.props")) &&
+                Directory.Exists(Path.Combine(dir, "src", "Tushonka.Cleaner.Client", "EngineFixes")))
+                return dir;
+            dir = Path.GetDirectoryName(dir) ?? dir;
+        }
+        throw new Exception("Could not locate EngineFixes repo root");
+    }
+
+    private static void TestBepInExConfigKeys()
+    {
+        string settingsPath = Path.Combine(FindRepoRoot(), "src", "Tushonka.Cleaner.Client", "EngineFixes", "Config", "Settings.cs") /* Tushonka: path only */;
+        string src = File.ReadAllText(settingsPath);
+        char[] forbidden = { '=', '\n', '\t', '\\', '"', '\'', '[', ']' };
+
+        int sectionCount = 0;
+        foreach (Match m in Regex.Matches(src, @"public const string Section\w+\s*=\s*""([^""]+)"";"))
+        {
+            string val = m.Groups[1].Value;
+            Assert(val.IndexOfAny(forbidden) < 0, $"Forbidden char in section '{val}'");
+            sectionCount++;
+        }
+        Assert(sectionCount == 7, $"Expected 7 config sections, found {sectionCount}");
+
+        int keyCount = 0;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match m in Regex.Matches(src, @"Bind(?:Standard|Advanced)\(config,\s*(Section\w+),\s*""([^""]+)"""))
+        {
+            string sec = m.Groups[1].Value;
+            string key = m.Groups[2].Value;
+            Assert(key.IndexOfAny(forbidden) < 0, $"Forbidden char in key '{key}'");
+            Assert(seen.Add(sec + "|" + key), $"Duplicate config key '{sec} / {key}'");
+            keyCount++;
+        }
+        Console.WriteLine($"       Validated {sectionCount} sections and {keyCount} unique BepInEx config keys (0 forbidden chars)");
+        Assert(keyCount >= 40, $"Expected >= 40 config keys, found {keyCount}");
+    }
+
+    private sealed class PeMetaIndex : IDisposable
+    {
+        private readonly FileStream _fs;
+        private readonly PEReader _pe;
+        private readonly MetadataReader _mr;
+        private readonly Dictionary<string, TypeDefinitionHandle> _types = new(StringComparer.Ordinal);
+
+        public string Name { get; }
+
+        public PeMetaIndex(string dllPath)
+        {
+            Name = Path.GetFileName(dllPath);
+            _fs = File.OpenRead(dllPath);
+            _pe = new PEReader(_fs);
+            _mr = _pe.GetMetadataReader();
+
+            foreach (TypeDefinitionHandle h in _mr.TypeDefinitions)
+            {
+                string fullName = BuildFullName(h);
+                _types[fullName] = h;
+            }
+        }
+
+        private string BuildFullName(TypeDefinitionHandle h)
+        {
+            TypeDefinition td = _mr.GetTypeDefinition(h);
+            string name = _mr.GetString(td.Name);
+            TypeDefinitionHandle decl = td.GetDeclaringType();
+            if (!decl.IsNil)
+                return BuildFullName(decl) + "+" + name;
+            string ns = _mr.GetString(td.Namespace);
+            return string.IsNullOrEmpty(ns) ? name : ns + "." + name;
+        }
+
+        public void RequireMethod(string typeName, string methodName, int? paramCount = null, string[]? paramNames = null)
+        {
+            Assert(_types.TryGetValue(typeName, out TypeDefinitionHandle h), $"Missing type {typeName} in {Name}");
+            TypeDefinition td = _mr.GetTypeDefinition(h);
+            foreach (MethodDefinitionHandle mh in td.GetMethods())
+            {
+                MethodDefinition md = _mr.GetMethodDefinition(mh);
+                if (_mr.GetString(md.Name) != methodName)
+                    continue;
+                if (paramCount.HasValue)
+                {
+                    BlobReader sig = _mr.GetBlobReader(md.Signature);
+                    SignatureHeader header = sig.ReadSignatureHeader();
+                    if (header.IsGeneric)
+                        sig.ReadCompressedInteger();
+                    int pCount = sig.ReadCompressedInteger();
+                    if (pCount != paramCount.Value)
+                        continue;
+                }
+                if (paramNames != null)
+                {
+                    var actual = new string[paramNames.Length];
+                    foreach (ParameterHandle ph in md.GetParameters())
+                    {
+                        Parameter p = _mr.GetParameter(ph);
+                        if (p.SequenceNumber >= 1 && p.SequenceNumber <= paramNames.Length)
+                            actual[p.SequenceNumber - 1] = _mr.GetString(p.Name);
+                    }
+                    bool namesMatch = true;
+                    for (int i = 0; i < paramNames.Length; i++)
+                    {
+                        if (paramNames[i] != null && actual[i] != paramNames[i])
+                        {
+                            namesMatch = false;
+                            break;
+                        }
+                    }
+                    if (!namesMatch)
+                        continue;
+                }
+                return;
+            }
+            Assert(false, $"Missing method {typeName}.{methodName}" + (paramCount.HasValue ? $"({paramCount} params)" : "") + $" in {Name}");
+        }
+
+        public void RequireField(string typeName, string fieldName)
+        {
+            Assert(_types.TryGetValue(typeName, out TypeDefinitionHandle h), $"Missing type {typeName} in {Name}");
+            TypeDefinition td = _mr.GetTypeDefinition(h);
+            foreach (FieldDefinitionHandle fh in td.GetFields())
+            {
+                FieldDefinition fd = _mr.GetFieldDefinition(fh);
+                if (_mr.GetString(fd.Name) == fieldName)
+                    return;
+            }
+            Assert(false, $"Missing field {typeName}.{fieldName} in {Name}");
+        }
+
+        public void Dispose()
+        {
+            _pe.Dispose();
+            _fs.Dispose();
+        }
+    }
+
+    private static void TestReflectionPreflight()
+    {
+        string sptPath = Environment.GetEnvironmentVariable("SPT_PATH") ?? @"C:\Games\SPT";
+        string managedDir = Path.Combine(sptPath, "EscapeFromTarkov_Data", "Managed");
+        string sptPluginsDir = Path.Combine(sptPath, "BepInEx", "plugins", "spt");
+        if (!Directory.Exists(managedDir))
+        {
+            Console.WriteLine("       [SKIP] SPT Managed directory not found at " + managedDir);
+            return;
+        }
+
+        using var asmCSharp = new PeMetaIndex(Path.Combine(managedDir, "Assembly-CSharp.dll"));
+        using var sptCustom = new PeMetaIndex(Path.Combine(sptPluginsDir, "spt-custom.dll"));
+        using var unityCore = new PeMetaIndex(Path.Combine(managedDir, "UnityEngine.CoreModule.dll"));
+        using var unityImgui = new PeMetaIndex(Path.Combine(managedDir, "UnityEngine.IMGUIModule.dll"));
+        using var unityPost = new PeMetaIndex(Path.Combine(managedDir, "Unity.Postprocessing.Runtime.dll"));
+
+        int checkedCount = 0;
+        void CheckM(PeMetaIndex a, string t, string m, int? p = null, string[]? pn = null) { a.RequireMethod(t, m, p, pn); checkedCount++; }
+        void CheckF(PeMetaIndex a, string t, string f) { a.RequireField(t, f); checkedCount++; }
+
+        // Lifecycle & Core
+        CheckM(asmCSharp, "EFT.GameWorld", "Awake", 0);
+        CheckM(asmCSharp, "EFT.GameWorld", "OnGameStarted", 0);
+        CheckM(asmCSharp, "EFT.GameWorld", "Dispose", 0);
+        CheckF(unityCore, "UnityEngine.Object", "m_CachedPtr");
+        CheckF(unityCore, "UnityEngine.Rendering.CommandBuffer", "m_Ptr");
+
+        // Culling & Shadows
+        CheckM(asmCSharp, "Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup", "UpdateSwitchQueuesMT", 0);
+        CheckM(asmCSharp, "CullingManager", "Update", 0);
+        CheckM(asmCSharp, "CullingManager", "ForceEnable", 1);
+        CheckM(asmCSharp, "CullingObject", "SetAutocullVisibility", 1);
+        CheckM(asmCSharp, "EFT.Interactive.LampController", "Switch", 1);
+        CheckM(asmCSharp, "DistantShadow", "InvalidateRenderers", 0);
+        CheckM(asmCSharp, "DistantShadow", "Update", 0);
+
+        // RaidFixes & VolumetricLightOpt
+        CheckM(asmCSharp, "VolumetricLightRenderer", "CreateOpticVolumetricRenderTexture", 1);
+        CheckM(asmCSharp, "VolumetricLightRenderer", "RecreateRTsIfNeeded", 0);
+        CheckM(asmCSharp, "VolumetricLightRenderer", "Update", 0);
+        CheckM(asmCSharp, "VolumetricLightRenderer", "OnPreRender", 0);
+        CheckM(asmCSharp, "VolumetricLightRenderer", "SetOpticTextures", 0);
+        CheckM(asmCSharp, "VolumetricLightRenderer", "CreateVolumetricRenderTextures", 0);
+        CheckM(asmCSharp, "VolumetricLightRenderer", "InitPrePass", 0);
+        CheckM(asmCSharp, "VolumetricLightRenderer", "UpdateMaterialParameters", 0);
+        CheckM(asmCSharp, "VolumetricLightRenderer", "InitPostRenderPass", 0);
+        CheckF(asmCSharp, "VolumetricLightRenderer", "_lights");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "_camera");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "_ssaa");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "_globalCommandBuffer");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "commandBuffer_1");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "_currentResolution");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "_opticTexturesInited");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "_opticTexturesUsedSize");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "_isNeedToRecreateRT");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "_isNeedToRecreateOpticRT");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "renderTexture_0");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "renderTexture_1");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "renderTexture_2");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "renderTexture_3");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "renderTexture_4");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "renderTexture_5");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "renderTexture_6");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "renderTexture_7");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "renderTexture_8");
+        CheckF(asmCSharp, "VolumetricLightRenderer", "renderTexture_9");
+        CheckM(asmCSharp, "VolumetricLight", "VolumetricLightPreRender", 2);
+        CheckF(asmCSharp, "VolumetricLight", "_light");
+        CheckF(asmCSharp, "VolumetricLight", "_commandBuffer");
+
+        CheckM(asmCSharp, "AmbientLight", "method_1", 0);
+        CheckM(asmCSharp, "BotCreatorClient", "SwitchBotVisual", 2);
+        CheckM(asmCSharp, "EFT.SpawnDelaysService", "Dispose", 0);
+        CheckM(asmCSharp, "EFT.Airdrop.ServerAirDrop", "ManualUpdate", 1);
+        CheckM(asmCSharp, "EFT.Airdrop.ServerAirDrop", "ReturnToPool", 0);
+        CheckM(asmCSharp, "DistantShadow", "SetupComputeShadowMaskCommandBuffer");
+        CheckM(asmCSharp, "BloodOnScreen", "Hit", 1);
+        CheckM(asmCSharp, "BloodOnScreen", "HitBleeding", 2);
+        CheckM(asmCSharp, "DeathFade", "EnableEffect", 0);
+        CheckM(asmCSharp, "Posteffect", "set_EffectAmount", 1);
+        CheckM(asmCSharp, "DistortCameraFX", "AddRenderer", 1);
+        CheckM(asmCSharp, "MuzzleLight", "Start", 0);
+        CheckM(asmCSharp, "MuzzleLight", "OnShot", 0);
+
+        // MipStreamingFix
+        CheckM(asmCSharp, "LevelSettings", "ApplySettings", 0);
+        CheckF(asmCSharp, "LevelSettings", "MaxMapTextureMemory");
+        CheckM(asmCSharp, "EFT.Settings.Graphics.GraphicsSettingsController", "RefreshStreamingMemoryBudget", 2, new[] { "budgets", "quality" });
+        CheckM(asmCSharp, "EFT.Settings.Graphics.GraphicsSettingsController", "ChangeTexturesQuality", 2, new[] { "mipStreamingIsOn", "quality" });
+        CheckM(asmCSharp, "EFT.Settings.Graphics.GraphicsSettingsController", "CG_method_13", 1, new[] { "x" });
+        CheckM(asmCSharp, "EFT.Settings.Graphics.GraphicsSettingsController", "IncreaseMemoryBudgetForIcon", 0);
+        CheckM(asmCSharp, "EFT.Settings.Graphics.GraphicsSettingsController", "RestoreMemoryBudget", 0);
+        CheckF(asmCSharp, "EFT.Settings.Graphics.GraphicsSettingsController", "MipStreamingMemoryBudget");
+        CheckF(asmCSharp, "EFT.Settings.Graphics.GraphicsSettingsController", "StreamingMipmapsMaxLevelReduction");
+        CheckM(asmCSharp, "EFT.Settings.Graphics.GraphicsSettingsController", "get_ApplySDModeOnRuntime", 0);
+        CheckM(asmCSharp, "EFT.SDModeController", "ApplySDModeSettings", 0);
+        CheckM(asmCSharp, "EFT.SDModeController", "RevertSDModeSettings", 0);
+        CheckM(asmCSharp, "EFT.CameraControl.CameraManager", "IncreaseStreamingMipMapBias", 1);
+        CheckM(asmCSharp, "EFT.CameraControl.CameraManager", "SetMipStreamingBufferSize", 1);
+        CheckM(asmCSharp, "EFT.CameraControl.CameraManager", "SetMipStreamingIOCount", 1);
+        CheckM(asmCSharp, "EFT.CameraControl.CameraManager", "method_3", 0);
+        CheckF(asmCSharp, "EFT.CameraControl.CameraManager", "_streamingController");
+        CheckF(asmCSharp, "EFT.CameraControl.CameraManager", "_sSAA");
+        CheckM(asmCSharp, "EFT.CameraControl.OpticCameraManager", "Init", 0);
+        CheckF(asmCSharp, "EFT.CameraControl.OpticCameraManager", "_streamingController");
+        CheckM(asmCSharp, "EFT.UI.WeaponModding.WeaponPreview", "CreateWeaponPreviewCamera", 0);
+        CheckM(asmCSharp, "EFT.UI.WeaponModding.WeaponPreview", "get_WeaponPreviewCamera", 0);
+        CheckM(asmCSharp, "WeaponPrefab", "RecalculateObjectInstanceRenderers", 0);
+        CheckF(asmCSharp, "WeaponPrefab", "_player");
+        CheckM(asmCSharp, "EFT.Player", "get_PlayerBody", 0);
+        CheckM(asmCSharp, "EFT.Player", "get_FirstPersonPointOfView", 0);
+        CheckM(asmCSharp, "EFT.Player", "get_HealthController", 0);
+        CheckF(asmCSharp, "EFT.PlayerBody", "PointOfView");
+        CheckM(asmCSharp, "EFT.HealthSystem.IHealthController", "get_IsAlive", 0);
+        CheckM(asmCSharp, "ItemIconCreator", "RenderModel", 2);
+        CheckM(asmCSharp, "ItemIconCreator+CG_RenderModel", "MoveNext", 0);
+        CheckM(asmCSharp, "ItemIconCreator", "RequestMipZero", 1, new[] { "obj" });
+        CheckM(asmCSharp, "IconCreatorGraphicsSettings", "Prepare", 0);
+        CheckM(asmCSharp, "IconCreatorGraphicsSettings", "Restore", 0);
+        CheckM(asmCSharp, "IconCreatorGraphicsSettings", "RequestMipZero", 1, new[] { "obj" });
+        CheckM(asmCSharp, "IconCreatorGraphicsSettings", "RequestMipZeroFast", 1, new[] { "obj" });
+        CheckM(asmCSharp, "IconCreatorGraphicsSettings", "ResetRequestedMip", 1, new[] { "obj" });
+        CheckM(asmCSharp, "TextureQuadTree", ".ctor", 0);
+        CheckM(asmCSharp, "TextureQuadTree", "Insert", 2, new[] { "infosList", "texture" });
+        CheckM(asmCSharp, "TextureQuadTree", "SetThreadParams", 4, new[] { "camera", "frustum", "maxScreenHScale", "maxScreenVScale" });
+        CheckM(asmCSharp, "TextureQuadTree", "UpdateTextureRequestedMipMapLevel", 0);
+        CheckM(asmCSharp, "TextureQuadTree", "GetMaxMipFactor", 1, new[] { "frustum" });
+        CheckM(asmCSharp, "TextureQuadTree", "WorkThread", 1, new[] { "p" });
+        CheckM(asmCSharp, "TextureQuadTree", "Dispose", 0);
+        CheckF(asmCSharp, "TextureTreeQuadrant", "_bounds");
+        CheckF(asmCSharp, "TextureQuadTree", "_texture");
+        CheckF(asmCSharp, "TextureQuadTree", "_results");
+        CheckF(asmCSharp, "TextureQuadTree", "_trees");
+        CheckF(asmCSharp, "TextureQuadTree", "_treesLock");
+        CheckF(asmCSharp, "TextureQuadTree", "_updateParams");
+        CheckF(asmCSharp, "TextureQuadTree", "_workThreads");
+        CheckF(asmCSharp, "TextureQuadTree", "_terminateTokenSource");
+        CheckF(asmCSharp, "TextureQuadTree", "_terminateToken");
+        CheckM(asmCSharp, "EFT.LoadScenesFromPresetOperation", "LoadPresetAsync", 1);
+        CheckM(asmCSharp, "EFT.ModernLoadScenesFromPreset", "Load", 1);
+        CheckM(unityCore, "UnityEngine.Texture2D", "set_loadAllMips", 1);
+        CheckM(unityCore, "UnityEngine.Material", "GetTexturePropertyNameIDs", 1);
+        CheckM(unityPost, "SSAA", "GetCurrentSSRatio", 0);
+        CheckM(unityPost, "SSAA", "GetInputWidth", 0);
+        CheckM(unityPost, "SSAA", "GetOutputWidth", 0);
+        CheckM(unityPost, "SSAA", "UsesDLSSUpscaler", 0);
+        CheckM(unityPost, "SSAA", "UsesFSRUpscaler", 0);
+        CheckM(unityPost, "SSAA", "UsesFSR2Upscaler", 0);
+        CheckM(unityPost, "SSAA", "UsesFSR3Upscaler", 0);
+
+        // PhysicsFixes & Combat/Vaulting & GC
+        CheckM(asmCSharp, "LevelPhysicsSettings", "ApplySettings", 0);
+        CheckM(asmCSharp, "PhysicsExtensions+Simulation", "SmoothSimulate", 1);
+        CheckM(asmCSharp, "ColliderExtrusion", "Calculate");
+        CheckM(asmCSharp, "ColliderExtrusion", "RefreshNeighbours");
+        CheckM(asmCSharp, "EFT.Shell", "ActivatePhysics", 4);
+        CheckM(asmCSharp, "LaserBeam", "LateUpdate", 0);
+        CheckM(asmCSharp, "VehicleBase", "SnapToSurface", 0);
+        CheckM(asmCSharp, "EFT.MoveInputTranslator", "TranslateCommand", 1);
+        CheckM(asmCSharp, "EFT.MovementContext", "get_AutoVaultingSettingEnabled", 0);
+        CheckM(asmCSharp, "EFT.Vaulting.VaultingComponent", "DoVaultingTick", 0);
+        CheckM(asmCSharp, "EFT.Vaulting.Models.ObstacleCalculatorModel", "CalculateMainObstacle", 1);
+        CheckM(sptCustom, "SPT.Custom.Patches.MemoryCollectionPatch", "PatchPostfix", 1);
+
+        // FrameAllocOpt
+        CheckM(unityImgui, "UnityEngine.GUILayoutUtility", "Begin", 1);
+        CheckM(asmCSharp, "EFT.InventoryLogic.Weapon", "GetUnderbarrelWeapon", 0);
+        CheckM(asmCSharp, "EFT.InventoryLogic.Weapon", "GetLauncherSlot", 0);
+        CheckM(asmCSharp, "CommandBufferManager", "UpdateOnRenderObject", 1);
+        CheckM(asmCSharp, "EFT.Hideout.ImprovementController", "Update", 1);
+        CheckM(asmCSharp, "AmbientLight", "DrawStencilShadow", 3);
+        CheckM(asmCSharp, "AmbientLight", "DrawStencilShadow", 4);
+        CheckM(asmCSharp, "EFT.GameWorld", "PlayerTick", 1);
+        CheckM(asmCSharp, "EFT.GameWorld", "AfterPlayerTick", 1);
+        CheckM(asmCSharp, "EFT.GameWorld", "DoOtherWorldTick", 1);
+
+        // MenuUiOpt (Wave 7A + Wave 7B)
+        CheckM(asmCSharp, "EFT.MongoID", "ConvertTimeStamp", 1);
+        CheckM(asmCSharp, "EFT.MongoID", "ConvertCounter", 1);
+        CheckM(asmCSharp, "EFT.InventoryLogic.ItemTemplate", "IsChildOf", 1);
+        CheckM(asmCSharp, "EFT.ItemDeserializer", "CreateItem", 2);
+        CheckM(asmCSharp, "JsonExtensions", "ParseJsonTo", 4);
+        CheckM(asmCSharp, "EFT.WishlistManager", "add_OnAddInWishlist", 1);
+        CheckM(asmCSharp, "EFT.WishlistManager", "remove_OnAddInWishlist", 1);
+        CheckM(asmCSharp, "EFT.WishlistManager", "AddToWishlist", 3);
+        CheckM(asmCSharp, "EFT.WishlistManager", "RemoveFromWishlist", 2);
+        CheckM(asmCSharp, "EFT.WishlistManager", "ChangeItemGroup", 3);
+        CheckM(asmCSharp, "EFT.HandBook.BaseHandbook`1", "IsChildOf", 2);
+        CheckM(asmCSharp, "EFT.UI.FilterPanel", "FilterItemByType", 2);
+        CheckM(asmCSharp, "EFT.UI.HandbookFilterPanel", "RegisterItem", 1);
+        CheckM(asmCSharp, "EFT.UI.DragAndDrop.TradingItemView", "SetPrice", 1);
+        CheckM(asmCSharp, "EFT.UI.DragAndDrop.TradingItemView", "UpdateInfo", 0);
+        CheckM(asmCSharp, "UI.DragAndDrop.ItemViews.WishlistGridView", "SetElementsActive", 1);
+        CheckM(asmCSharp, "EFT.InventoryLogic.CompoundItem", "CalculateExtraSize", 4);
+        CheckM(asmCSharp, "Diz.Binding.BindableEvent", "add_Event_0", 1);
+        CheckM(asmCSharp, "Diz.Binding.BindableEvent", "remove_Event_0", 1);
+        CheckF(asmCSharp, "Diz.Binding.BindableEvent", "_onChange");
+        CheckM(asmCSharp, "EFT.UI.UICanvasScalerController", "add_OnResolutionChanged", 1);
+        CheckM(asmCSharp, "EFT.UI.UICanvasScalerController", "remove_OnResolutionChanged", 1);
+        CheckF(asmCSharp, "EFT.UI.UICanvasScalerController", "_onResolutionChanged");
+        CheckM(asmCSharp, "EFT.InventoryLogic.ItemController", "add_ExamineEvent", 1);
+        CheckM(asmCSharp, "EFT.InventoryLogic.ItemController", "remove_ExamineEvent", 1);
+        CheckF(asmCSharp, "EFT.InventoryLogic.ItemController", "_examineEvent");
+        CheckM(asmCSharp, "EFT.InventoryLogic.InventorySelectableItemContext+SelectionContextWrapper", "add_OnItemSelected", 1);
+        CheckM(asmCSharp, "EFT.InventoryLogic.InventorySelectableItemContext+SelectionContextWrapper", "remove_OnItemSelected", 1);
+        CheckF(asmCSharp, "EFT.InventoryLogic.InventorySelectableItemContext+SelectionContextWrapper", "_onItemSelected");
+        CheckM(asmCSharp, "EFT.InventoryLogic.ItemContext", "add_OnDisposed", 1);
+        CheckM(asmCSharp, "EFT.InventoryLogic.ItemContext", "remove_OnDisposed", 1);
+        CheckF(asmCSharp, "EFT.InventoryLogic.ItemContext", "_onDisposed");
+
+        Console.WriteLine($"       Verified {checkedCount} critical EFT/Unity/SPT PE metadata targets against live DLLs");
+    }
+
+    private static void TestVolumetricLightMath()
+    {
+        // Orthographic box frustum: x in [-10, 10], y in [-10, 10], z in [0, 100] (inward normals).
+        float[] boxPlanes =
+        {
+            1f, 0f, 0f, 10f,    // x >= -10
+           -1f, 0f, 0f, 10f,    // x <= 10
+            0f, 1f, 0f, 10f,    // y >= -10
+            0f,-1f, 0f, 10f,    // y <= 10
+            0f, 0f, 1f, 0f,     // z >= 0
+            0f, 0f,-1f, 100f,   // z <= 100
+        };
+
+        // Point lights: inside, touching boundary with +1 m margin, strictly outside, zero/negative range, NaN
+        Assert(VolumetricLightMath.IsPointLightVisible(boxPlanes, 0f, 0f, 50f, 5f), "center point visible");
+        Assert(VolumetricLightMath.IsPointLightVisible(boxPlanes, 0f, 0f, -5.5f, 5f), "point touching near plane (+1m margin) visible");
+        Assert(!VolumetricLightMath.IsPointLightVisible(boxPlanes, 0f, 0f, -7.0f, 5f), "point behind near plane culled");
+        Assert(!VolumetricLightMath.IsPointLightVisible(boxPlanes, 20f, 0f, 50f, 5f), "point right of frustum culled");
+        Assert(!VolumetricLightMath.IsPointLightVisible(boxPlanes, 0f, 0f, 110f, 5f), "point beyond far plane culled");
+        Assert(!VolumetricLightMath.IsPointLightVisible(boxPlanes, 0f, 0f, 50f, 0f), "zero range point culled");
+        Assert(!VolumetricLightMath.IsPointLightVisible(boxPlanes, 0f, 0f, 50f, float.NaN), "NaN range point culled");
+
+        // Spot lights: pointing into frustum from behind near plane, pointing away behind camera, wide angle, far off side
+        Assert(VolumetricLightMath.IsSpotLightVisible(boxPlanes, 0f, 0f, -15f, 0f, 0f, 1f, 30f, 45f), "spot behind camera shining forward into frustum visible");
+        Assert(!VolumetricLightMath.IsSpotLightVisible(boxPlanes, 0f, 0f, -15f, 0f, 0f, -1f, 10f, 45f), "spot behind camera shining away culled");
+        Assert(!VolumetricLightMath.IsSpotLightVisible(boxPlanes, 40f, 0f, 50f, 1f, 0f, 0f, 10f, 30f), "spot far right shining away culled");
+        Assert(VolumetricLightMath.IsSpotLightVisible(boxPlanes, 18f, 0f, 50f, -1f, 0f, 0f, 20f, 40f), "spot right of frustum shining in visible");
+        Assert(VolumetricLightMath.IsSpotLightVisible(boxPlanes, 0f, 0f, -500f, 0f, 0f, -1f, 10f, 178f), "near-180 deg spot stays conservatively visible");
+        Assert(!VolumetricLightMath.IsSpotLightVisible(boxPlanes, 0f, 0f, 50f, 0f, 0f, 1f, 0f, 45f), "zero range spot culled");
+        Assert(!VolumetricLightMath.IsSpotLightVisible(boxPlanes, 0f, 0f, 50f, 0f, 0f, 1f, 20f, 0f), "zero angle spot culled");
+
+        // Verify bounding sphere strictly encloses spotlight apex and base rim across angles 5..170 deg
+        for (int deg = 5; deg <= 170; deg += 15)
+        {
+            float range = 25f;
+            float halfRad = (deg + VolumetricLightMath.SpotAnglePaddingDeg) * 0.5f * (MathF.PI / 180f);
+            float rimR = range * MathF.Tan((deg + 1f) * 0.5f * (MathF.PI / 180f));
+            // Place a tiny frustum right around the base rim point (rimR, 0, range)
+            float[] rimFrustum =
+            {
+                1f, 0f, 0f, -(rimR - 0.1f),
+               -1f, 0f, 0f,  (rimR + 0.1f),
+                0f, 1f, 0f,  0.1f,
+                0f,-1f, 0f,  0.1f,
+                0f, 0f, 1f, -(range - 0.1f),
+                0f, 0f,-1f,  (range + 0.1f),
+            };
+            Assert(VolumetricLightMath.IsSpotLightVisible(rimFrustum, 0f, 0f, 0f, 0f, 0f, 1f, range, deg),
+                $"spot cone base rim must remain visible at {deg} deg (halfRad={halfRad:F2})");
+        }
+    }
+
+    private static void TestMipStreamingMath()
+    {
+        // 1. Dynamic VRAM-aware memory budget across GPU tiers
+        Assert(Math.Abs(MipStreamingMath.ComputeMemoryBudgetMb(16384, 55, 0, 2000f, 1024f) - 16384f * 0.55f) < 1e-2f, "16 GB @ 55%");
+        Assert(Math.Abs(MipStreamingMath.ComputeMemoryBudgetMb(8192, 55, 0, 1500f, 1024f) - 8192f * 0.55f) < 1e-2f, "8 GB @ 55%");
+        Assert(Math.Abs(MipStreamingMath.ComputeMemoryBudgetMb(24576, 55, 0, 3000f, 1024f) - 24576f * 0.55f) < 1e-2f, "24 GB @ 55%");
+
+        // Explicit override clamps cleanly to [MinBudgetMb, MaxBudgetMb]
+        Assert(Math.Abs(MipStreamingMath.ComputeMemoryBudgetMb(16384, 55, 6144, 2000f, 1024f) - 6144f) < 1e-2f, "explicit 6144 MB");
+        Assert(Math.Abs(MipStreamingMath.ComputeMemoryBudgetMb(16384, 55, 100, 2000f, 1024f) - MipStreamingMath.MinBudgetMb) < 1e-2f, "explicit min clamp");
+        Assert(Math.Abs(MipStreamingMath.ComputeMemoryBudgetMb(16384, 55, 99999, 2000f, 1024f) - MipStreamingMath.MaxBudgetMb) < 1e-2f, "explicit max clamp");
+
+        // Non-streaming headroom floor raises budget above nonStreamingMb + 1024 MB up to 80% VRAM ceiling
+        Assert(Math.Abs(MipStreamingMath.ComputeMemoryBudgetMb(16384, 40, 0, 9000f, 1024f) - 10024f) < 1e-2f, "nonStream headroom floor");
+        Assert(Math.Abs(MipStreamingMath.ComputeMemoryBudgetMb(8192, 55, 0, 7000f, 1024f) - 8192f * 0.80f) < 1e-2f, "80% VRAM ceiling");
+
+        // Vanilla map budget respected when higher than percent target (up to 80% ceiling)
+        Assert(Math.Abs(MipStreamingMath.ComputeMemoryBudgetMb(6144, 25, 0, 500f, 2048f) - 2048f) < 1e-2f, "vanilla map floor");
+
+        // Unknown VRAM fallback + NaN/Inf safety
+        Assert(Math.Abs(MipStreamingMath.ComputeMemoryBudgetMb(0, 55, 0, float.NaN, float.PositiveInfinity) - MipStreamingMath.FallbackAutoBudgetMb) < 1e-2f, "unknown VRAM fallback");
+        Assert(Math.Abs(MipStreamingMath.ComputeMemoryBudgetMb(-1, 55, 0, 5000f, 1024f) - 6024f) < 1e-2f, "unknown VRAM with nonStream headroom");
+
+        // 2. MaxLevelReduction across qualities
+        Assert(MipStreamingMath.ComputeMaxLevelReduction(0) == 4, "Low -> 4");
+        Assert(MipStreamingMath.ComputeMaxLevelReduction(1) == 3, "Med -> 3");
+        Assert(MipStreamingMath.ComputeMaxLevelReduction(2) == 2, "High -> 2");
+        Assert(MipStreamingMath.ComputeMaxLevelReduction(3) == 1, "Ultra -> 1");
+        Assert(MipStreamingMath.ComputeMaxLevelReduction(-5) == 4, "neg quality clamp");
+        Assert(MipStreamingMath.ComputeMaxLevelReduction(10) == 1, "high quality clamp");
+
+        // 3. Upscaler mip bias (off, 1:1 DLAA, DLSS Quality/Balanced/Perf/UltraPerf, invalid)
+        Assert(MipStreamingMath.ComputeUpscalerMipBias(false, 1280, 2560) == 0f, "upscaler off -> 0");
+        Assert(MipStreamingMath.ComputeUpscalerMipBias(true, 2560, 2560) == 0f, "1:1 DLAA -> 0");
+        Assert(MipStreamingMath.ComputeUpscalerMipBias(true, 1.0f) == 0f, "ratio 1.0 -> 0");
+        Assert(MipStreamingMath.ComputeUpscalerMipBias(true, float.NaN) == 0f, "NaN ratio -> 0");
+        Assert(MipStreamingMath.ComputeUpscalerMipBias(true, 0, 2560) == 0f, "zero inputW -> 0");
+
+        float dlssQuality = MipStreamingMath.ComputeUpscalerMipBias(true, 2f / 3f);
+        Assert(Math.Abs(dlssQuality - (MathF.Log2(2f / 3f) - 0.25f)) < 1e-4f, $"DLSS Quality bias {dlssQuality}");
+        float dlssPerf = MipStreamingMath.ComputeUpscalerMipBias(true, 1280, 2560);
+        Assert(Math.Abs(dlssPerf - (-1.25f)) < 1e-4f, $"DLSS Performance bias {dlssPerf}");
+        float dlssUltra = MipStreamingMath.ComputeUpscalerMipBias(true, 1f / 3f);
+        Assert(dlssUltra >= -2.0f && dlssUltra < -1.8f, $"DLSS UltraPerf bias {dlssUltra}");
+
+        // Camera streaming bias combines quality + SDMode + upscaler + optic offset
+        Assert(Math.Abs(MipStreamingMath.ComputeCameraStreamingBias(2, false, false, 1f, 0f) - 0f) < 1e-4f, "High native");
+        Assert(Math.Abs(MipStreamingMath.ComputeCameraStreamingBias(2, true, false, 1f, 0f) - 1f) < 1e-4f, "High SDMode");
+        Assert(Math.Abs(MipStreamingMath.ComputeCameraStreamingBias(1, false, true, 0.5f, 0.5f) - (1f - 1.25f + 0.5f)) < 1e-4f, "Med + Perf + Optic +0.5");
+        Assert(Math.Abs(MipStreamingMath.ComputeCameraStreamingBias(2, false, false, 1f, float.NaN) - 0f) < 1e-4f, "NaN optic offset");
+
+        // 4. Decal quadtree mip calculation (fixes vanilla -1 bug)
+        int mipClose = MipStreamingMath.ComputeDecalQuadTreeMip(0, -1, 0, 10, out bool clearClose);
+        Assert(!clearClose && mipClose == 0, $"close decal clamped to 0, not -1 (got {mipClose})");
+
+        int mipMid = MipStreamingMath.ComputeDecalQuadTreeMip(3, -1, 1, 10, out bool clearMid);
+        Assert(!clearMid && mipMid == 3, $"mid decal mip 3 (got {mipMid})");
+
+        int mipFar = MipStreamingMath.ComputeDecalQuadTreeMip(9, 2, 1, 10, out bool clearFar);
+        Assert(!clearFar && mipFar == 9, $"far decal clamped to maxMip 9 (got {mipFar})");
+
+        MipStreamingMath.ComputeDecalQuadTreeMip(10, -1, 0, 10, out bool clearUnseen);
+        Assert(clearUnseen, "unseen decal clears request");
+
+        MipStreamingMath.ComputeDecalQuadTreeMip(0, 0, 0, 1, out bool clearSingle);
+        Assert(clearSingle, "single-mip texture clears request");
+
+        // 5. QuadTree bounds union expansion (fixes vanilla flag=false bug)
+        bool init = false;
+        float minX = 0f, minY = 0f, maxX = 0f, maxY = 0f;
+        MipStreamingMath.ExpandBoundsRect(ref init, ref minX, ref minY, ref maxX, ref maxY, -10f, 20f, 4f);
+        Assert(init && minX == -12f && maxX == -8f && minY == 18f && maxY == 22f, "first decal rect");
+        MipStreamingMath.ExpandBoundsRect(ref init, ref minX, ref minY, ref maxX, ref maxY, 30f, -5f, -6f);
+        Assert(init && minX == -12f && maxX == 33f && minY == -8f && maxY == 22f, "union of two decals");
+
+        // 6. Decal quadtree pixel-factor accumulation (fixes vanilla / uvSpan loop blow-up & div0)
+        {
+            float maxH = 0f, maxV = 0f, closest = float.MaxValue;
+            // 10 identical decals with uvSpan = 0.25 at dist = 2m, maxSize = 1m -> factor must stay 2.0 (not 2 * 4^9!)
+            for (int k = 0; k < 10; k++)
+            {
+                MipStreamingMath.AccumulateDecalPixelsFactor(
+                    0f, 0f, 2f, 1f, 0f, 0f, 0.25f, 0.5f,
+                    ref maxH, ref maxV, ref closest);
+            }
+            Assert(Math.Abs(maxH - 2.0f) < 1e-4f, $"no exponential uvW blow-up (got {maxH})");
+            Assert(Math.Abs(maxV - 1.0f) < 1e-4f, $"no exponential uvH blow-up (got {maxV})");
+            Assert(Math.Abs(closest - 2.0f) < 1e-4f, $"closest dist 2.0 (got {closest})");
+
+            // Degenerate zero-UV, negative maxSize, NaN, and near-zero distance (< sqrt(0.001) clamps dist to 1.0)
+            MipStreamingMath.AccumulateDecalPixelsFactor(0f, 0f, 1f, 10f, 0.5f, 0.5f, 0.5f, 0.5f, ref maxH, ref maxV, ref closest);
+            Assert(Math.Abs(maxH - 2.0f) < 1e-4f && Math.Abs(maxV - 1.0f) < 1e-4f, "zero UV span ignored safely");
+
+            MipStreamingMath.AccumulateDecalPixelsFactor(0f, 0f, 0f, -5f, 0f, 0f, 1f, 1f, ref maxH, ref maxV, ref closest);
+            MipStreamingMath.AccumulateDecalPixelsFactor(float.NaN, 0f, 0f, 5f, 0f, 0f, 1f, 1f, ref maxH, ref maxV, ref closest);
+            Assert(Math.Abs(closest - 1.0f) < 1e-4f, $"closest updated to 1.0 from zero-UV decal, unaffected by invalid (got {closest})");
+
+            MipStreamingMath.AccumulateDecalPixelsFactor(0.01f, 0f, 0f, 3f, 0.75f, 0.5f, 0.25f, 0.0f, ref maxH, ref maxV, ref closest);
+            Assert(Math.Abs(maxH - 6.0f) < 1e-4f && Math.Abs(maxV - 6.0f) < 1e-4f, $"inverted UV span + close clamp -> 6.0 (got {maxH}, {maxV})");
+        }
+
+        // 7. Upload buffer size (RAM-scaled auto + explicit override) and max file IO requests
+        Assert(MipStreamingMath.ComputeUploadBufferMb(8192, 0) == 32, "8 GB RAM auto -> 32 MB");
+        Assert(MipStreamingMath.ComputeUploadBufferMb(12288, 0) == 32, "12 GB RAM auto -> 32 MB");
+        Assert(MipStreamingMath.ComputeUploadBufferMb(16100, 0) == 64, "16 GB usable RAM auto -> 64 MB");
+        Assert(MipStreamingMath.ComputeUploadBufferMb(24576, 0) == 64, "24 GB RAM auto -> 64 MB");
+        Assert(MipStreamingMath.ComputeUploadBufferMb(32512, 0) == 128, "32 GB usable RAM auto -> 128 MB");
+        Assert(MipStreamingMath.ComputeUploadBufferMb(65280, 0) == 128, "64 GB usable RAM auto -> 128 MB");
+        Assert(MipStreamingMath.ComputeUploadBufferMb(0, 0) == MipStreamingMath.AutoUploadBufferFallbackMb, "unknown RAM fallback -> 64 MB");
+        Assert(MipStreamingMath.ComputeUploadBufferMb(65280, 32) == 32, "explicit 32 MB overrides 64 GB auto");
+        Assert(MipStreamingMath.ComputeUploadBufferMb(65280, 4) == MipStreamingMath.MinUploadBufferMb, "explicit min clamp -> 16 MB");
+        Assert(MipStreamingMath.ComputeUploadBufferMb(65280, 9999) == MipStreamingMath.MaxUploadBufferMb, "explicit max clamp -> 512 MB");
+
+        Assert(MipStreamingMath.ComputeMaxFileIoRequests(0) == MipStreamingMath.AutoMaxFileIoRequests, "auto IO -> 1024");
+        Assert(MipStreamingMath.ComputeMaxFileIoRequests(-10) == MipStreamingMath.AutoMaxFileIoRequests, "neg IO -> 1024");
+        Assert(MipStreamingMath.ComputeMaxFileIoRequests(512) == 512, "explicit 512 overrides auto 1024");
+        Assert(MipStreamingMath.ComputeMaxFileIoRequests(64) == MipStreamingMath.MinMaxFileIoRequests, "explicit min clamp -> 256");
+        Assert(MipStreamingMath.ComputeMaxFileIoRequests(99999) == MipStreamingMath.MaxMaxFileIoRequests, "explicit max clamp -> 4096");
+
+        // 8. First-person weapon/hands mip-pin gating (dead / spectator / FreeCam / Hideout overview / Headless)
+        Assert(MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: true, isFirstPerson: true, isAlive: true), "living 1P local player pins");
+        Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: true, isFirstPerson: true, isAlive: false), "dead local player unpins");
+        Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: true, isFirstPerson: false, isAlive: true), "living 3P / FreeCam / Hideout overview unpins");
+        Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: true, isFirstPerson: false, isAlive: false), "dead spectator / FreeCam unpins");
+        Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: false, isFirstPerson: true, isAlive: true), "null player / Headless unpins (1)");
+        Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: false, isFirstPerson: true, isAlive: false), "null player / Headless unpins (2)");
+        Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: false, isFirstPerson: false, isAlive: true), "null player / Headless unpins (3)");
+        Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: false, isFirstPerson: false, isAlive: false), "null player / Headless unpins (4)");
+    }
+}

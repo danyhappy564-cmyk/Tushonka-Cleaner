@@ -1,0 +1,684 @@
+// Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
+// From odt1/SPT-EngineFixes 4da876a Client/Config/Settings.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+#nullable enable
+using System;
+using BepInEx.Configuration;
+using Unity.Jobs.LowLevel.Unsafe;
+
+namespace Tushonka.Cleaner.Client.EngineFixes.Config;
+
+internal static class Settings
+{
+    public const string SectionNative = "E1 EngineCore"; // original section: "1. Engine Core Optimizations"
+    public const string SectionCulling = "E2 Visibility"; // original section: "2. Visibility, Lighting, and Shadows"
+    public const string SectionRendering = "E3 GraphicsRaid"; // original section: "3. Graphics, Textures, and Raid Fixes"
+    public const string SectionPhysics = "E4 Physics"; // original section: "4. Physics and Movement"
+    public const string SectionMemory = "E5 Memory"; // original section: "5. Memory and Stutter Reduction"
+    public const string SectionMenuUi = "E6 MenuUi"; // original section: "6. Menu and UI Performance"
+    public const string SectionDiagnostics = "E7 Troubleshooting"; // original section: "7. Troubleshooting and Benchmarks"
+
+    // Section 1: Engine Core Optimizations
+    public static ConfigEntry<bool> EnableNativePatches = null!;
+    public static ConfigEntry<int> JobWorkerThreads = null!;
+    public static ConfigEntry<bool> FastMonoWriteBarriers = null!;
+    public static ConfigEntry<bool> SkipMonoCoopGcStubs = null!;
+    public static ConfigEntry<bool> FastUnityCoreLoops = null!;
+    public static ConfigEntry<bool> FastUnityLodLoopV2 = null!;
+    public static ConfigEntry<bool> FastUnityShaderProps = null!;
+    public static ConfigEntry<bool> FastUnityLightLoops = null!;
+    public static ConfigEntry<bool> FastUnityUiPass = null!;
+    public static ConfigEntry<bool> FastUnityJobWait = null!;
+    public static ConfigEntry<int> JobWaitSpinUs = null!;
+
+    // Section 2: Visibility, Lighting, and Shadows
+    public static ConfigEntry<bool> EnableCullingAndShadows = null!;
+    public static ConfigEntry<bool> StaticLodCull = null!;
+    public static ConfigEntry<bool> OptimizeCullingManager = null!;
+    public static ConfigEntry<bool> OptimizeLightSystems = null!;
+    public static ConfigEntry<bool> CullShadowProxies = null!;
+    public static ConfigEntry<float> ShadowProxyMinSize = null!;
+    public static ConfigEntry<bool> PauseIdleDistantShadows = null!;
+    public static ConfigEntry<float> DistantShadowMoveMeters = null!;
+    public static ConfigEntry<float> DistantShadowSunDeg = null!;
+
+    // Section 3: Graphics, Textures, and Raid Fixes
+    public static ConfigEntry<bool> EnableRenderingAndRaidFixes = null!;
+    public static ConfigEntry<bool> PauseHiddenMenuVideos = null!;
+    public static ConfigEntry<bool> FixAmbientAndSpawnLeaks = null!;
+    public static ConfigEntry<bool> TrimIdleGpuPasses = null!;
+    public static ConfigEntry<bool> OptimizeVolumetricLights = null!;
+    public static ConfigEntry<bool> FixMipStreaming = null!;
+    public static ConfigEntry<int> MipStreamingVramBudgetPercent = null!;
+    public static ConfigEntry<int> MipStreamingMemoryBudgetMb = null!;
+    public static ConfigEntry<int> MipStreamingRenderersPerFrame = null!;
+    public static ConfigEntry<int> MipStreamingUploadTimeSliceMs = null!;
+    public static ConfigEntry<int> MipStreamingUploadBufferMb = null!;
+    public static ConfigEntry<int> MipStreamingMaxIoRequests = null!;
+    public static ConfigEntry<bool> ProtectFirstPersonWeaponMips = null!;
+    public static ConfigEntry<float> OpticCameraMipBiasOffset = null!;
+    public static ConfigEntry<bool> SortOpaqueByMaterial = null!;
+    public static ConfigEntry<bool> DisableOtherMuzzleShadows = null!;
+    public static ConfigEntry<bool> CacheCloudCommandBuffers = null!;
+
+    // Section 4: Physics and Movement
+    public static ConfigEntry<bool> EnablePhysicsAndMovement = null!;
+    public static ConfigEntry<bool> CapRaidPhysics60Hz = null!;
+    public static ConfigEntry<bool> FinerPhysicsBroadphase = null!;
+    public static ConfigEntry<bool> SkipUnusedHitTriggers = null!;
+    public static ConfigEntry<bool> FixVaultingRaycasts = null!;
+    public static ConfigEntry<int> AutoVaultScanHz = null!;
+    public static ConfigEntry<bool> OptimizeCombatPhysics = null!;
+    public static ConfigEntry<float> ShellPhysicsMaxDistance = null!;
+
+    // Section 5: Memory and Stutter Reduction
+    public static ConfigEntry<bool> EnableMemoryAndAllocOpt = null!;
+    public static ConfigEntry<bool> PauseRaidGc = null!;
+    public static ConfigEntry<int> RaidGcHeadroomGb = null!;
+    public static ConfigEntry<bool> CoordinateInventoryGc = null!;
+    public static ConfigEntry<int> InventoryGcMinGrowthMb = null!;
+    public static ConfigEntry<int> InventoryGcCooldownSec = null!;
+    public static ConfigEntry<bool> ReuseTlsBuffers = null!;
+    public static ConfigEntry<bool> ReuseEmptyGuiLayout = null!;
+    public static ConfigEntry<bool> TrimVanillaFrameAllocs = null!;
+
+    // Section 6: Menu and UI Performance
+    public static ConfigEntry<bool> EnableMenuAndUiOpt = null!;
+    public static ConfigEntry<bool> FastMongoIdParse = null!;
+    public static ConfigEntry<bool> FastItemDeserializer = null!;
+    public static ConfigEntry<bool> FastWishlistEvents = null!;
+    public static ConfigEntry<bool> FastHandbookLookup = null!;
+    public static ConfigEntry<bool> FastFilterPanel = null!;
+    public static ConfigEntry<bool> TrimTradingItemViewRebuilds = null!;
+    public static ConfigEntry<bool> FastCompoundExtraSize = null!;
+    public static ConfigEntry<bool> FastUiBindableEvents = null!;
+
+    // Section 7: Troubleshooting and Benchmarks
+    public static ConfigEntry<bool> DisableAllFixes = null!;
+    public static ConfigEntry<bool> DetailedPatchLogging = null!;
+
+    public static void Init(ConfigFile config)
+    {
+        int maxWorkers = 16;
+        try
+        {
+            maxWorkers = Math.Max(1, JobsUtility.JobWorkerMaximumCount);
+        }
+        catch
+        {
+            maxWorkers = Math.Max(1, Environment.ProcessorCount - 1);
+        }
+
+        // =====================================================================
+        // Section 1: Engine Core Optimizations
+        // =====================================================================
+
+        EnableNativePatches = BindStandard(config, SectionNative,
+            "Enable core engine speedups", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Master switch for low-level CPU speedups inside the game's core engine files (UnityPlayer and Mono). These replace slow, repetitive engine loops with fast modern CPU instructions (AVX2/SSE2) and remove wasted checks.\n"
+            + "Impact: CPU (big FPS gain in raids and menus, especially on Streets and Lighthouse).\n"
+            + "Safety: Very high. Exact game build and bytes are verified before applying, and patches are skipped safely if anything does not match. Zero visual or gameplay changes.\n"
+            + "Default: ON (vanilla has none of these patches). Recommended: Keep ON unless troubleshooting a crash.",
+            100);
+
+        JobWorkerThreads = BindStandard(config, SectionNative,
+            "Job worker threads (0 for game default)", 0,
+            "Sets how many background CPU threads Unity uses for parallel work like visibility checks, lighting, and preparing objects to draw. By default (0), Unity chooses automatically (usually logical threads minus 1, capped internally).\n"
+            + "Impact: CPU (affects raid FPS and frame pacing).\n"
+            + "What to know: Too few threads starves background work; too many can cause thread contention on hybrid CPUs or when running bots locally. On 8-core/16-thread CPUs, 6-7 works well, while 0 is already close to optimal on most PCs.\n"
+            + "Safety: High (live-switchable). Default: 0 (auto). Recommended: Leave at 0 unless benchmarking your CPU.",
+            90, new AcceptableValueRange<int>(0, maxWorkers));
+
+        FastMonoWriteBarriers = BindAdvanced(config, SectionNative,
+            "Speed up script memory tracking", true,
+            "Millions of times per second, whenever game code links one piece of data to another, the scripting runtime marks that memory region for later cleanup using a slow CPU-wide lock - even when it is already marked.\n"
+            + "What it changes: Checks whether the region is already marked before locking, and removes dead checks that never trigger in this engine build.\n"
+            + "Impact: CPU (noticeable main CPU thread speedup everywhere, especially in heavy raids and menus).\n"
+            + "Safety: Lossless (identical memory tracking behavior). Default: ON. Recommended: Keep ON.",
+            80);
+
+        SkipMonoCoopGcStubs = BindAdvanced(config, SectionNative,
+            "Skip unused script thread checks", true,
+            "The game's scripting runtime runs four safety-checkpoint functions repeatedly on every thread for a thread-pausing feature that this Windows version of the game does not even use.\n"
+            + "What it changes: Makes those four empty checks return immediately instead of burning CPU cycles.\n"
+            + "Impact: CPU (small steady speedup across raids and menus).\n"
+            + "Safety: Lossless (these functions always did nothing on this engine configuration). Default: ON. Recommended: Keep ON.",
+            75);
+
+        FastUnityCoreLoops = BindAdvanced(config, SectionNative,
+            "Speed up engine visibility and AI obstacle loops", true,
+            "Accelerates several hot Unity engine loops: scanning which objects became visible/hidden, checking animation scripts without thread locks, reading light counts directly, and skipping stationary AI pathing obstacles that have not moved.\n"
+            + "Why it was patched: On big maps, Unity re-measures thousands of unmoving doors and obstacles every single frame.\n"
+            + "Impact: CPU (strong raid FPS gain, especially on maps with many doors and props).\n"
+            + "Safety: Lossless (moving obstacles and doors still update immediately). Default: ON. Recommended: Keep ON.",
+            70);
+
+        FastUnityLodLoopV2 = BindAdvanced(config, SectionNative,
+            "Speed up object detail distance math", true,
+            "To pick whether a building or prop shows high, medium, or low detail (LOD), Unity calculates exact square-root distances to tens of thousands of objects every frame, even objects that are hidden or turned off.\n"
+            + "What it changes: Uses fast CPU vector math to skip hidden groups in bulk and avoids slow square-root calculations.\n"
+            + "Impact: CPU (large main CPU thread FPS boost on dense maps like Streets, especially when scoped).\n"
+            + "Safety: Lossless (produces the exact same detail levels as vanilla). Default: ON. Recommended: Keep ON.",
+            65);
+
+        FastUnityShaderProps = BindAdvanced(config, SectionNative,
+            "Speed up material and shader lookups", true,
+            "When preparing every visible surface to draw, Unity searches through material property lists one by one and reads packed numbers in a way that stalls modern CPUs.\n"
+            + "What it changes: Searches property lists 8 at a time with AVX2/SSE2 and fixes the CPU memory stalls.\n"
+            + "Impact: CPU (speeds up both the rendering thread and background CPU threads across all maps).\n"
+            + "Safety: Lossless (zero visual difference). Default: ON. Recommended: Keep ON.",
+            60);
+
+        FastUnityLightLoops = BindAdvanced(config, SectionNative,
+            "Speed up active light scanning", true,
+            "Before drawing each frame, Unity repeatedly re-checks every light on the map to see which ones are active and whether they moved, even bolted-down streetlamps.\n"
+            + "What it changes: Scans light lists 4 at a time and avoids duplicate position checks within the same frame.\n"
+            + "Impact: CPU (helps most on maps with lots of lamps and interior lights like Streets and Interchange).\n"
+            + "Safety: Lossless (identical lighting). Default: ON. Recommended: Keep ON.",
+            55);
+
+        FastUnityUiPass = BindAdvanced(config, SectionNative,
+            "Stop unnecessary HUD layout rebuilds", true,
+            "Whenever any HUD or menu element refreshes, Unity often marks its position as changed even when it stayed in the exact same spot, triggering full multi-pass UI layout recalculations.\n"
+            + "What it changes: Checks whether a UI element actually moved before marking it for redraw, and removes redundant layout passes.\n"
+            + "Impact: CPU (smoother raids with HUD active and snappier menus/inventory).\n"
+            + "Safety: Lossless (UI looks and behaves identically). Default: ON. Recommended: Keep ON.",
+            50);
+
+        FastUnityJobWait = BindAdvanced(config, SectionNative,
+            "Cache engine thread wait timer", true,
+            "Every time the main game thread waits briefly for background work to finish, Unity re-reads its boot.config file and parses text from scratch just to look up a wait-time setting that does not exist (burning 4-8% of main CPU thread time).\n"
+            + "What it changes: Reads the wait duration once at startup and caches it.\n"
+            + "Impact: CPU (steady FPS boost everywhere in raids).\n"
+            + "Safety: Lossless (keeps Unity's exact wait timing). Default: ON. Recommended: Keep ON.",
+            45);
+
+        JobWaitSpinUs = BindAdvanced(config, SectionNative,
+            "Thread wait spin time in microseconds (negative for default)", -1,
+            "Controls how long the main CPU thread stays awake helping finish short background jobs before sleeping. Vanilla Unity default is 500 microseconds (0.5 ms); -1 uses this default and 0 sleeps immediately.\n"
+            + "Impact: CPU (frame pacing and rendering wait time).\n"
+            + "What to know: Lower values (0-100) save a tiny bit of idle power on laptops, but testing showed 500 microseconds is faster in raids because the main thread helps finish render jobs instead of waiting for Windows to wake it up.\n"
+            + "Safety: High (live-switchable). Default: -1 (500 microseconds). Recommended: Leave at -1.",
+            40, new AcceptableValueRange<int>(-1, 1000));
+
+        // =====================================================================
+        // Section 2: Visibility, Lighting, and Shadows
+        // =====================================================================
+
+        EnableCullingAndShadows = BindStandard(config, SectionCulling,
+            "Enable visibility, lighting, and shadow optimizations", true,
+            "Master switch for skipping wasted CPU and GPU work on distant, hidden, or out-of-range props, lights, and shadows.\n"
+            + "Why it was patched: On large maps like Streets, the game scans over 100,000 objects and 160,000 shadow meshes every frame even when they are behind you or far past your shadow distance.\n"
+            + "Impact: CPU + GPU (one of the biggest FPS gains in the mod, especially when aiming through magnified scopes).\n"
+            + "Safety: High (nearby visuals, shadows, and zoomed scopes stay intact). Default: ON. Recommended: Keep ON.",
+            100);
+
+        StaticLodCull = BindAdvanced(config, SectionCulling,
+            "Skip detail updates for distant and off-screen objects", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Organizes static map objects (buildings, cars, furniture) into a map grid and tells Unity to skip per-frame detail checks for objects behind you or far past your view/shadow range.\n"
+            + "What it changes: Only updates detail levels for objects that can actually be seen on screen, cast visible shadows, or appear inside a zoomed scope.\n"
+            + "Impact: CPU (major FPS boost on large maps, especially while scoped).\n"
+            + "Safety: High (no pop-in on visible objects; respects zoomed scopes). Default: ON. Recommended: Keep ON.",
+            90);
+
+        OptimizeCullingManager = BindAdvanced(config, SectionCulling,
+            "Speed up visibility and light range checks", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Rewrites the game's internal visibility manager so it only processes objects that actually changed state instead of scanning the full list every frame, and spreads distant light range checks cleanly across frames.\n"
+            + "Impact: CPU (reduces frame spikes when turning the camera or moving between indoor and outdoor areas).\n"
+            + "Safety: High (no visual loss; nearby objects update immediately). Default: ON. Recommended: Keep ON.",
+            80);
+
+        OptimizeLightSystems = BindAdvanced(config, SectionCulling,
+            "Speed up map light and lamp updates", true,
+            "Replaces slow per-frame scanning of every map light and breakable lamp with fast lists that skip lights nothing changed on.\n"
+            + "Impact: CPU (most noticeable on indoor/urban maps with hundreds of lights like Streets, Interchange, and Labs).\n"
+            + "Safety: Lossless (all lamps, switches, and shootable lights work normally). Default: ON. Recommended: Keep ON.",
+            70);
+
+        CullShadowProxies = BindAdvanced(config, SectionCulling,
+            "Skip out-of-range hidden shadow meshes", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Maps contain over 160,000 invisible helper meshes whose only job is casting shadows. Vanilla checks almost all of them every frame, even ones hundreds of meters beyond your Shadows Visibility distance or on unused layers.\n"
+            + "What it changes: Disables shadow-only helper meshes while they are outside your shadow distance (or on unused layers) and re-enables them smoothly before you get close.\n"
+            + "Impact: CPU + GPU (big drop in shadow draw work, especially on High/Ultra shadows and while scoped).\n"
+            + "Safety: High (visible shadows inside your shadow distance stay intact). Default: ON. Recommended: Keep ON.",
+            60);
+
+        ShadowProxyMinSize = BindAdvanced(config, SectionCulling,
+            "Skip tiny shadow helper meshes below (meters)", 0.5f,
+            "Hides very small static shadow-only helper meshes whose radius is smaller than this size in meters. Vanilla default is 0 (every tiny helper mesh casts a shadow).\n"
+            + "Impact: CPU + GPU (cuts extra shadow work from tiny street clutter).\n"
+            + "What to know: At 0.5 m, real objects still cast their normal shadows; only tiny invisible shadow-only helper boxes are skipped. Set to 0 if you want 100% vanilla shadow accuracy on small clutter.\n"
+            + "Safety: High (tiny visual trade-off on small clutter shadows). Default: 0.5 m. Recommended: 0.5 m (or 0 for purists).",
+            55, new AcceptableValueRange<float>(0f, 1.5f));
+
+        PauseIdleDistantShadows = BindAdvanced(config, SectionCulling,
+            "Pause distant terrain shadow redraws when still", true,
+            "For very far buildings and hills beyond normal shadow range, the game continuously re-renders ~68,000 objects onto a huge 4K distant shadow texture in a loop even when you are standing still and the sun has barely moved.\n"
+            + "What it changes: Once initial warmup finishes, pauses those distant shadow rebuilds until you walk far enough or the sun shifts enough to matter.\n"
+            + "Impact: CPU + GPU (removes periodic background frame-time spikes on outdoor maps).\n"
+            + "Safety: High (far horizon shadows refresh cleanly as you move or time passes). Default: ON. Recommended: Keep ON.",
+            50);
+
+        DistantShadowMoveMeters = BindAdvanced(config, SectionCulling,
+            "Distant shadow redraw travel distance (meters)", 120f,
+            "How far you must walk (in meters) before paused distant horizon shadows refresh. Only used when Pause distant terrain shadow redraws is ON.\n"
+            + "Impact: CPU + GPU (higher = fewer background rebuilds; lower = more frequent distant shadow updates).\n"
+            + "What to know: This only affects very far background shadows, never close or medium shadows around you.\n"
+            + "Safety: High. Default: 120 m. Recommended: Leave at 120 m (lower to 50-80 m if you ever notice distant horizon shadows lag behind).",
+            45, new AcceptableValueRange<float>(10f, 400f));
+
+        DistantShadowSunDeg = BindAdvanced(config, SectionCulling,
+            "Distant shadow redraw sun movement (degrees)", 1.0f,
+            "How many degrees the sun must move across the sky before paused distant horizon shadows refresh. Only used when Pause distant terrain shadow redraws is ON.\n"
+            + "Impact: CPU + GPU (higher = fewer rebuilds; lower = smoother long-range shadow movement at sunrise/sunset).\n"
+            + "Safety: High. Default: 1.0 deg. Recommended: Leave at 1.0 deg.",
+            40, new AcceptableValueRange<float>(0.1f, 5.0f));
+
+        // =====================================================================
+        // Section 3: Graphics, Textures, and Raid Fixes
+        // =====================================================================
+
+        EnableRenderingAndRaidFixes = BindStandard(config, SectionRendering,
+            "Enable graphics and raid bug fixes", true,
+            "Master switch for graphics bug fixes, wasted GPU effect skips, memory leak fixes, and the Texture MipStreaming overhaul.\n"
+            + "Impact: CPU + GPU + VRAM (fewer wasted graphics passes, cleaner thermal/scope rendering, and fixed texture streaming when enabled).\n"
+            + "Safety: High (lossless bug fixes; MipStreaming fixes stay completely inactive if MipStreaming is OFF in the game's Graphics menu).\n"
+            + "Default: ON. Recommended: Keep ON.",
+            100);
+
+        PauseHiddenMenuVideos = BindAdvanced(config, SectionRendering,
+            "Pause hidden main-menu background videos in raid", true,
+            "The animated main-menu background video stays silently loaded and decoding in the background even while you are in a raid.\n"
+            + "What it changes: Pauses hidden menu video players during raids and resumes them when you return to the menu.\n"
+            + "Impact: CPU + GPU video decoder (small free savings during raids).\n"
+            + "Safety: Lossless (zero effect on gameplay or menus). Default: ON. Recommended: Keep ON.",
+            90);
+
+        FixAmbientAndSpawnLeaks = BindAdvanced(config, SectionRendering,
+            "Skip off-screen ambient lighting and fix raid leaks", true,
+            "Fixes four vanilla bugs: skips ambient lighting work on cameras that are not actually drawing, prevents bot visual data from leaking memory, cleans up stale spawn delay timers, and stops landed airdrops from keeping active physics bodies forever.\n"
+            + "Impact: CPU + RAM (better long-raid stability and slightly faster frames).\n"
+            + "Safety: Lossless bug fixes. Default: ON. Recommended: Keep ON.",
+            80);
+
+        TrimIdleGpuPasses = BindAdvanced(config, SectionRendering,
+            "Skip inactive screen effects and finished shadow blends", true,
+            "Full-screen post-processing effects (bleeding overlay, death fade, grayscale, heat distortion) still run full-screen GPU copies every frame even when you are healthy and the effect strength is zero. Completed distant shadow transitions also kept sampling two shadow maps forever.\n"
+            + "What it changes: Skips those fullscreen passes while their intensity is zero and switches distant shadows to a single lookup once a transition finishes.\n"
+            + "Impact: GPU (free GPU frame-time reduction with zero visual difference).\n"
+            + "Safety: Lossless (effects turn on immediately the instant you bleed, overheat, etc.). Default: ON. Recommended: Keep ON.",
+            70);
+
+        OptimizeVolumetricLights = BindAdvanced(config, SectionRendering,
+            "Skip unused light beams and fix scope lighting textures", true,
+            "Fixes three volumetric light (foggy light shaft) bugs: thermal scopes turn volumetric beams off, yet the renderer still ran the full GPU pass and threw the image away; empty views with no light beams still ran blur passes; and scope cameras allocated unused textures and repeatedly destroyed/recreated shared ones.\n"
+            + "Impact: GPU + CPU + VRAM (especially noticeable on thermal scopes and indoor/night maps).\n"
+            + "Safety: Lossless (all visible volumetric light shafts look identical). Default: ON. Recommended: Keep ON.",
+            65);
+
+        FixMipStreaming = BindStandard(config, SectionRendering,
+            "Fix and modernize Texture MipStreaming", true,
+            "Overhauls the game's Texture MipStreaming system (which loads high-res textures nearby and lower-res ones far away to save massive VRAM - ~5-6 GB saved on Streets with High textures).\n"
+            + "Why it was patched: Vanilla MipStreaming had a tiny 1-3.8 GB budget (causing blurry guns, scopes, and props right in front of you), evicted textures every time you turned your head, suffered a Unity engine bug where distant bots stole texture priority from your weapon, and blurred item icons and Inspect windows.\n"
+            + "Important: Controlled by the game's own MIP Streaming checkbox in Graphics settings - completely dormant when OFF. When ON, EngineFixes handles budget, buffer, and disk queue automatically.\n"
+            + "Impact: Massive VRAM savings + faster CPU/stutter-free streaming + crisp weapons, props, and icons.\n"
+            + "Safety: High (fully reversible live; compatible with SharperItemIcons and DERP). Default: ON. Recommended: Keep ON (and turn ON MIP Streaming in game Graphics settings).",
+            64);
+
+        MipStreamingVramBudgetPercent = BindAdvanced(config, SectionRendering,
+            "MipStreaming GPU memory share (percent)", 55,
+            "Sets what percentage of your GPU's VRAM is reserved for textures when Manual GPU memory budget is 0 (auto). Vanilla used tiny hardcoded map limits (1024-3850 MB) that starved modern GPUs.\n"
+            + "What to know: EngineFixes automatically keeps this above textures that cannot stream (such as effects and UI) plus 1 GB of headroom (capped at 80% VRAM) so textures never turn blurry while still leaving room for screen buffers, shadows, DLSS, and Windows.\n"
+            + "Impact: VRAM vs texture sharpness.\n"
+            + "Safety: High. Default: 55% (~8.8 GB on a 16 GB GPU, ~4.5 GB on an 8 GB GPU). Recommended: Leave at 55%.",
+            63, new AcceptableValueRange<int>(25, 80));
+
+        MipStreamingMemoryBudgetMb = BindAdvanced(config, SectionRendering,
+            "MipStreaming manual GPU memory budget (MB, 0 for auto)", 0,
+            "Manually sets Unity's total texture memory budget in MB instead of auto-scaling from your GPU's VRAM (explicit values below 512 clamp up to 512 MB). Leave at 0 for automatic sizing.\n"
+            + "What to know: Unity counts BOTH streaming and non-streaming textures inside this single budget (on Streets, non-streaming textures alone use ~5 GB). Setting this too low forces nearby props and attachments to drop to blurry low-res textures; setting it higher than ~80% of your GPU VRAM can cause stuttering.\n"
+            + "Impact: VRAM vs texture sharpness.\n"
+            + "Safety: High. Default: 0 (auto). Recommended: Leave at 0.",
+            62, new AcceptableValueRange<int>(0, 24576));
+
+        MipStreamingRenderersPerFrame = BindAdvanced(config, SectionRendering,
+            "MipStreaming objects checked per frame", 512,
+            "How many objects Unity checks texture distance for each frame while MipStreaming is active. Vanilla game default is 512.\n"
+            + "Impact: CPU (runs directly on the main CPU thread and scales linearly: 512 costs ~0.25 ms/frame on Streets, while 2048 costs ~1.0 ms/frame!).\n"
+            + "What to know: Static buildings never move and your held weapon is pinned at full detail anyway, so raising this hurts FPS for almost no visual gain. Lowering to 256 can save a tiny bit of CPU on older processors.\n"
+            + "Safety: High. Default: 512. Recommended: Keep at 512.",
+            61, new AcceptableValueRange<int>(128, 4096));
+
+        MipStreamingUploadTimeSliceMs = BindAdvanced(config, SectionRendering,
+            "MipStreaming texture upload time per frame (ms)", 4,
+            "Maximum milliseconds per frame Unity may spend uploading newly streamed textures to your GPU during gameplay. Vanilla Unity default is 2 ms (raid loading boosts are kept separate).\n"
+            + "Impact: CPU/GPU upload speed (only used when textures are actively streaming in, zero cost when steady).\n"
+            + "What to know: 4 ms lets fast SSDs and GPUs sharpen textures twice as fast after spawning or turning quickly without noticeable frame hitches. Very slow PCs can lower back to 2 ms.\n"
+            + "Safety: High. Default: 4 ms. Recommended: Keep at 4 ms.",
+            60, new AcceptableValueRange<int>(2, 16));
+
+        MipStreamingUploadBufferMb = BindAdvanced(config, SectionRendering,
+            "MipStreaming RAM staging buffer (MB, 0 for auto)", 0,
+            "Size in MB of the system RAM staging buffer Unity uses while loading textures off disk onto your GPU. Completely overrides the game's 16-64 MB MIP Streaming buffer size slider while active (and restores it if disabled; explicit values clamp to 16-512 MB).\n"
+            + "Auto (0) picks by usable system RAM: 32 MB (<16 GB PCs), 64 MB (16 GB PCs), or 128 MB (32+ GB PCs). The game temporarily doubles this during raid loading.\n"
+            + "Impact: System RAM (tiny cost) and faster texture streaming bursts with fewer hiccups. Does NOT use GPU VRAM.\n"
+            + "Safety: High. Default: 0 (auto). Recommended: Leave at 0.",
+            59, new AcceptableValueRange<int>(0, 512));
+
+        MipStreamingMaxIoRequests = BindAdvanced(config, SectionRendering,
+            "MipStreaming max concurrent disk reads (0 for auto)", 0,
+            "Maximum number of simultaneous texture file read requests queued to your drive. Completely overrides the game's 256-1024 MIP Streaming disk usage intensity slider while active (and restores it if disabled; explicit values clamp to 256-4096).\n"
+            + "What to know: Higher does NOT read more total data or wear out your SSD; it just prevents Unity from artificially queuing and delaying texture sharpening on fast SSDs/NVMe. Auto (0) uses 1024 (Unity's standard default; vanilla game defaulted to 512).\n"
+            + "Impact: Texture pop-in speed on SSDs (zero steady-state CPU/VRAM cost).\n"
+            + "Safety: High. Default: 0 (auto = 1024). Recommended: Leave at 0.",
+            58, new AcceptableValueRange<int>(0, 4096));
+
+        ProtectFirstPersonWeaponMips = BindAdvanced(config, SectionRendering,
+            "Keep held weapon, attachments, and hands sharp", true,
+            "Locks all streaming textures on your currently held weapon, scopes, attachments, gloves, and watch at full resolution (Mip 0 / full detail), and releases them cleanly when you swap weapons or leave raid.\n"
+            + "Why it was patched: Game weapon and attachment files have inconsistent streaming flags, so even with generous VRAM budgets some attachments (like scopes and mounts) could randomly turn blurry in your hands.\n"
+            + "Impact: Negligible VRAM (~30-80 MB for your active gun) for guaranteed razor-sharp first-person gear.\n"
+            + "Safety: High (zero leaks; tracks active weapon automatically). Default: ON. Recommended: Keep ON.",
+            57);
+
+        OpticCameraMipBiasOffset = BindAdvanced(config, SectionRendering,
+            "Scope view texture sharpness offset", 0.0f,
+            "Fine-tunes texture resolution inside magnified picture-in-picture scopes while MipStreaming is ON. 0 keeps native sharpness; positive values (+0.5 to +1.0) use slightly lower-res textures through scopes to save VRAM; negative values force sharper distant textures at higher VRAM cost.\n"
+            + "Impact: VRAM during ADS (especially helpful on 8 GB GPUs on Streets).\n"
+            + "What to know: Vanilla had no separate scope control and upscalers like DLSS/FSR could accidentally force overly heavy textures inside scopes. Compatible with DERP.\n"
+            + "Safety: High (visual sharpness trade-off only if raised above 0). Default: 0.0. Recommended: 0.0 (or +0.5 on 8 GB GPUs).",
+            56, new AcceptableValueRange<float>(-1.0f, 2.0f));
+
+        SortOpaqueByMaterial = BindAdvanced(config, SectionRendering,
+            "Group solid world geometry by material", true,
+            "Changes how the main raid camera orders solid objects before drawing: instead of sorting strictly front-to-back (vanilla), Unity groups objects that share the same material/shader together.\n"
+            + "Impact: CPU (reduces render-state switching overhead on the main and rendering threads). On very old or heavily GPU-bottlenecked cards, front-to-back sorting can occasionally be slightly faster because drawing near objects first lets the GPU skip hidden pixels behind them.\n"
+            + "Safety: Lossless (identical visuals). Default: ON. Recommended: Keep ON on modern GPUs.",
+            55);
+
+        DisableOtherMuzzleShadows = BindAdvanced(config, SectionRendering,
+            "Disable shadows on other characters muzzle flashes", true,
+            "Every time a bot or other player fires a gun, vanilla spawns a shadow-casting light on their muzzle that forces an extra shadow pass for that frame.\n"
+            + "What it changes: Keeps the muzzle flash glow and light illumination intact, but disables real-time shadows cast by other characters' muzzle flashes (your own gun is untouched).\n"
+            + "Impact: CPU + GPU (smooths out sudden micro-stutters during intense multi-bot firefights).\n"
+            + "Safety: High (almost unnoticeable visual difference in combat). Default: ON. Recommended: Keep ON.",
+            50);
+
+        CacheCloudCommandBuffers = BindAdvanced(config, SectionRendering,
+            "Cache sky cloud drawing commands", true,
+            "Reuses the game's sky-cloud camera command lookup instead of searching for it repeatedly every frame, automatically refreshing if screen resolution or graphics quality changes.\n"
+            + "Impact: CPU (small steady main CPU thread cleanup).\n"
+            + "Safety: Lossless (safe with cloud/weather mods). Default: ON. Recommended: Keep ON.",
+            40);
+
+        // =====================================================================
+        // Section 4: Physics and Movement
+        // =====================================================================
+
+        EnablePhysicsAndMovement = BindStandard(config, SectionPhysics,
+            "Enable physics and movement fixes", true,
+            "Master switch for collision grid improvements, dead bot collider cleanup, vaulting scan fixes, distant shell physics culling, and optional 60 Hz raid physics capping.\n"
+            + "Impact: CPU (noticeable savings in heavy bot raids and high-FPS movement).\n"
+            + "Safety: High (strictly preserves gameplay feel; auto-disables individual sub-fixes if incompatible mods are detected).\n"
+            + "Default: ON. Recommended: Keep ON.",
+            100);
+
+        CapRaidPhysics60Hz = BindStandard(config, SectionPhysics,
+            "Cap raid physics simulation at 60 Hz", false /* Tushonka 1.3.0: off until in-game tests pass (original default false) */,
+            "Opt-in: Vanilla runs raid movement and physics steps on every single rendered frame (so at 150 FPS, physics steps 150 times per second instead of 60). Turning this ON caps raid physics to a steady 60 steps per second whenever FPS is above 60, and passes straight through below 60 FPS.\n"
+            + "Impact: CPU (meaningful FPS boost if you play above 90-100+ FPS).\n"
+            + "What to know: Left OFF by default because players on high-refresh monitors can sometimes perceive subtle differences in physics feel when stepping at 60 Hz vs frame rate.\n"
+            + "Safety: Medium-High (live-switchable, no slow-motion or hitch exploits). Default: OFF. Recommended: Try ON if you play above 90 FPS and want extra CPU headroom.",
+            90);
+
+        FinerPhysicsBroadphase = BindAdvanced(config, SectionPhysics,
+            "Use finer map collision grid", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Divides the map's physics collision search area into a finer 16x16 grid on raid load instead of vanilla's coarser layout.\n"
+            + "Why it was patched: Smaller grid cells mean bullets, bots, and movement checks test far fewer unrelated nearby collision shapes.\n"
+            + "Impact: CPU (faster physics queries in dense indoor areas and multi-bot raids).\n"
+            + "Safety: Lossless (exact same collisions and hit registration). Default: ON. Recommended: Keep ON.",
+            80);
+
+        SkipUnusedHitTriggers = BindAdvanced(config, SectionPhysics,
+            "Skip unused collision trigger checks", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Turns off Unity physics overlap checks between character hit-collider layers that vanilla never listens to.\n"
+            + "What to know: Automatically detects if any installed mod (such as WTT-ClientCommonLib, DoorDash, or trigger-based mods) listens to physics triggers and safely disables itself to avoid breaking mod interactions.\n"
+            + "Impact: CPU (fewer wasted physics overlap checks around bots and players).\n"
+            + "Safety: Very high (self-disables when other mods need triggers). Default: ON. Recommended: Keep ON.",
+            70);
+
+        FixVaultingRaycasts = BindAdvanced(config, SectionPhysics,
+            "Fix excessive vaulting obstacle scans", true,
+            "Fixes four vanilla vaulting bugs: stops AI bots from running player auto-vault scans, stops your PMC from firing ~41 obstacle distance scans (raycasts) per frame into completely flat ground, stops scanning while airborne/prone/standing still, and fixes a stuck vault key after Alt-Tab.\n"
+            + "What to know: Automatically yields and turns itself off if BetterClimbing is installed (since BetterClimbing manages vaulting directly).\n"
+            + "Impact: CPU (cuts wasted physics obstacle scans every frame).\n"
+            + "Safety: Very high (vaulting feels identical or cleaner). Default: ON. Recommended: Keep ON.",
+            60);
+
+        AutoVaultScanHz = BindAdvanced(config, SectionPhysics,
+            "Auto-vault scan rate (checks per second)", 20,
+            "Limits how many times per second automatic vaulting scans for climbable ledges in front of you when Fix excessive vaulting obstacle scans is active (vanilla scans every single frame, 60-200+ times/sec).\n"
+            + "Impact: CPU (20 checks/sec = once every 50 ms, which is still faster than human reaction time while cutting obstacle scan work by 3-8x).\n"
+            + "Safety: High. Default: 20 Hz. Recommended: Leave at 20 Hz (raise to 30-40 if you use auto-vault heavily and want instant ledge detection).",
+            55, new AcceptableValueRange<int>(10, 120));
+
+        OptimizeCombatPhysics = BindAdvanced(config, SectionPhysics,
+            "Fix dead bot colliders, laser spam, and BTR physics", true,
+            "Fixes four combat physics waste bugs: ignores disabled bot collision shapes parked at world origin (0,0,0), limits distant ejected shell casing bounce physics, caches laser beam lookups and throttles distant non-local lasers, and reduces out-of-view BTR ground-height checks.\n"
+            + "Impact: CPU (especially noticeable on Streets with BTR active and in big scav/PMC shootouts).\n"
+            + "Safety: High (zero impact on ballistics, hitboxes, or your own lasers/shells). Default: ON. Recommended: Keep ON.",
+            50);
+
+        ShellPhysicsMaxDistance = BindAdvanced(config, SectionPhysics,
+            "Spent shell casing bounce distance (meters, 0 for default)", 25f,
+            "Maximum distance from you (in meters) at which ejected brass shell casings simulate full physics bounces off the ground. Vanilla simulates bouncing shells even 180 meters away. Set to 0 for exact vanilla behavior.\n"
+            + "Impact: CPU (reduces physics spikes during distant bot gunfights).\n"
+            + "What to know: Shells within 25 m (including all of your own and nearby enemies) still bounce and clink normally; distant ones simply skip ground-bounce physics.\n"
+            + "Safety: High. Default: 25 m. Recommended: Leave at 25 m.",
+            45, new AcceptableValueRange<float>(0f, 200f));
+
+        // =====================================================================
+        // Section 5: Memory and Stutter Reduction
+        // =====================================================================
+
+        EnableMemoryAndAllocOpt = BindStandard(config, SectionMemory,
+            "Enable memory and stutter reductions", true,
+            "Master switch for eliminating unnecessary per-frame throwaway memory and coordinating memory cleanup (garbage collection) to reduce mid-raid micro-stutters.\n"
+            + "Impact: CPU + frame pacing (fewer garbage-collection hitches during raids and menus).\n"
+            + "Safety: High (all default-ON sub-fixes are lossless; aggressive Raid GC Pause is opt-in).\n"
+            + "Default: ON. Recommended: Keep ON.",
+            100);
+
+        PauseRaidGc = BindStandard(config, SectionMemory,
+            "Keep GC paused during raids (high-RAM PCs)", false /* Tushonka 1.3.0: off until in-game tests pass (original default false) */,
+            "Opt-in: Normally the engine pauses the game briefly every so often to clean up temporary script memory (garbage collection / GC), which can cause sharp mid-firefight stutters. Turning this ON keeps automatic GC paused during raids and instead relies on a RAM-growth safety limit plus optional small cleanups when opening inventory.\n"
+            + "Impact: Eliminates mid-fight GC stutters at the cost of higher RAM usage during raids (always cleans up on raid exit).\n"
+            + "What to know: Built-in RAM check refuses to pause GC on low-RAM PCs. Great for 32 GB+ RAM; keep OFF on 16 GB PCs to avoid running tight on memory on Streets/Lighthouse.\n"
+            + "Safety: High on 32 GB+ RAM (protected by the safety valve below). Default: OFF. Recommended: ON for 32-64 GB RAM, OFF for 16 GB RAM.",
+            90);
+
+        RaidGcHeadroomGb = BindAdvanced(config, SectionMemory,
+            "Force raid memory cleanup after RAM growth (GB)", 4,
+            "Safety valve for Keep GC paused during raids: if script memory grows by this many GB during a raid, EngineFixes forces a cleanup automatically so your PC never runs out of RAM.\n"
+            + "Impact: RAM headroom vs frequency of mid-raid safety cleanups.\n"
+            + "What to know: Lower (2-3 GB) is safer on 32 GB PCs; higher (4-8 GB) means most raids finish with zero forced cleanups on 64 GB PCs.\n"
+            + "Safety: High. Default: 4 GB. Recommended: 3-4 GB on 32 GB RAM, 4-8 GB on 64 GB RAM.",
+            80, new AcceptableValueRange<int>(1, 32));
+
+        CoordinateInventoryGc = BindAdvanced(config, SectionMemory,
+            "Run small memory cleanups when opening inventory", true,
+            "Only used when Keep GC paused during raids is ON. When you open your inventory, instead of letting SPT trigger a long full-pause cleanup, this runs a tiny capped 20 ms incremental cleanup slice (only if enough RAM has grown and cooldown has elapsed).\n"
+            + "Impact: Keeps RAM from hitting the safety valve during long raids while keeping inventory opens snappy.\n"
+            + "Safety: High. Default: ON. Recommended: Keep ON whenever Raid GC Pause is enabled.",
+            75);
+
+        InventoryGcMinGrowthMb = BindAdvanced(config, SectionMemory,
+            "Inventory cleanup minimum RAM growth (MB)", 512,
+            "Minimum script memory growth (in MB) required before opening your inventory triggers a 20 ms cleanup slice. Only used when Raid GC Pause and Inventory cleanup are ON.\n"
+            + "Impact: Prevents pointless cleanups when you rapidly open and close your inventory.\n"
+            + "Safety: High. Default: 512 MB. Recommended: Leave at 512 MB.",
+            70, new AcceptableValueRange<int>(128, 4096));
+
+        InventoryGcCooldownSec = BindAdvanced(config, SectionMemory,
+            "Inventory cleanup cooldown (seconds)", 45,
+            "Minimum time in seconds between inventory cleanup slices. Only used when Raid GC Pause and Inventory cleanup are ON.\n"
+            + "Impact: Prevents back-to-back inventory opens from repeating cleanup slices.\n"
+            + "Safety: High. Default: 45 seconds. Recommended: Leave at 45 seconds.",
+            65, new AcceptableValueRange<int>(5, 300));
+
+        ReuseTlsBuffers = BindAdvanced(config, SectionMemory,
+            "Reuse encrypted network connection buffers", true,
+            "Every time the client talks to the local SPT server over HTTPS, the networking layer allocates and throws away fresh 16 KB temporary buffers.\n"
+            + "What it changes: Reuses existing buffers in place when they are already the right size.\n"
+            + "Impact: RAM/stutters (cuts background garbage creation in menus, flea, and traders).\n"
+            + "Safety: Lossless (zero behavior change). Default: ON. Recommended: Keep ON.",
+            60);
+
+        ReuseEmptyGuiLayout = BindAdvanced(config, SectionMemory,
+            "Reuse empty mod overlay layout memory", true,
+            "Many BepInEx mods draw debug or HUD overlays using Unity's older overlay system (OnGUI), which creates throwaway layout memory every frame even when no overlay is open.\n"
+            + "What it changes: Resets and reuses untouched empty layout groups in place.\n"
+            + "Impact: CPU + stutters (reduces continuous per-frame memory churn from installed mods).\n"
+            + "Safety: Lossless (does not affect F12 or any mod windows). Default: ON. Recommended: Keep ON.",
+            55);
+
+        TrimVanillaFrameAllocs = BindAdvanced(config, SectionMemory,
+            "Remove redundant per-frame memory allocations", true,
+            "Eliminates several tiny memory allocations vanilla makes on every single frame (such as creating temporary objects just to check if your gun has an underbarrel grenade launcher, checking empty strings, and refreshing Hideout/world ticks).\n"
+            + "Impact: CPU + stutters (reduces steady garbage buildup during raids so GC triggers less often).\n"
+            + "Safety: Lossless (identical gameplay). Default: ON. Recommended: Keep ON.",
+            50);
+
+        // =====================================================================
+        // Section 6: Menu and UI Performance
+        // =====================================================================
+
+        EnableMenuAndUiOpt = BindStandard(config, SectionMenuUi,
+            "Enable menu, stash, and trader speedups", true,
+            "Master switch for fixing menu, stash, trader, flea market, and inventory freezes and stutters. In testing, these cut max menu hitches by over 50% and dropped menu garbage allocations by ~50-80%.\n"
+            + "Impact: Menu/UI CPU and stutters (much faster trader screens, stash scrolling, flea browsing, and item moving).\n"
+            + "Safety: Very high (fully compatible with UI and inventory mods like Foldables and UIFixes).\n"
+            + "Default: ON. Recommended: Keep ON.",
+            100);
+
+        FastMongoIdParse = BindAdvanced(config, SectionMenuUi,
+            "Speed up item ID parsing and trader category checks", true,
+            "Every item in the game has a 24-character hex ID. Vanilla reads these using slow text-splitting code that creates throwaway memory thousands of times when opening traders or filtering items, and checks trader categories one by one.\n"
+            + "What it changes: Uses a fast direct ID reader with zero temporary memory and an instant lookup table for trader categories.\n"
+            + "Impact: Menu/UI CPU (snappier trader, flea, and stash loading).\n"
+            + "Safety: Lossless (exact same item IDs and categories). Default: ON. Recommended: Keep ON.",
+            90);
+
+        FastItemDeserializer = BindAdvanced(config, SectionMenuUi,
+            "Speed up loading item data from server", true,
+            "When loading your stash, traders, or flea market results from the SPT server, vanilla creates fresh data-reading objects and re-inspects item layouts from scratch for every single item.\n"
+            + "What it changes: Caches item property maps and reuses data readers safely per thread.\n"
+            + "Impact: Menu/UI CPU (faster stash load, flea searches, and trader refreshes, with much less memory churn).\n"
+            + "Safety: Lossless (produces identical item objects). Default: ON. Recommended: Keep ON.",
+            85);
+
+        FastWishlistEvents = BindAdvanced(config, SectionMenuUi,
+            "Fix wishlist slowdown when browsing many items", true,
+            "Every visible item icon listens for wishlist updates. Vanilla stores those listeners in a giant chain that has to be copied from scratch whenever an icon appears or scrolls off screen, turning large stashes and traders into a snowballing freeze that gets worse the more items you have.\n"
+            + "What it changes: Replaces that slow chain with a fast direct list.\n"
+            + "Impact: Menu/UI CPU (major reduction in trader/stash scroll freezes).\n"
+            + "Safety: Lossless (wishlist stars and notifications work identically). Default: ON. Recommended: Keep ON.",
+            80);
+
+        FastHandbookLookup = BindAdvanced(config, SectionMenuUi,
+            "Speed up item category and handbook lookups", true,
+            "Filtering and sorting items constantly checks whether an item belongs to a parent category in the Handbook, creating throwaway memory on every check.\n"
+            + "What it changes: Walks parent categories with zero throwaway memory and remembers non-matching checks so it does not repeat them.\n"
+            + "Impact: Menu/UI CPU (faster stash sorting, flea filters, and trader tabs).\n"
+            + "Safety: Lossless (identical category matching). Default: ON. Recommended: Keep ON.",
+            75);
+
+        FastFilterPanel = BindAdvanced(config, SectionMenuUi,
+            "Speed up stash, flea, and trader filter tabs", true,
+            "Filter category tabs repeatedly run slow type checks, create throwaway lists while building tabs, and redundantly refresh button states even when nothing changed.\n"
+            + "What it changes: Caches type checks, indexes handbook filter tabs for instant lookup, and skips redundant button refreshes.\n"
+            + "Impact: Menu/UI CPU (faster switching between trader and stash filter tabs).\n"
+            + "Safety: Lossless (all filter tabs behave identically). Default: ON. Recommended: Keep ON.",
+            70);
+
+        TrimTradingItemViewRebuilds = BindAdvanced(config, SectionMenuUi,
+            "Skip redundant trader and wishlist icon redraws", true,
+            "Trader and wishlist item grids repeatedly re-apply unchanged text, icon sizes, transparency, and visibility flags on every refresh, forcing Unity to rebuild UI layouts over and over.\n"
+            + "What it changes: Checks if a visual property actually changed before writing it, and combines multi-pass visibility checks into one pass.\n"
+            + "Impact: Menu/UI CPU (smoother trader and wishlist scrolling).\n"
+            + "Safety: Lossless (prices, icons, and badges look identical). Default: ON. Recommended: Keep ON.",
+            65);
+
+        FastCompoundExtraSize = BindAdvanced(config, SectionMenuUi,
+            "Speed up bag and rig size calculations", true,
+            "Calculating the grid size of weapons with attachments or foldable stocks creates throwaway memory every time you hover or drag an item.\n"
+            + "What it changes: Reuses a single scratch list and checks attachment slots directly with zero throwaway memory.\n"
+            + "Impact: Menu/UI CPU (smoother dragging and hovering over modded guns and rigs).\n"
+            + "Safety: Lossless (fully compatible with Foldables and custom attachment mods). Default: ON. Recommended: Keep ON.",
+            60);
+
+        FastUiBindableEvents = BindAdvanced(config, SectionMenuUi,
+            "Speed up UI event listeners in menus", true,
+            "Five heavily used UI notifications (item examine, item selection, item closing, screen resize, and general menu updates) suffer the same slow list-copying problem as the wishlist whenever hundreds of item tiles are created or closed.\n"
+            + "What it changes: Upgrades those five notifications to fast direct lists with zero extra memory when only one thing is listening.\n"
+            + "Impact: Menu/UI CPU (cuts hitches when opening large containers, traders, and post-raid screens).\n"
+            + "Safety: Lossless (all UI updates fire in exact order). Default: ON. Recommended: Keep ON.",
+            55);
+
+        // =====================================================================
+        // Section 7: Troubleshooting and Benchmarks
+        // =====================================================================
+
+        DisableAllFixes = BindStandard(config, SectionDiagnostics,
+            "Disable all fixes (A/B test)", false,
+            "Temporarily switches off every EngineFixes optimization live (except pausing hidden menu videos) and restores vanilla engine code and settings so you can compare FPS or test whether EngineFixes is causing an issue.\n"
+            + "Important: Always resets back to OFF automatically on game restart so you cannot accidentally leave the mod disabled.\n"
+            + "Impact: Instant live ON vs OFF comparison.\n"
+            + "Safety: High. Default: OFF. Recommended: Leave OFF during normal play.",
+            100);
+
+        DetailedPatchLogging = BindAdvanced(config, SectionDiagnostics,
+            "Write detailed startup diagnostics to log", false,
+            "Writes extra technical details (native patch addresses, build verification hashes, and MipStreaming budget details) into BepInEx/LogOutput.log for bug reports.\n"
+            + "Impact: None on FPS (only logs during startup and major transitions).\n"
+            + "Safety: Lossless. Default: OFF. Recommended: Leave OFF unless requested for a bug report.",
+            90);
+    }
+
+    private static ConfigEntry<T> BindStandard<T>(
+        ConfigFile config,
+        string section,
+        string key,
+        T defaultValue,
+        string description,
+        int order,
+        AcceptableValueBase? acceptableValues = null)
+    {
+        return config.Bind(
+            section,
+            key,
+            defaultValue,
+            new ConfigDescription(
+                description,
+                acceptableValues,
+                new ConfigurationManagerAttributes { Order = order, IsAdvanced = false }));
+    }
+
+    private static ConfigEntry<T> BindAdvanced<T>(
+        ConfigFile config,
+        string section,
+        string key,
+        T defaultValue,
+        string description,
+        int order,
+        AcceptableValueBase? acceptableValues = null)
+    {
+        return config.Bind(
+            section,
+            key,
+            defaultValue,
+            new ConfigDescription(
+                description,
+                acceptableValues,
+                new ConfigurationManagerAttributes { Order = order, IsAdvanced = true }));
+    }
+}
