@@ -26,6 +26,25 @@ public class SettingsCatalogFileTests
         Assert.Equal(version, Read().GetProperty("version").GetString());
     }
 
+    // 1.3.0 EngineFixes: E1~E7 설정 65개가 들어 있고, 이 PC의 잠금 안내(" — …맡음/사용 중이라 끔")는 섞이지 않습니다.
+    [Fact]
+    public void Holds_enginefixes_settings_without_pc_lock_notes()
+    {
+        var entries = Read().GetProperty("entries").EnumerateArray()
+            .Where(e => e.GetProperty("key").GetString()!.StartsWith("E", StringComparison.Ordinal) &&
+                        e.GetProperty("key").GetString()!.Length > 2 && char.IsDigit(e.GetProperty("key").GetString()![1]))
+            .ToList();
+        Assert.Equal(65, entries.Count);
+        Assert.Contains(entries, e => e.GetProperty("key").GetString() == "E1 EngineCore|Enable core engine speedups");
+        Assert.Contains(entries, e => e.GetProperty("key").GetString() == "E6 MenuUi|Speed up loading item data from server");
+        foreach (var e in entries)
+            foreach (var field in new[] { "nameKo", "nameEn" })
+            {
+                string n = e.GetProperty(field).GetString()!;
+                Assert.DoesNotContain(" — ", n);
+            }
+    }
+
     [Fact]
     public void Holds_graphics_and_no_removed_settings()
     {

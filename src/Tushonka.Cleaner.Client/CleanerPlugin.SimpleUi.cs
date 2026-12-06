@@ -168,7 +168,11 @@ namespace Tushonka.Cleaner.Client
             {
                 if (!BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue(mod.Guid, out var info)) continue;
                 string ko = mod.Ko, en = mod.En, kind = mod.Effect == KnownModEffect.Lock ? "lock" : mod.Effect == KnownModEffect.Handover ? "handover" : "ok";
-                if (mod.Effect == KnownModEffect.Handover)
+                if (mod.Effect == KnownModEffect.Handover && mod.Guid == EngineFixesCompat.OriginalGuid)
+                {
+                    // EngineFixes 원작은 E1~E7 전부를 맡습니다(darkarchon 기능 목록과 무관). 문구는 KnownMods 그대로.
+                }
+                else if (mod.Effect == KnownModEffect.Handover)
                 {
                     var ids = DarkarchonCompat.Features.Where(f => f.OriginalGuid == mod.Guid && Darkarchon.DarkarchonGate.Owner(f.Id) == FeatureOwner.Original).Select(f => f.Id).ToList();
                     string joined = string.Join("·", ids);

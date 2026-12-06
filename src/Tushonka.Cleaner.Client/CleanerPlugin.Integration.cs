@@ -14,7 +14,7 @@ namespace Tushonka.Cleaner.Client
     {
         public const string ModGuid = "com.zzap.tushonka.cleaner";
         public const string ModName = "Tushonka Cleaner";
-        public const string ModVersion = "1.2.1";
+        public const string ModVersion = "1.3.0";
 
         private readonly PerformanceModule _performance = new PerformanceModule();
         private readonly ISceneCleanup _sceneCleanup = new ModuleSceneCleanup();

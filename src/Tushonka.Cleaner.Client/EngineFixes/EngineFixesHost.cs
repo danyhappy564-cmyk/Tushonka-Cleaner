@@ -56,10 +56,12 @@ namespace Tushonka.Cleaner.Client.EngineFixes
                 string id = section.Substring(0, 2) + "." + f.Name;
                 string nameKo = t.Name, nameEn = entry.Definition.Key;
                 if (EngineFixesCompat.IsExperimental(id)) { nameKo += EngineFixesTexts.ExperimentalKo; nameEn += EngineFixesTexts.ExperimentalEn; }
+                // 잠금 안내는 이 PC 상태라 화면 이름에만 붙입니다(빌드에 넣는 설정 목록에는 섞지 않음, 1.2.0 규칙).
+                string lockKo = "", lockEn = "";
                 if (!EngineFixesGate.Ours(id))
                 {
-                    nameKo += " — " + EngineFixesGate.OwnerText(id, true);
-                    nameEn += " — " + EngineFixesGate.OwnerText(id, false);
+                    lockKo = " — " + EngineFixesGate.OwnerText(id, true);
+                    lockEn = " — " + EngineFixesGate.OwnerText(id, false);
                 }
                 int order = 0;
                 foreach (object tag in entry.Description.Tags ?? new object[0])
@@ -69,7 +71,7 @@ namespace Tushonka.Cleaner.Client.EngineFixes
                         if (a.Order.HasValue) order = a.Order.Value;
                     }
                 Performance.PerformanceModule.Instance?.AddSettings(new[] { entry });
-                menu.Adopt(entry, EngineFixesTexts.Categories[cat].Ko, EngineFixesTexts.Categories[cat].En, nameKo, t.Desc + EngineFixesTexts.Credit, order);
+                menu.Adopt(entry, EngineFixesTexts.Categories[cat].Ko, EngineFixesTexts.Categories[cat].En, nameKo, t.Desc + EngineFixesTexts.Credit, order, lockKo, lockEn);
             }
         }
 

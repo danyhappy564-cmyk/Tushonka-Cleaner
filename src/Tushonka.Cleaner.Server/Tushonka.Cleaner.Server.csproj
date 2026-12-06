@@ -35,7 +35,8 @@
     </PropertyGroup>
     <Error Condition="!Exists('$(PackageClientDll)')" Text="클라이언트 DLL이 없습니다. 솔루션 전체를 빌드하십시오." />
     <RemoveDir Directories="$(PackageStageDir)" />
-    <Copy SourceFiles="$(PackageClientDll);$(MSBuildProjectDirectory)\..\Tushonka.Cleaner.Client\SceneCleanupData\scene-rules.json;$(MSBuildProjectDirectory)\..\Tushonka.Cleaner.Client\SceneCleanupData\tushonka-exclude.example.txt;$(MSBuildProjectDirectory)\..\Tushonka.Cleaner.Client\bin\$(Configuration)\AssetsTools.NET.dll;$(MSBuildProjectDirectory)\..\Tushonka.Cleaner.Client\Darkarchon\Loading\AssetsTools.NET-LICENSE.txt" DestinationFolder="$(PackageClientDir)" />
+    <Copy SourceFiles="$(PackageClientDll);$(MSBuildProjectDirectory)\..\Tushonka.Cleaner.Client\SceneCleanupData\scene-rules.json;$(MSBuildProjectDirectory)\..\Tushonka.Cleaner.Client\SceneCleanupData\tushonka-exclude.example.txt;$(MSBuildProjectDirectory)\..\Tushonka.Cleaner.Client\bin\$(Configuration)\AssetsTools.NET.dll;$(MSBuildProjectDirectory)\..\Tushonka.Cleaner.Client\Darkarchon\Loading\AssetsTools.NET-LICENSE.txt;$(MSBuildProjectDirectory)\..\Tushonka.Cleaner.Client\bin\$(Configuration)\EngineFixesNative.dll" DestinationFolder="$(PackageClientDir)" />
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)\..\Tushonka.Cleaner.Client\bin\$(Configuration)\EngineFixesNative.dll')" Text="EngineFixesNative.dll이 없습니다(native/EngineFixes/build.ps1)." />
     <Copy SourceFiles="$(MSBuildProjectDirectory)\..\Tushonka.Cleaner.Client\Darkarchon\Fx\Assets\distantshadows" DestinationFolder="$(PackageClientDir)Assets" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PackageServerDir)" />
     <!-- 덮어쓰기 업데이트가 사용자 서버 설정을 지우지 않도록 기본값만 다른 이름으로 넣습니다. config.json은 첫 시작 때 만듭니다. -->
