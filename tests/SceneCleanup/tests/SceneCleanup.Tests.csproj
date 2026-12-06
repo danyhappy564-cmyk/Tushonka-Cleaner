@@ -11,5 +11,6 @@
     <Compile Include="Program.cs" /><Compile Include="RuntimeStubs.cs" /><Compile Include="RuntimeChecks.cs" /><Compile Include="CsvChecks.cs" />
     <Compile Include="../../../src/Tushonka.Cleaner.Client/SceneCleanup/Core/*.cs" Link="Core/%(Filename)%(Extension)" />
     <Compile Include="../../../src/Tushonka.Cleaner.Client/SceneCleanup/*.cs" Exclude="../../../src/Tushonka.Cleaner.Client/SceneCleanup/GameHooks.cs" Link="Runtime/%(Filename)%(Extension)" />
+    <Compile Include="../../../src/Shared/LodDistanceDefaults.cs" Link="Shared/LodDistanceDefaults.cs" />
   </ItemGroup>
 </Project>

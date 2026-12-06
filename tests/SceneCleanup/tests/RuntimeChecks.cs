@@ -431,8 +431,8 @@ internal static class RuntimeChecks
         // 지시서 표의 값을 그대로 적습니다. 원래 값은 256 / All / 4 / 5 입니다.
         switch(level)
         {
-            case SceneCleanupLevel.Max: ExpectQuality(label,64,false,ShadowQuality.HardOnly,4,2); ExpectLod(label,2f*0.67f); break;
-            case SceneCleanupLevel.Balanced: ExpectQuality(label,128,false,ShadowQuality.All,4,5); ExpectLod(label,2f*0.85f); break;
+            case SceneCleanupLevel.Max: ExpectQuality(label,64,false,ShadowQuality.HardOnly,4,2); ExpectLod(label,2f); break; // 1.3.0: 먼 물체 거리 기본 100%(맨눈에 물체가 사라지던 문제)
+            case SceneCleanupLevel.Balanced: ExpectQuality(label,128,false,ShadowQuality.All,4,5); ExpectLod(label,2f); break;
             default: ExpectQuality(label,256,true,ShadowQuality.All,4,5); ExpectLod(label,2f); break;
         }
         ExpectUntouched(label);
@@ -495,7 +495,7 @@ internal static class RuntimeChecks
         Originals();
         var state=Start(root,out var config,out var world);
         ConfigEntry<bool> Flag(string key)=>config.Bind("Graphics.Tuning",key,true,"");
-        ConfigEntry<int> LodPct()=>config.Bind("Graphics.Tuning","LodMaxPercent",67,"");
+        ConfigEntry<int> LodPct()=>config.Bind("Graphics.Tuning","LodMaxPercent",100,"");
         SceneCleanupModule.SetLevel(SceneCleanupLevel.Max);RunTicks(state);
         Flag("ReduceParticles").Value=false;RunTicks(state);
         Check(QualitySettings.particleRaycastBudget==256 && !QualitySettings.softParticles,"particle flag restores only budget");
@@ -517,9 +517,9 @@ internal static class RuntimeChecks
         Flag("PixelLights").Value=true;RunTicks(state);Check(QualitySettings.pixelLightCount==2,"light flag reapplies");
         Flag("Lod").Value=false;RunTicks(state);ExpectLod("lod flag off",2f);
         Check(QualitySettings.pixelLightCount==2,"lod flag restores only itself");
-        Flag("Lod").Value=true;RunTicks(state);ExpectLod("lod default Max 67% like 1.1.0",2f*0.67f);
-        LodPct().Value=100;RunTicks(state);ExpectLod("lod Max 100% keeps the original distance",2f);
-        LodPct().Value=67;RunTicks(state);ExpectLod("lod Max back to 67%",2f*0.67f);
+        Flag("Lod").Value=true;RunTicks(state);ExpectLod("lod default Max 100% since 1.3.0",2f);
+        LodPct().Value=67;RunTicks(state);ExpectLod("lod Max 67% still applies when the user lowers it",2f*0.67f);
+        LodPct().Value=100;RunTicks(state);ExpectLod("lod Max back to 100%",2f);
         ExpectRow(SceneCleanupLevel.Max,"after every flag toggle");
         SceneCleanupModule.Shutdown();SceneManager.Scenes.Clear();
     }

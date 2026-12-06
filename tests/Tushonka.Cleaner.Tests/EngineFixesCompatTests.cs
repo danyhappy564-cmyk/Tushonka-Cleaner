@@ -139,6 +139,16 @@ public class EngineFixesCompatTests
         Assert.All(EngineFixesCompat.CullingManagerYieldKeys, k => Assert.Equal("NativeCullingManager", k.Section));
     }
 
+    // 1.3.0 Task 5b: 먼 물체 거리 기본 100%. 옛 판 cfg에 옛 기본값(많이 67·조금 더 85)이 그대로 있으면 한 번만 100으로 옮기고, 사용자가 바꾼 값은 둔다.
+    [Theory]
+    [InlineData(280, 67, 67, 100)]   // 1.2.x 사용자, 옛 기본값 그대로 → 100
+    [InlineData(280, 85, 85, 100)]
+    [InlineData(280, 75, 67, 75)]    // 직접 바꾼 값은 유지
+    [InlineData(300, 67, 67, 67)]    // 1.3.0에서 다시 67로 낮춘 값은 유지(한 번만 옮김)
+    [InlineData(0, 67, 67, 100)]     // 판 번호가 없던 옛 cfg
+    public void Lod_distance_old_default_moves_to_100_once(int configVersion, int saved, int oldDefault, int expected)
+        => Assert.Equal(expected, LodDistanceDefaults.Migrate(configVersion, saved, oldDefault));
+
     [Theory]
     [InlineData("E1.FastUnityCoreLoops", true)]
     [InlineData("E1.EnableNativePatches", true)]

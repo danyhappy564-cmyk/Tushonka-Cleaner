@@ -29,11 +29,20 @@ namespace Tushonka.Cleaner.SceneCleanup
             Lights=Flag(config,"PixelLights","픽셀 조명 수 줄이기","Reduce pixel light count");
             Lod=Flag(config,"Lod","먼 물체 거리 줄이기(조금 더·많이 가림, 아래 % 적용)","Shorten distant object distance (A bit more / Max, uses the % below)");
             // 1.2.0(#111): 먼 물체가 사라지는 거리(게임 원래 거리 대비 %). 1.1.0은 많이 가림에서 67% 고정, 조금 더는 그대로였습니다.
-            LodMax=config.Bind("Graphics.Tuning","LodMaxPercent",67,new ConfigDescription("많이 가림에서 먼 물체가 사라지는 거리(게임 원래 거리 대비 %). 낮을수록 물체가 일찍 사라지고 프레임이 오릅니다. 100이면 원래 그대로입니다. / Distance far objects disappear at on Max, as % of the game's own distance. Lower vanishes sooner for more FPS; 100 keeps it.",new AcceptableValueRange<int>(50,100)));
-            LodBalanced=config.Bind("Graphics.Tuning","LodBalancedPercent",85,new ConfigDescription("조금 더 가림에서 먼 물체가 사라지는 거리(게임 원래 거리 대비 %). 100이면 원래 그대로입니다. / Distance far objects disappear at on A bit more, as % of the game's own distance; 100 keeps it.",new AcceptableValueRange<int>(50,100)));
+            // 1.3.0(Task 5b): 기본 100%. 줄이면 맨눈으로 볼 때 드럼통 같은 먼 물체가 사라졌다가 스코프로 확대하면 다시 보였습니다. 필요한 사람만 직접 낮춥니다.
+            LodMax=config.Bind("Graphics.Tuning","LodMaxPercent",LodDistanceDefaults.Default,new ConfigDescription("많이 가림에서 먼 물체가 사라지는 거리(게임 원래 거리 대비 %). 기본 100 = 원래 그대로. 프레임이 더 필요하면 직접 낮추세요(낮을수록 먼 물체가 맨눈에 일찍 사라짐). / Distance far objects disappear at on Max, as % of the game's own distance. Default 100 keeps it; lower it yourself for more FPS (far objects then vanish sooner to the naked eye).",new AcceptableValueRange<int>(50,100)));
+            LodBalanced=config.Bind("Graphics.Tuning","LodBalancedPercent",LodDistanceDefaults.Default,new ConfigDescription("조금 더 가림에서 먼 물체가 사라지는 거리(게임 원래 거리 대비 %). 기본 100 = 원래 그대로. 프레임이 더 필요하면 직접 낮추세요. / Distance far objects disappear at on A bit more, as % of the game's own distance. Default 100 keeps it; lower it yourself for more FPS.",new AcceptableValueRange<int>(50,100)));
             Grass=config.Bind("Graphics.Tuning","Grass",true,"풀 끄기. 많이 가림에서만 적용합니다. 봇의 시야는 바뀌지 않습니다. / Turn off grass. Max only. Bot vision does not change.");
             ShellCap=config.Bind("Graphics.Tuning","ShellCap",true,"버려진 탄피 수 상한. 끔을 뺀 모든 단계에서 적용하며 끄면 게임 원래 동작을 사용합니다. / Limit ejected used shell count. Applies at every level except Off; disable to use original behaviour.");
             MuzzleShadows=Flag(config,"OtherMuzzleShadows","다른 사람의 총구 화염 그림자 끄기","Disable other players' muzzle light shadows");
+            // 1.3.0: 옛 판 cfg에 옛 기본값(67·85)이 그대로 있으면 한 번만 100으로(BepInEx는 저장값이 새 기본값보다 우선).
+            int from=LodDistanceDefaults.VersionAtStart;
+            if(from<LodDistanceDefaults.ConfigVersion)
+            {
+                LodMax.Value=LodDistanceDefaults.Migrate(from,LodMax.Value,LodDistanceDefaults.OldMax);
+                LodBalanced.Value=LodDistanceDefaults.Migrate(from,LodBalanced.Value,LodDistanceDefaults.OldBalanced);
+                LodDistanceDefaults.VersionAtStart=LodDistanceDefaults.ConfigVersion;
+            }
         }
         private static ConfigEntry<bool> Flag(ConfigFile c,string key,string ko,string en)
         { return c.Bind("Graphics.Tuning",key,true,ko+". 균형·최대에서만 적용하며 끄면 원래 설정을 사용합니다. / "+en+". Balanced/Max only; disable to use original settings."); }

@@ -32,7 +32,7 @@ namespace Tushonka.Cleaner.Client
         private const string InternalSection = "Internal";
 
         // Bumped when a default has to be forced onto existing .cfg files (a saved value beats a new default).
-        private const int CurrentConfigVersion = 280;
+        private const int CurrentConfigVersion = LodDistanceDefaults.ConfigVersion; // 300 = 1.3.0 먼 물체 거리 기본 100%
 
         private const string ModeCategory = "00. 모드 · 언어";
         private const string GcCategory = "01. 자동 메모리 정리 (GC) — 추천";
@@ -334,6 +334,9 @@ namespace Tushonka.Cleaner.Client
                 _hitchModTracking.Value = false;
                 Logger.LogInfo("Settings migrated to 2.8.0: '끊김 원인 모드 추적' is now off by default (use the diagnostic mode key)");
             }
+
+            // 1.3.0: 먼 물체 거리 기본 67·85% → 100%. 실제 옮기기는 그래픽 설정이 묶일 때(CleanupSettings) 이 번호로 한 번.
+            LodDistanceDefaults.VersionAtStart = _configVersion.Value;
 
             _configVersion.Value = CurrentConfigVersion;
         }
