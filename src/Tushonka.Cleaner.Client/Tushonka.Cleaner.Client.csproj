@@ -15,6 +15,10 @@
     <Managed>$(SptRoot)\EscapeFromTarkov_Data\Managed</Managed>
     <BepInExCore>$(SptRoot)\BepInEx\core</BepInExCore>
   </PropertyGroup>
+  <!-- 측정 전용 판(배포 안 함, 2026-12-07): dotnet build -c Bench7 -p:Optimize=true. 7번 안전 장치를 건너뛰어 UnityToolkit이 있는 PC에서도 7번 효과를 잰다. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Bench7'">
+    <DefineConstants>$(DefineConstants);TUSHONKA_BENCH_NO_TRIGGER_GUARD</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <EmbeddedResource Include="Web\*.css;Web\*.js;Web\*.html" LogicalName="web.%(Filename)%(Extension)" />

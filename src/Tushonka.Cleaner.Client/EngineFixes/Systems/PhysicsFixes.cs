@@ -86,6 +86,9 @@ internal static class PhysicsFixes
     private static uint _flippedLayerMask;
     private static bool _hitTriggersApplied;
     private static int _uncheckedListenerDetected;
+#if TUSHONKA_BENCH_NO_TRIGGER_GUARD
+    private static int _benchGuardNoticeLogged;
+#endif
     private static bool _uncheckedListenerReported;
     private static volatile string? _detectedListenerDescription;
 
@@ -402,6 +405,12 @@ internal static class PhysicsFixes
 
     private static void InspectAssemblyForTriggers(Assembly asm, bool isRetry)
     {
+#if TUSHONKA_BENCH_NO_TRIGGER_GUARD
+        // [Tushonka 1.3.0] 측정 전용 판(Bench7 구성, 배포 안 함): 이 PC는 UnityToolkit(UniTask) 때문에 7번이 늘 꺼져 효과를 못 재서 안전 장치만 건너뛴다.
+        if (Interlocked.Exchange(ref _benchGuardNoticeLogged, 1) == 0)
+            _log?.LogWarning("[PhysicsFixes] BENCH build: third-party trigger listener guard bypassed (measurement only).");
+        return;
+#else
         if (ShouldSkipAssembly(asm))
             return;
         if (!isRetry && !ScannedAssemblies.Add(asm))
@@ -448,6 +457,7 @@ internal static class PhysicsFixes
             _log?.LogInfo($"[PhysicsFixes] Third-party physics trigger listener detected in {desc}; disabling SkipUnusedHitTriggers for compatibility.");
             RuntimeGate.RequestApplyFixes();
         }
+#endif
     }
 
     private static bool IsAuditedTriggerBaseType(Type baseType)
