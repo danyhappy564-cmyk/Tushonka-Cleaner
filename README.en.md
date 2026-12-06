@@ -57,7 +57,7 @@
 
 ## Changelog
 
-The full changelog (13 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-002.md`](changelog/CHANGELOG-002.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (15 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-002.md`](changelog/CHANGELOG-002.md)). Per-release summaries: [Releases](../../releases).
 
 ## Features
 
@@ -80,7 +80,7 @@ The full changelog (13 entries) is in the [`changelog/`](changelog/) folder, 10 
   - **You can keep the original EngineFixes installed.** When it is installed, no E feature is installed here; the original handles them and the F12 and web switches are locked. Where the original has the same work switched on (airdrop physics, disabled colliders, texture streaming, idle distant shadows, effect skipping), the matching older Tushonka feature steps aside too, so nothing is patched twice.
   - Where Tushonka already has the same feature (menu video pause, airdrop physics, disabled colliders, texture streaming, idle distant shadows, effect skipping, GC handling and so on), the existing Tushonka feature handles it and the E switch is locked.
   - When another mod patches the same game code, only that part turns off: tarkin's Ladders → vaulting scan fix, Bright Lasers → the laser part. With Manimal Icebreaker installed, the finer collision grid only steps aside on the Icebreaker map (that mod lays out its own grid there) and stays on everywhere else. The reason is shown next to the F12 and web switches and in the **Other mods detected** box.
-- Since 1.2.0 distant objects disappear sooner per level: Hide a bit more 85%, Hide more clutter 67%, Light touch and Off unchanged (adjustable 50-100%).
+- Since 1.3.0 distant objects keep their original distance (100%) at every level. The 1.2.x values (85% and 67%) made props such as barrels vanish or look blocky without a scope, so they were reverted. You can lower it yourself to 50-100% in the web advanced settings; **85% is the suggested value**: on Customs, Streets and Woods nothing looked different down to 80%, while at 67% a barrel about 15 m away switched to a blocky model. The frame-rate gain is about 0-4% depending on the map.
 - Since 1.2.0 the Hide more clutter level no longer changes the shadow cascade count, after reports of a shadow boundary ring around the player.
 
 The web settings page looks the same with the game closed and open, and settings can be changed with the game closed.
