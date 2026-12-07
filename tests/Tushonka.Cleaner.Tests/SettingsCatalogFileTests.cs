@@ -34,7 +34,7 @@ public class SettingsCatalogFileTests
             .Where(e => e.GetProperty("key").GetString()!.StartsWith("E", StringComparison.Ordinal) &&
                         e.GetProperty("key").GetString()!.Length > 2 && char.IsDigit(e.GetProperty("key").GetString()![1]))
             .ToList();
-        Assert.Equal(65, entries.Count);
+        Assert.Equal(71, entries.Count); // 1.3.1: 원작 0.26.0 새 키 5개 + 텍스처 담당 선택 1개
         Assert.Contains(entries, e => e.GetProperty("key").GetString() == "E1 EngineCore|Enable core engine speedups");
         Assert.Contains(entries, e => e.GetProperty("key").GetString() == "E6 MenuUi|Speed up loading item data from server");
         foreach (var e in entries)

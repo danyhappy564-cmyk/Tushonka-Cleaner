@@ -197,7 +197,8 @@ namespace Tushonka.Cleaner.Client
                     rows.Add(Row(e, d.Section, "그래픽", "Graphics", d.Key, d.Key, e.Description.Description ?? string.Empty, e.Description.Description ?? string.Empty, 0));
                 }
 
-                string json = "{\"version\":" + WebServer.Str(typeof(CleanerPlugin).Assembly.GetName().Version.ToString(3)) +
+                Logger.LogInfo("[web] catalog rows " + rows.Count + ", E rows " + rows.Count(r => r.StartsWith("{\"key\":\"E", StringComparison.Ordinal)) + ", client entries " + (Performance.ServerSettingsMenu.Instance?.ClientEntries.Count ?? -1));
+                string json = "{\"version\":" +WebServer.Str(typeof(CleanerPlugin).Assembly.GetName().Version.ToString(3)) +
                               ",\"configFile\":" + WebServer.Str(System.IO.Path.GetFileName(Config.ConfigFilePath)) + ",\"entries\":[" + string.Join(",\n", rows) + "]}";
                 string directory = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "RamCleaner");
                 Directory.CreateDirectory(directory);

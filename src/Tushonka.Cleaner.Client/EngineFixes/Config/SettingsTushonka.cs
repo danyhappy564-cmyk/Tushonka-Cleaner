@@ -25,4 +25,15 @@ internal static partial class Settings
                 new ConfigurationManagerAttributes { Order = 65, IsAdvanced = false }));
         EngineFixesCompat.MipChoice = UseEngineFixesTextureStreaming.Value ? TextureStreamingOwner.EngineFixes : TextureStreamingOwner.TushonkaL2;
     }
+
+    /// <summary>
+    /// 이 키는 다른 E 설정보다 먼저 묶여서, 간단 화면 준비(CleanerPlugin.SimpleUi: 그때까지 묶인 설정을 전부 숨김)에 함께 숨겨집니다.
+    /// E 설정을 메뉴·웹 목록에 올리기 직전에 다른 E 설정과 같은 상태(숨김 지정 없음)로 되돌립니다(1.3.1 시험에서 웹 목록 누락으로 발견).
+    /// </summary>
+    internal static void UnhideTushonkaKeys()
+    {
+        if (UseEngineFixesTextureStreaming == null) return;
+        foreach (object tag in UseEngineFixesTextureStreaming.Description.Tags ?? new object[0])
+            if (tag is ConfigurationManagerAttributes a) a.Browsable = null;
+    }
 }

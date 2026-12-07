@@ -46,11 +46,18 @@ namespace Tushonka.Cleaner.Client.EngineFixes
         {
             var menu = Performance.ServerSettingsMenu.Instance;
             if (menu == null) return;
+            Settings.UnhideTushonkaKeys();
+            int adopted = 0;
             foreach (var f in typeof(Settings).GetFields(BindingFlags.Public | BindingFlags.Static))
             {
-                if (!(f.GetValue(null) is ConfigEntryBase entry)) continue;
+                if (!(f.GetValue(null) is ConfigEntryBase entry))
+                {
+                    if (!f.IsLiteral) Plugin.HostLog?.LogInfo("[EngineFixes] menu: skipped unbound " + f.Name);
+                    continue;
+                }
                 string section = entry.Definition.Section;
                 if (section.Length < 2 || section[0] != 'E' || !EngineFixesTexts.Ko.TryGetValue(f.Name, out var t)) continue;
+                adopted++;
                 int cat = section[1] - '1';
                 if (cat < 0 || cat >= EngineFixesTexts.Categories.Length) continue;
                 string id = section.Substring(0, 2) + "." + f.Name;
@@ -72,7 +79,9 @@ namespace Tushonka.Cleaner.Client.EngineFixes
                     }
                 Performance.PerformanceModule.Instance?.AddSettings(new[] { entry });
                 menu.Adopt(entry, EngineFixesTexts.Categories[cat].Ko, EngineFixesTexts.Categories[cat].En, nameKo, t.Desc + EngineFixesTexts.Credit, order, lockKo, lockEn);
+                if (!menu.ClientEntries.Exists(c => ReferenceEquals(c.Entry, entry))) Plugin.HostLog?.LogWarning("[EngineFixes] menu: not listed " + f.Name);
             }
+            Plugin.HostLog?.LogInfo("[EngineFixes] menu: " + adopted + " settings listed");
         }
 
         /// <summary>Settings의 모든 설정 줄마다 담당을 보고, 우리가 맡지 않으면 원작 방식으로 '사용 불가' + F12·웹 잠금.</summary>
