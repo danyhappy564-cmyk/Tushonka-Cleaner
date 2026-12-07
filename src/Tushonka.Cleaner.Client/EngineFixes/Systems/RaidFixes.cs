@@ -40,6 +40,8 @@ internal static class RaidFixes
     // Menu video pause state (weak refs + instance ID dedup; zero raid/hideout VideoPlayers touched)
     private static readonly List<WeakReference<VideoPlayer>> PausedMenuVideos = new();
     private static readonly HashSet<int> PausedMenuVideoIds = new();
+    private static int _pendingMenuVideoPauseRetries;
+    private static int _lastMenuVideoRetryFrame;
 
     // Off-camera AmbientLight tracking (strictly int instance IDs; zero Camera refs retained)
     private static readonly Dictionary<int, int> CameraLastCullFrame = new();
@@ -52,6 +54,7 @@ internal static class RaidFixes
     private static readonly Dictionary<int, WeakReference<MonoBehaviour>> DisabledScreenEffects = new();
     private static readonly List<WeakReference<DistortCameraFX>> DisabledDistortFx = new();
     private static readonly List<WeakReference<CC_Grayscale>> DisabledCcGrayscale = new();
+    private static readonly List<WeakReference<PostprocessGrayscale>> DisabledPostGrayscale = new();
     private static int _cachedEffectMainCamId;
     private static int _cachedEffectOpticCamId;
     private static readonly List<WeakReference<BloodOnScreen>> TrackedBloodOnScreen = new();
@@ -87,6 +90,7 @@ internal static class RaidFixes
         InstallAmbientAndLeakPatches(harmony, includeAmbientLight: !isHeadless);
         if (!isHeadless)
         {
+            InstallMenuVideoPatches(harmony);
             InstallIdleGpuPatches(harmony);
             InstallMuzzleShadowPatches(harmony);
         }
@@ -108,6 +112,7 @@ internal static class RaidFixes
         InactiveAmbientCamIds.Clear();
         LandedAirdropIds.Clear();
         ClearEffectDiscoveryCache();
+        _pendingMenuVideoPauseRetries = 0;
 
         if (RuntimeGate.IsHeadless)
             return;
@@ -132,12 +137,31 @@ internal static class RaidFixes
         CameraLastCullFrame.Clear();
         InactiveAmbientCamIds.Clear();
         LandedAirdropIds.Clear();
+        _pendingMenuVideoPauseRetries = 0;
     }
 
     public static void Tick()
     {
         if (RuntimeGate.IsHeadless || !RuntimeGate.InRaid || RuntimeGate.InHideout)
             return;
+
+        if (_pendingMenuVideoPauseRetries > 0)
+        {
+            if (!IsMenuVideoPauseEnabled())
+            {
+                _pendingMenuVideoPauseRetries = 0;
+            }
+            else
+            {
+                int frame = Time.frameCount;
+                if (frame - _lastMenuVideoRetryFrame >= IdleCheckFrameInterval)
+                {
+                    _lastMenuVideoRetryFrame = frame;
+                    _pendingMenuVideoPauseRetries--;
+                    PauseMenuVideos();
+                }
+            }
+        }
 
         if (RuntimeGate.IsRaidFeatureOn(Settings.EnableRenderingAndRaidFixes, Settings.SortOpaqueByMaterial))
         {
@@ -150,7 +174,7 @@ internal static class RaidFixes
 
         if (RuntimeGate.IsRaidFeatureOn(Settings.EnableRenderingAndRaidFixes, Settings.TrimIdleGpuPasses))
         {
-            PollDisabledCcGrayscale();
+            PollDisabledScreenEffects();
 
             int frame = Time.frameCount;
             if (frame - _lastIdleCheckFrame >= IdleCheckFrameInterval)
@@ -207,6 +231,7 @@ internal static class RaidFixes
         CameraLastCullFrame.Clear();
         InactiveAmbientCamIds.Clear();
         LandedAirdropIds.Clear();
+        _pendingMenuVideoPauseRetries = 0;
 
         _log = null;
         _initialized = false;
@@ -216,6 +241,46 @@ internal static class RaidFixes
     // 1. Menu Video Pause (intentionally exempt from DisableAllFixes A/B pause)
     // =========================================================================
 
+    private static void InstallMenuVideoPatches(Harmony harmony)
+    {
+        try
+        {
+            PatchPostfix(
+                harmony,
+                AccessTools.Method(
+                    typeof(VideoEnvironmentUIRoot),
+                    nameof(VideoEnvironmentUIRoot.Init),
+                    new[] { typeof(Camera), typeof(IReadOnlyCollection<EEventType>), typeof(bool), typeof(ESessionMode) }),
+                nameof(VideoEnvironmentUIRootInitPostfix));
+        }
+        catch (Exception ex)
+        {
+            RuntimeGate.Fail(Settings.PauseHiddenMenuVideos, ex, nameof(InstallMenuVideoPatches));
+        }
+    }
+
+    private static void VideoEnvironmentUIRootInitPostfix(VideoEnvironmentUIRoot __instance)
+    {
+        if (__instance == null || !RuntimeGate.InRaid || RuntimeGate.InHideout || !IsMenuVideoPauseEnabled())
+            return;
+
+        // If any VideoPlayer inside the newly initialized root is still asynchronously preparing
+        // at Init() return time, schedule bounded Tick() retries so it pauses once prepared.
+        try
+        {
+            PauseVideoRootPlayers(__instance);
+            if (HasUnpausedActiveMenuVideo(__instance))
+            {
+                _pendingMenuVideoPauseRetries = 30;
+                _lastMenuVideoRetryFrame = Time.frameCount;
+            }
+        }
+        catch (Exception ex)
+        {
+            RuntimeGate.Fail(Settings.PauseHiddenMenuVideos, ex, nameof(VideoEnvironmentUIRootInitPostfix));
+        }
+    }
+
     private static bool IsMenuVideoPauseEnabled()
     {
         if (Settings.EnableRenderingAndRaidFixes == null || Settings.PauseHiddenMenuVideos == null)
@@ -223,30 +288,46 @@ internal static class RaidFixes
         if (!Settings.EnableRenderingAndRaidFixes.Value || !Settings.PauseHiddenMenuVideos.Value)
             return false;
         return !RuntimeGate.IsFailed(Settings.EnableRenderingAndRaidFixes)
-            && !RuntimeGate.IsFailed(Settings.PauseHiddenMenuVideos);
+            && !RuntimeGate.IsUnavailable(Settings.EnableRenderingAndRaidFixes)
+            && !RuntimeGate.IsFailed(Settings.PauseHiddenMenuVideos)
+            && !RuntimeGate.IsUnavailable(Settings.PauseHiddenMenuVideos);
     }
 
     private static void PauseMenuVideos()
     {
         try
         {
+            bool inspectedEnvironmentUi = false;
             if (MonoBehaviourSingleton<EnvironmentUI>.Instantiated)
             {
                 EnvironmentUI? envUi = MonoBehaviourSingleton<EnvironmentUI>.Instance;
                 if (envUi != null)
                 {
+                    inspectedEnvironmentUi = true;
+
                     VideoPlayer[] envPlayers = envUi.GetComponentsInChildren<VideoPlayer>(includeInactive: false);
                     for (int i = 0; i < envPlayers.Length; i++)
                         TryPauseMenuVideo(envPlayers[i]);
+
+                    // EnvironmentUI parents both _currentEnvironment and VideoEnvironmentUIRoot._videoHolderGameObject
+                    // under its own transform; scanning its tiny subtree avoids a ~165 ms full-object-table scan.
+                    VideoEnvironmentUIRoot[] envRoots = envUi.GetComponentsInChildren<VideoEnvironmentUIRoot>(includeInactive: true);
+                    for (int i = 0; i < envRoots.Length; i++)
+                        PauseVideoRootPlayers(envRoots[i]);
 
                     if (envUi._currentEnvironment is VideoEnvironmentUIRoot currentVideoRoot)
                         PauseVideoRootPlayers(currentVideoRoot);
                 }
             }
 
-            VideoEnvironmentUIRoot[] roots = UnityEngine.Object.FindObjectsOfType<VideoEnvironmentUIRoot>(includeInactive: true);
-            for (int i = 0; i < roots.Length; i++)
-                PauseVideoRootPlayers(roots[i]);
+            if (!inspectedEnvironmentUi)
+            {
+                VideoEnvironmentUIRoot[] activeRoots = UnityEngine.Object.FindObjectsByType<VideoEnvironmentUIRoot>(
+                    FindObjectsInactive.Exclude,
+                    FindObjectsSortMode.None);
+                for (int i = 0; i < activeRoots.Length; i++)
+                    PauseVideoRootPlayers(activeRoots[i]);
+            }
         }
         catch (Exception ex)
         {
@@ -271,6 +352,35 @@ internal static class RaidFixes
             for (int i = 0; i < holderPlayers.Length; i++)
                 TryPauseMenuVideo(holderPlayers[i]);
         }
+    }
+
+    private static bool HasUnpausedActiveMenuVideo(VideoEnvironmentUIRoot? root)
+    {
+        if (root == null)
+            return false;
+
+        if (root._videoPlayers != null)
+        {
+            for (int i = 0; i < root._videoPlayers.Length; i++)
+            {
+                VideoPlayer? vp = root._videoPlayers[i];
+                if (vp != null && vp.isActiveAndEnabled && !PausedMenuVideoIds.Contains(vp.GetInstanceID()))
+                    return true;
+            }
+        }
+
+        if (root._videoHolderGameObject != null)
+        {
+            VideoPlayer[] holderPlayers = root._videoHolderGameObject.GetComponentsInChildren<VideoPlayer>(includeInactive: false);
+            for (int i = 0; i < holderPlayers.Length; i++)
+            {
+                VideoPlayer? vp = holderPlayers[i];
+                if (vp != null && vp.isActiveAndEnabled && !PausedMenuVideoIds.Contains(vp.GetInstanceID()))
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     private static void TryPauseMenuVideo(VideoPlayer? vp)
@@ -339,6 +449,14 @@ internal static class RaidFixes
                 harmony,
                 AccessTools.Method(typeof(BotCreatorClient), nameof(BotCreatorClient.SwitchBotVisual), new[] { typeof(BotOwner), typeof(bool) }),
                 nameof(SwitchBotVisualPostfix));
+
+            PatchFinalizer(
+                harmony,
+                AccessTools.Method(
+                    typeof(BotCreatorClient),
+                    nameof(BotCreatorClient.method_3),
+                    new[] { typeof(BotZone), typeof(BotOwner), typeof(Action<BotOwner>), typeof(Func<BotOwner, BotZone, BotsGroup>) }),
+                nameof(BotCreatorMethod3Finalizer));
 
             PatchPostfix(
                 harmony,
@@ -461,6 +579,25 @@ internal static class RaidFixes
         }
     }
 
+    private static Exception? BotCreatorMethod3Finalizer(BotCreatorClient __instance, BotOwner bot, Exception? __exception)
+    {
+        if (__exception != null
+            && RuntimeGate.IsRaidFeatureOn(Settings.EnableRenderingAndRaidFixes, Settings.FixAmbientAndSpawnLeaks))
+        {
+            try
+            {
+                if (__instance != null && bot != null && bot.GetPlayer != null)
+                    __instance._botRenders?.Remove(bot.GetPlayer);
+            }
+            catch (Exception ex)
+            {
+                RuntimeGate.Fail(Settings.FixAmbientAndSpawnLeaks, ex, nameof(BotCreatorMethod3Finalizer));
+            }
+        }
+
+        return __exception;
+    }
+
     private static void SpawnDelaysDisposePostfix(SpawnDelaysService __instance)
     {
         if (!RuntimeGate.IsRaidFeatureOn(Settings.EnableRenderingAndRaidFixes, Settings.FixAmbientAndSpawnLeaks))
@@ -505,7 +642,7 @@ internal static class RaidFixes
 
             Rigidbody? rb = __instance.SyncObjectRigidbody;
             if (rb != null)
-                PhysicsExtensions.UpdateController.UnsupportRigidbody(rb);
+                ReleaseAirdropRigidbody(rb, syncTransformsFirst: true);
         }
         catch (Exception ex)
         {
@@ -529,12 +666,40 @@ internal static class RaidFixes
 
             Rigidbody? rb = __instance.SyncObjectRigidbody;
             if (rb != null)
-                PhysicsExtensions.UpdateController.UnsupportRigidbody(rb);
+                ReleaseAirdropRigidbody(rb, syncTransformsFirst: false);
         }
         catch (Exception ex)
         {
             RuntimeGate.Fail(Settings.FixAmbientAndSpawnLeaks, ex, nameof(ServerAirDropReturnToPoolPostfix));
         }
+    }
+
+    private static void ReleaseAirdropRigidbody(Rigidbody rb, bool syncTransformsFirst)
+    {
+        if (!PhysicsExtensions.UpdateController._enabled)
+            return;
+
+        List<PhysicsExtensions.UpdateController.RigidbodyData>? list = PhysicsExtensions.UpdateController._rigidbodies;
+        if (list == null || list.Count == 0)
+            return;
+
+        int matches = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i].rigidbody == rb)
+                matches++;
+        }
+
+        if (matches == 0)
+            return;
+
+        // Flush final landed crate transforms into PhysX before releasing simulation support,
+        // and drain any duplicate SupportRigidbody registrations cleanly.
+        if (syncTransformsFirst)
+            PhysicsExtensions.SyncTransforms();
+
+        for (int i = 0; i < matches; i++)
+            PhysicsExtensions.UpdateController.UnsupportRigidbody(rb);
     }
 
     // =========================================================================
@@ -628,9 +793,10 @@ internal static class RaidFixes
         }
     }
 
-    private static void DistantShadowUpdatePostfix(DistantShadow __instance)
+    private static void DistantShadowUpdatePostfix(DistantShadow __instance, bool __runOriginal)
     {
-        if (!RuntimeGate.InRaid
+        if (!__runOriginal
+            || !RuntimeGate.InRaid
             || !RuntimeGate.IsRaidFeatureOn(Settings.EnableRenderingAndRaidFixes, Settings.TrimIdleGpuPasses))
         {
             return;
@@ -683,6 +849,11 @@ internal static class RaidFixes
 
     private static void DistortAddRendererPrefix()
     {
+        WakeDisabledDistortFx();
+    }
+
+    private static void WakeDisabledDistortFx()
+    {
         if (DisabledDistortFx.Count == 0)
             return;
 
@@ -703,11 +874,8 @@ internal static class RaidFixes
         }
     }
 
-    private static void PollDisabledCcGrayscale()
+    private static void PollDisabledScreenEffects()
     {
-        if (DisabledCcGrayscale.Count == 0)
-            return;
-
         for (int i = DisabledCcGrayscale.Count - 1; i >= 0; i--)
         {
             if (!DisabledCcGrayscale[i].TryGetTarget(out CC_Grayscale? cc) || cc == null)
@@ -716,12 +884,52 @@ internal static class RaidFixes
                 continue;
             }
 
+            int id = cc.GetInstanceID();
+            if (!DisabledScreenEffects.ContainsKey(id))
+            {
+                DisabledCcGrayscale.RemoveAt(i);
+                continue;
+            }
+
             if (cc.amount != 0f)
             {
-                if (DisabledScreenEffects.Remove(cc.GetInstanceID()) && !cc.enabled)
+                if (DisabledScreenEffects.Remove(id) && !cc.enabled)
                     cc.enabled = true;
                 DisabledCcGrayscale.RemoveAt(i);
             }
+        }
+
+        // PostprocessGrayscale._effectAmount is a public serialized field with no managed callers
+        // of Posteffect.set_EffectAmount, so poll it every frame alongside CC_Grayscale.
+        for (int i = DisabledPostGrayscale.Count - 1; i >= 0; i--)
+        {
+            if (!DisabledPostGrayscale[i].TryGetTarget(out PostprocessGrayscale? pg) || pg == null)
+            {
+                DisabledPostGrayscale.RemoveAt(i);
+                continue;
+            }
+
+            int id = pg.GetInstanceID();
+            if (!DisabledScreenEffects.ContainsKey(id))
+            {
+                DisabledPostGrayscale.RemoveAt(i);
+                continue;
+            }
+
+            if (Math.Abs(pg._effectAmount) >= Mathf.Epsilon)
+            {
+                if (DisabledScreenEffects.Remove(id) && !pg.enabled)
+                    pg.enabled = true;
+                DisabledPostGrayscale.RemoveAt(i);
+            }
+        }
+
+        // Also poll DistortNBlurRenderers.Count in case AddRenderer was inlined or bypassed.
+        if (DisabledDistortFx.Count > 0
+            && DistortCameraFX.DistortNBlurRenderers != null
+            && DistortCameraFX.DistortNBlurRenderers.Count > 0)
+        {
+            WakeDisabledDistortFx();
         }
     }
 
@@ -780,7 +988,10 @@ internal static class RaidFixes
                 }
 
                 if (pg.enabled && pg.EffectMaterial != null && Math.Abs(pg.EffectAmount) < Mathf.Epsilon)
-                    DisableTrackedEffect(pg);
+                {
+                    if (DisableTrackedEffect(pg))
+                        DisabledPostGrayscale.Add(new WeakReference<PostprocessGrayscale>(pg));
+                }
             }
 
             for (int i = TrackedCcGrayscale.Count - 1; i >= 0; i--)
@@ -915,6 +1126,7 @@ internal static class RaidFixes
             DisabledScreenEffects.Clear();
             DisabledDistortFx.Clear();
             DisabledCcGrayscale.Clear();
+            DisabledPostGrayscale.Clear();
         }
     }
 
@@ -1033,7 +1245,7 @@ internal static class RaidFixes
 
         try
         {
-            Player? owner = __instance.GetComponentInParent<Player>();
+            IPlayer? owner = __instance.GetComponentInParent<IPlayer>();
             if (owner == null || owner.IsYourPlayer)
             {
                 // Restore immediately if the local player picked up and fired a bot's weapon.
@@ -1143,5 +1355,14 @@ internal static class RaidFixes
         MethodInfo postfix = AccessTools.Method(typeof(RaidFixes), postfixName)
             ?? throw new MissingMethodException(typeof(RaidFixes).FullName, postfixName);
         harmony.Patch(target, postfix: new HarmonyMethod(postfix));
+    }
+
+    private static void PatchFinalizer(Harmony harmony, MethodBase? target, string finalizerName)
+    {
+        if (target == null)
+            throw new MissingMethodException($"Target method missing for {finalizerName}.");
+        MethodInfo finalizer = AccessTools.Method(typeof(RaidFixes), finalizerName)
+            ?? throw new MissingMethodException(typeof(RaidFixes).FullName, finalizerName);
+        harmony.Patch(target, finalizer: new HarmonyMethod(finalizer));
     }
 }

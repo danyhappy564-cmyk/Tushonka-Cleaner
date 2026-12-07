@@ -15,12 +15,15 @@ namespace Tushonka.Cleaner.Client.EngineFixes.Systems;
 
 /// <summary>
 /// Clean-room raid GC pause controller with automatic heap-growth safety valve (RaidGcMath)
-/// paired with bounded 20 ms Manual-mode inventory incremental GC coordination wrapping
-/// SPT.Custom's MemoryCollectionPatch on MenuTaskBar.OnScreenChanged.
+/// paired with bounded Manual-mode inventory incremental GC coordination prefixing
+/// SPT.Custom's MemoryCollectionPatch.PatchPostfix directly (20 ms opening slice
+/// followed by paced 8 ms continuation slices while Inventory remains open so large 6+ GB
+/// modded heaps complete incremental cycles without mid-fight stutters or global unpatching).
 /// </summary>
 internal static class RaidGcController
 {
     private const ulong InventorySliceBudgetNanoseconds = 20_000_000UL;
+    private const ulong InventoryContinuationBudgetNanoseconds = 8_000_000UL;
     private const float HeadroomCheckIntervalSec = 2f;
     private const string SptPatchSignature = "SPT.Custom.Patches.MemoryCollectionPatch:PatchPostfix";
     private const string InventoryGcHarmonyId = "com.odt.enginefixes.invgc";
@@ -36,20 +39,24 @@ internal static class RaidGcController
 
     // Raid GC pause state
     private static bool _wePausedGc;
+    private static bool _loggedInsufficientRam;
+    private static bool _ramThresholdChecked;
     private static long _raidBaselineBytes;
     private static float _lastHeadroomCheckTime;
+    private static int _externalEnabledUnchangedChecks;
 
-    // SPT.Custom MemoryCollectionPatch wrapper state
+    // SPT.Custom MemoryCollectionPatch prefix state
     private static bool _inventoryWrapAttempted;
     private static Harmony? _invGcHarmony;
-    private static MethodBase? _onScreenChangedMethod;
-    private static MethodInfo? _sptPostfixMethod;
-    private static string? _sptPatchOwner;
-    private static int _sptPatchPriority = Priority.Normal;
-    private static Action<EEftScreenType>? _sptDelegate;
     private static long _invBaselineBytes;
     private static double _lastSliceTime = -1000.0;
     private static int _lastGcCount;
+    private static bool _inventoryCycleInProgress;
+    private static bool _inInventoryScreen;
+    private static int _visitSlicesRun;
+    private static double _visitLastStepTime = -1000.0;
+    private static int _visitLastStepFrame = -1;
+    private static long _cycleStartBytes;
 
     public static void Init(Harmony harmony, ManualLogSource log)
     {
@@ -75,8 +82,10 @@ internal static class RaidGcController
         _raidBaselineBytes = heapBytes;
         _invBaselineBytes = heapBytes;
         _lastHeadroomCheckTime = Time.unscaledTime;
+        _externalEnabledUnchangedChecks = 0;
         _lastSliceTime = -1000.0;
         _lastGcCount = GC.CollectionCount(0);
+        ResetInventoryCycleState();
 
         Apply();
     }
@@ -90,14 +99,26 @@ internal static class RaidGcController
         _raidBaselineBytes = 0L;
         _invBaselineBytes = 0L;
         _lastHeadroomCheckTime = 0f;
+        _externalEnabledUnchangedChecks = 0;
         _lastSliceTime = -1000.0;
         _lastGcCount = GC.CollectionCount(0);
+        ResetInventoryCycleState();
     }
 
     public static void Tick()
     {
         if (!_initialized || RuntimeGate.IsHeadless)
             return;
+
+        // One-shot check once backend /client/settings populates EFT's RAM floor (25 GB) so a
+        // pre-enabled PauseRaidGc config warns and annotates F12 in Main Menu rather than waiting
+        // until raid entry.
+        if (!_ramThresholdChecked && InGameMemoryManagement.Settings.GigabytesRequiredToDisableGCDuringRaid > 0)
+        {
+            _ramThresholdChecked = true;
+            if (IsPauseToggleUserRequested() && !HasSufficientRam())
+                NotifyInsufficientRamIfNeeded();
+        }
 
         if (!RuntimeGate.InRaid || RuntimeGate.InHideout || !RuntimeGate.IsRaidToggleOn(Settings.PauseRaidGc))
         {
@@ -107,30 +128,65 @@ internal static class RaidGcController
 
         if (!HasSufficientRam())
         {
+            NotifyInsufficientRamIfNeeded();
             RestoreGcEnabledIfPaused();
             return;
         }
 
         float now = Time.unscaledTime;
+
+        if (_inventoryCycleInProgress && _inInventoryScreen)
+            TryStepInventoryContinuation(now);
+
         if (now - _lastHeadroomCheckTime < HeadroomCheckIntervalSec)
             return;
         _lastHeadroomCheckTime = now;
 
         try
         {
-            // If GC was re-enabled externally (e.g., CoordinateInventoryGc off), re-pause once a cycle completes.
+            // If GC was re-enabled externally (e.g., CoordinateInventoryGc off or another mod),
+            // re-pause immediately once a collection completes, or after consecutive unchanged
+            // headroom checks so GCMode cannot stay stuck Enabled forever and bypass PauseRaidGc
+            // and the headroom safety valve.
             int gcNow = GC.CollectionCount(0);
             if (_wePausedGc && GarbageCollector.GCMode == GarbageCollector.Mode.Enabled)
             {
+                bool gcChanged = gcNow != _lastGcCount;
+                if (!gcChanged)
+                    _externalEnabledUnchangedChecks++;
+
+                if (RaidGcMath.ShouldRepauseAfterExternalEnable(gcChanged, _externalEnabledUnchangedChecks))
+                {
+                    _externalEnabledUnchangedChecks = 0;
+                    if (gcChanged)
+                    {
+                        long postGcBytes = GetManagedHeapBytes();
+                        _raidBaselineBytes = postGcBytes;
+                        _invBaselineBytes = postGcBytes;
+                        _lastGcCount = gcNow;
+                        ResetInventoryCycleState();
+                    }
+                    GarbageCollector.GCMode = GarbageCollector.Mode.Disabled;
+                }
+                else
+                {
+                    return;
+                }
+            }
+            else
+            {
+                _externalEnabledUnchangedChecks = 0;
                 if (gcNow != _lastGcCount)
                 {
                     long postGcBytes = GetManagedHeapBytes();
+                    _lastGcCount = gcNow;
                     _raidBaselineBytes = postGcBytes;
                     _invBaselineBytes = postGcBytes;
-                    _lastGcCount = gcNow;
-                    GarbageCollector.GCMode = GarbageCollector.Mode.Disabled;
+                    if (!_inInventoryScreen)
+                        ResetInventoryCycleState();
+                    else
+                        _inventoryCycleInProgress = false;
                 }
-                return;
             }
 
             if (GarbageCollector.GCMode != GarbageCollector.Mode.Disabled)
@@ -159,6 +215,7 @@ internal static class RaidGcController
                 _raidBaselineBytes = afterBytes;
                 _invBaselineBytes = afterBytes;
                 _lastGcCount = GC.CollectionCount(0);
+                ResetInventoryCycleState();
 
                 if (RuntimeGate.InRaid
                     && !RuntimeGate.InHideout
@@ -187,10 +244,14 @@ internal static class RaidGcController
         if (!_initialized || RuntimeGate.IsHeadless)
             return;
 
+        bool sufficientRam = HasSufficientRam();
+        if (IsPauseToggleUserRequested() && !sufficientRam)
+            NotifyInsufficientRamIfNeeded();
+
         bool wantPaused = RuntimeGate.InRaid
             && !RuntimeGate.InHideout
             && RuntimeGate.IsRaidToggleOn(Settings.PauseRaidGc)
-            && HasSufficientRam();
+            && sufficientRam;
 
         if (wantPaused)
         {
@@ -205,6 +266,7 @@ internal static class RaidGcController
                         _invBaselineBytes = heapBytes;
 
                     _lastGcCount = GC.CollectionCount(0);
+                    _externalEnabledUnchangedChecks = 0;
                     GarbageCollector.GCMode = GarbageCollector.Mode.Disabled;
                     _wePausedGc = true;
                 }
@@ -229,15 +291,32 @@ internal static class RaidGcController
         _raidBaselineBytes = 0L;
         _invBaselineBytes = 0L;
         _lastHeadroomCheckTime = 0f;
+        _externalEnabledUnchangedChecks = 0;
+        _loggedInsufficientRam = false;
+        _ramThresholdChecked = false;
         _lastSliceTime = -1000.0;
         _lastGcCount = 0;
+        ResetInventoryCycleState();
         _inventoryWrapAttempted = false;
         _log = null;
         _initialized = false;
     }
 
+    private static void ResetInventoryCycleState()
+    {
+        _inventoryCycleInProgress = false;
+        _inInventoryScreen = false;
+        _visitSlicesRun = 0;
+        _visitLastStepTime = -1000.0;
+        _visitLastStepFrame = -1;
+        _cycleStartBytes = 0L;
+    }
+
     private static void RestoreGcEnabledIfPaused()
     {
+        ResetInventoryCycleState();
+        _externalEnabledUnchangedChecks = 0;
+
         if (!_wePausedGc)
             return;
 
@@ -256,9 +335,38 @@ internal static class RaidGcController
         }
     }
 
+    private static bool IsPauseToggleUserRequested()
+    {
+        return !RuntimeGate.DisabledAll
+            && Settings.PauseRaidGc != null
+            && Settings.PauseRaidGc.Value
+            && !RuntimeGate.IsFailed(Settings.PauseRaidGc)
+            && !RuntimeGate.IsUnavailable(Settings.PauseRaidGc);
+    }
+
     private static bool HasSufficientRam()
     {
         return InGameMemoryManagement.CurrentMemorySize >= InGameMemoryManagement.Settings.GigabytesRequiredToDisableGCDuringRaid;
+    }
+
+    private static void NotifyInsufficientRamIfNeeded()
+    {
+        if (_loggedInsufficientRam || Settings.PauseRaidGc == null)
+            return;
+
+        int requiredGb = InGameMemoryManagement.Settings.GigabytesRequiredToDisableGCDuringRaid;
+        if (requiredGb <= 0)
+            return;
+
+        float detectedGb = InGameMemoryManagement.CurrentMemorySize;
+        if (detectedGb >= requiredGb)
+            return;
+
+        _loggedInsufficientRam = true;
+        string reason = $"requires >= {requiredGb} GB usable RAM (detected {detectedGb:F1} GB)";
+        _log?.LogWarning($"[RaidGcController] PauseRaidGc {reason}; keeping normal GC active.");
+        RuntimeGate.MarkUnavailable(Settings.PauseRaidGc, reason);
+        RuntimeGate.QueueWarning($"EngineFixes: Raid GC Pause requires >= {requiredGb} GB usable RAM (detected {detectedGb:F1} GB); keeping normal GC active.");
     }
 
     private static long GetManagedHeapBytes()
@@ -277,91 +385,39 @@ internal static class RaidGcController
 
         try
         {
-            MethodInfo? onScreenChanged = AccessTools.Method(
-                "EFT.UI.MenuTaskBar:OnScreenChanged",
-                new[] { typeof(EEftScreenType) });
             MethodInfo? sptPostfix = AccessTools.Method(
                 SptPatchSignature,
                 new[] { typeof(EEftScreenType) });
 
-            if (onScreenChanged == null || sptPostfix == null)
+            if (sptPostfix == null)
             {
                 if (!_inventoryWrapAttempted && Settings.DetailedPatchLogging.Value)
-                    _log?.LogInfo($"[RaidGcController] Inventory GC wrap deferred: {SptPatchSignature} or MenuTaskBar.OnScreenChanged not found.");
+                    _log?.LogInfo($"[RaidGcController] Inventory GC hook deferred: {SptPatchSignature} not found.");
                 _inventoryWrapAttempted = true;
                 return;
             }
 
-            Patches? patchInfo = Harmony.GetPatchInfo(onScreenChanged);
-            Patch? sptPatch = null;
-            if (patchInfo?.Postfixes != null)
-            {
-                foreach (Patch p in patchInfo.Postfixes)
-                {
-                    if (p.PatchMethod == sptPostfix)
-                    {
-                        sptPatch = p;
-                        break;
-                    }
-                }
-            }
-
-            if (sptPatch == null)
-            {
-                if (!_inventoryWrapAttempted && Settings.DetailedPatchLogging.Value)
-                    _log?.LogInfo("[RaidGcController] Inventory GC wrap deferred: SPT.Custom MemoryCollectionPatch is not yet patched on MenuTaskBar.OnScreenChanged.");
-                _inventoryWrapAttempted = true;
-                return;
-            }
-
-            Action<EEftScreenType> sptDelegate = (Action<EEftScreenType>)Delegate.CreateDelegate(
-                typeof(Action<EEftScreenType>),
-                sptPostfix);
-
-            MethodInfo? ourPostfix = AccessTools.Method(
+            MethodInfo? ourPrefix = AccessTools.Method(
                 typeof(RaidGcController),
-                nameof(OnScreenChangedPostfix),
-                new[] { typeof(EEftScreenType) });
-            if (ourPostfix == null)
+                nameof(MemoryCollectionPatchPrefix));
+            if (ourPrefix == null)
                 return;
 
+            // Prefix SPT.Custom.Patches.MemoryCollectionPatch.PatchPostfix directly instead of
+            // globally unpatching MenuTaskBar.OnScreenChanged, so other mods that hook or prefix
+            // MemoryCollectionPatch compose cleanly via Harmony priority and __runOriginal.
             Harmony harmony = new Harmony(InventoryGcHarmonyId);
-            harmony.Unpatch(onScreenChanged, sptPostfix);
-            try
-            {
-                harmony.Patch(
-                    onScreenChanged,
-                    postfix: new HarmonyMethod(ourPostfix) { priority = sptPatch.priority });
-            }
-            catch
-            {
-                // Roll back SPT's MemoryCollectionPatch cleanly if installing our wrapper fails.
-                try
-                {
-                    Harmony restoreHarmony = new Harmony(sptPatch.owner ?? "com.spt.custom");
-                    restoreHarmony.Patch(
-                        onScreenChanged,
-                        postfix: new HarmonyMethod(sptPostfix) { priority = sptPatch.priority });
-                }
-                catch
-                {
-                    // Best-effort rollback before propagating to RuntimeGate.Fail.
-                }
-                throw;
-            }
+            harmony.Patch(
+                sptPostfix,
+                prefix: new HarmonyMethod(ourPrefix));
 
             _invGcHarmony = harmony;
-            _onScreenChangedMethod = onScreenChanged;
-            _sptPostfixMethod = sptPostfix;
-            _sptPatchOwner = sptPatch.owner;
-            _sptPatchPriority = sptPatch.priority;
-            _sptDelegate = sptDelegate;
             _lastGcCount = GC.CollectionCount(0);
             InventoryTargetResolved = true;
             _inventoryWrapAttempted = true;
 
             if (Settings.DetailedPatchLogging.Value)
-                _log?.LogInfo("[RaidGcController] Wrapped SPT.Custom MemoryCollectionPatch for 20 ms Manual inventory GC slices.");
+                _log?.LogInfo("[RaidGcController] Prefixed SPT.Custom MemoryCollectionPatch.PatchPostfix for 20 ms Manual inventory GC slices.");
         }
         catch (Exception ex)
         {
@@ -373,118 +429,254 @@ internal static class RaidGcController
     {
         try
         {
-            if (_invGcHarmony != null)
-            {
-                _invGcHarmony.UnpatchSelf();
-                if (_onScreenChangedMethod != null && _sptPostfixMethod != null)
-                {
-                    new Harmony(_sptPatchOwner ?? "com.SPT.custom").Patch(
-                        _onScreenChangedMethod,
-                        postfix: new HarmonyMethod(_sptPostfixMethod) { priority = _sptPatchPriority });
-                }
-            }
+            _invGcHarmony?.UnpatchSelf();
         }
         catch (Exception ex)
         {
-            _log?.LogWarning($"[RaidGcController] Error restoring SPT MemoryCollectionPatch on shutdown: {ex.Message}");
+            _log?.LogWarning($"[RaidGcController] Error unpatching SPT MemoryCollectionPatch prefix on shutdown: {ex.Message}");
         }
         finally
         {
             _invGcHarmony = null;
-            _onScreenChangedMethod = null;
-            _sptPostfixMethod = null;
-            _sptPatchOwner = null;
-            _sptDelegate = null;
             InventoryTargetResolved = false;
         }
     }
 
-    private static void OnScreenChangedPostfix(EEftScreenType eftScreenType)
+    private static bool IsCurrentlyInInventoryScreen()
     {
-        if (eftScreenType != EEftScreenType.Inventory
-            || !RuntimeGate.InRaid
+        EftScreenManager? mgr = EftScreenManager._instance;
+        return mgr != null
+            && mgr.CurrentScreenController != null
+            && mgr.CurrentScreenController.ScreenType == EEftScreenType.Inventory;
+    }
+
+    private static void TryStepInventoryContinuation(double now)
+    {
+        if (!_inventoryCycleInProgress || !_inInventoryScreen)
+            return;
+
+        if (!Settings.CoordinateInventoryGc.Value
+            || RuntimeGate.IsFailed(Settings.CoordinateInventoryGc)
+            || RuntimeGate.IsUnavailable(Settings.CoordinateInventoryGc))
+        {
+            _inInventoryScreen = false;
+            return;
+        }
+
+        if (!IsCurrentlyInInventoryScreen())
+        {
+            _inInventoryScreen = false;
+            return;
+        }
+
+        if (GarbageCollector.GCMode != GarbageCollector.Mode.Disabled || !GarbageCollector.isIncremental)
+            return;
+
+        try
+        {
+            int gcBefore = GC.CollectionCount(0);
+            if (gcBefore != _lastGcCount)
+            {
+                long postBytes = GetManagedHeapBytes();
+                _lastGcCount = gcBefore;
+                _invBaselineBytes = postBytes;
+                _raidBaselineBytes = postBytes;
+                _inventoryCycleInProgress = false;
+                return;
+            }
+
+            if (_visitSlicesRun == 0
+                && !RaidGcMath.ShouldResumeInventoryCycle(now, _lastSliceTime, Settings.InventoryGcCooldownSec.Value))
+            {
+                return;
+            }
+
+            if (!RaidGcMath.ShouldStepInventoryContinuation(
+                _inventoryCycleInProgress,
+                _inInventoryScreen,
+                _visitSlicesRun,
+                now,
+                _visitLastStepTime,
+                Time.frameCount,
+                _visitLastStepFrame))
+            {
+                return;
+            }
+
+            RunInventorySlice(
+                InventoryContinuationBudgetNanoseconds,
+                now,
+                GetManagedHeapBytes(),
+                gcBefore,
+                isOpeningSlice: false);
+        }
+        catch (Exception ex)
+        {
+            ResetInventoryCycleState();
+            RuntimeGate.Fail(Settings.CoordinateInventoryGc, ex, nameof(TryStepInventoryContinuation));
+        }
+    }
+
+    private static void RunInventorySlice(
+        ulong budgetNs,
+        double now,
+        long usedBytes,
+        int gcBefore,
+        bool isOpeningSlice)
+    {
+        bool moreWork;
+        GarbageCollector.Mode prevMode = GarbageCollector.GCMode;
+        try
+        {
+            GarbageCollector.GCMode = GarbageCollector.Mode.Manual;
+            moreWork = GarbageCollector.CollectIncremental(budgetNs);
+        }
+        finally
+        {
+            GarbageCollector.GCMode = prevMode;
+        }
+
+        InventorySlicesRun++;
+        _visitSlicesRun++;
+        _lastSliceTime = now;
+        _visitLastStepTime = now;
+        _visitLastStepFrame = Time.frameCount;
+
+        int gcAfter = GC.CollectionCount(0);
+        bool collectionIncremented = gcAfter != gcBefore;
+        bool cycleDone = !moreWork || collectionIncremented;
+        _lastGcCount = gcAfter;
+
+        if (cycleDone)
+        {
+            _inventoryCycleInProgress = false;
+            long afterBytes = GetManagedHeapBytes();
+            _invBaselineBytes = afterBytes;
+            if (collectionIncremented)
+            {
+                InventoryCyclesCompleted++;
+                _raidBaselineBytes = afterBytes;
+            }
+
+            if (Settings.DetailedPatchLogging.Value)
+            {
+                long startMb = (_cycleStartBytes > 0L ? _cycleStartBytes : usedBytes) >> 20;
+                _log?.LogInfo(
+                    $"[RaidGcController] Inventory GC cycle finished after {_visitSlicesRun} slice(s) (managed heap {startMb} -> {afterBytes >> 20} MB, collected: {collectionIncremented}).");
+            }
+        }
+        else
+        {
+            _inventoryCycleInProgress = true;
+            if (isOpeningSlice && Settings.DetailedPatchLogging.Value)
+            {
+                _log?.LogInfo(
+                    $"[RaidGcController] Inventory GC slice started (managed heap {usedBytes >> 20} MB; continuing in 8 ms slices while inventory stays open).");
+            }
+        }
+    }
+
+    private static bool MemoryCollectionPatchPrefix(bool __runOriginal, EEftScreenType eftScreenType)
+    {
+        if (!__runOriginal)
+        {
+            _inInventoryScreen = false;
+            return false;
+        }
+
+        if (eftScreenType != EEftScreenType.Inventory)
+        {
+            _inInventoryScreen = false;
+            return true;
+        }
+
+        if (!RuntimeGate.InRaid
             || RuntimeGate.InHideout
             || !RuntimeGate.IsRaidToggleOn(Settings.PauseRaidGc)
             || !Settings.CoordinateInventoryGc.Value
-            || RuntimeGate.IsFailed(Settings.CoordinateInventoryGc))
+            || RuntimeGate.IsFailed(Settings.CoordinateInventoryGc)
+            || RuntimeGate.IsUnavailable(Settings.CoordinateInventoryGc))
         {
-            _sptDelegate?.Invoke(eftScreenType);
-            return;
+            _inInventoryScreen = false;
+            return true;
         }
 
         try
         {
             if (!HasSufficientRam())
             {
-                _sptDelegate?.Invoke(eftScreenType);
-                return;
+                _inInventoryScreen = false;
+                return true;
             }
 
             if (GarbageCollector.GCMode != GarbageCollector.Mode.Disabled || !GarbageCollector.isIncremental)
             {
-                _sptDelegate?.Invoke(eftScreenType);
-                return;
+                _inInventoryScreen = false;
+                return true;
             }
 
             long usedBytes = GetManagedHeapBytes();
             int gcBefore = GC.CollectionCount(0);
-            if (gcBefore != _lastGcCount || _invBaselineBytes <= 0L || usedBytes < _invBaselineBytes)
+            if (gcBefore != _lastGcCount)
             {
                 _lastGcCount = gcBefore;
+                _invBaselineBytes = usedBytes;
+                _raidBaselineBytes = usedBytes;
+                _inventoryCycleInProgress = false;
+            }
+            else if (_invBaselineBytes <= 0L || usedBytes < _invBaselineBytes)
+            {
                 _invBaselineBytes = usedBytes;
             }
 
             double now = Time.unscaledTime;
-            if (!RaidGcMath.ShouldRunInventorySlice(
-                usedBytes,
-                _invBaselineBytes,
-                now,
-                _lastSliceTime,
-                Settings.InventoryGcMinGrowthMb.Value,
-                Settings.InventoryGcCooldownSec.Value))
+            bool resuming = _inventoryCycleInProgress;
+            bool shouldRun = resuming
+                ? RaidGcMath.ShouldResumeInventoryCycle(now, _lastSliceTime, Settings.InventoryGcCooldownSec.Value)
+                : RaidGcMath.ShouldRunInventorySlice(
+                    usedBytes,
+                    _invBaselineBytes,
+                    now,
+                    _lastSliceTime,
+                    Settings.InventoryGcMinGrowthMb.Value,
+                    Settings.InventoryGcCooldownSec.Value);
+
+            if (!shouldRun)
             {
+                if (resuming)
+                {
+                    // Stay attached to the open Inventory visit so Tick() resumes continuation
+                    // slices once the 5 s resume cooldown elapses, while still skipping the
+                    // opening slice during rapid Tab mashing.
+                    _inInventoryScreen = true;
+                    _visitSlicesRun = 0;
+                }
+                else
+                {
+                    _inInventoryScreen = false;
+                }
                 InventorySlicesSkipped++;
-                return;
+                return false;
             }
 
-            GarbageCollector.Mode prevMode = GarbageCollector.GCMode;
-            try
-            {
-                GarbageCollector.GCMode = GarbageCollector.Mode.Manual;
-                GarbageCollector.CollectIncremental(InventorySliceBudgetNanoseconds);
-            }
-            finally
-            {
-                GarbageCollector.GCMode = prevMode;
-            }
+            _inInventoryScreen = true;
+            _visitSlicesRun = 0;
+            if (!resuming)
+                _cycleStartBytes = usedBytes;
 
-            InventorySlicesRun++;
-            _lastSliceTime = now;
-
-            int gcAfter = GC.CollectionCount(0);
-            bool cycleFinished = gcAfter != gcBefore;
-            _lastGcCount = gcAfter;
-            long afterBytes = cycleFinished || Settings.DetailedPatchLogging.Value
-                ? GetManagedHeapBytes()
-                : usedBytes;
-
-            if (cycleFinished)
-            {
-                InventoryCyclesCompleted++;
-                _invBaselineBytes = afterBytes;
-                _raidBaselineBytes = afterBytes;
-            }
-
-            if (Settings.DetailedPatchLogging.Value)
-            {
-                _log?.LogInfo(
-                    $"[RaidGcController] Inventory GC slice ran (managed heap {usedBytes >> 20} -> {afterBytes >> 20} MB, cycle finished: {cycleFinished}).");
-            }
+            RunInventorySlice(
+                resuming ? InventoryContinuationBudgetNanoseconds : InventorySliceBudgetNanoseconds,
+                now,
+                usedBytes,
+                gcBefore,
+                isOpeningSlice: true);
+            return false;
         }
         catch (Exception ex)
         {
-            RuntimeGate.Fail(Settings.CoordinateInventoryGc, ex, nameof(OnScreenChangedPostfix));
-            _sptDelegate?.Invoke(eftScreenType);
+            ResetInventoryCycleState();
+            RuntimeGate.Fail(Settings.CoordinateInventoryGc, ex, nameof(MemoryCollectionPatchPrefix));
+            return true;
         }
     }
 }

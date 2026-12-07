@@ -4,7 +4,7 @@ param([string]$Zig = 'F:\코딩\Index\tools\zig\zig.exe')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 & $Zig cc -target x86_64-windows-gnu -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off `
-    -shared -s -o EngineFixesNative.dll patchmem.c lodcull.c -lkernel32
+    -shared -s -o EngineFixesNative.dll patchmem.c lodcull.c dxgi_vram.c mipcombine.c -lkernel32
 if ($LASTEXITCODE -ne 0) { throw "zig cc 실패 ($LASTEXITCODE)" }
 Remove-Item -ErrorAction SilentlyContinue EngineFixesNative.lib, EngineFixesNative.pdb
 Get-Item EngineFixesNative.dll | Select-Object Name, Length

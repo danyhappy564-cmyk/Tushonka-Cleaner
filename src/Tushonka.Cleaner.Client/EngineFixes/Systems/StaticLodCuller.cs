@@ -1,20 +1,21 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 1a728fe Client/Systems/StaticLodCuller.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 4595b74 Client/Systems/StaticLodCuller.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx.Logging;
 using EFT;
 using EFT.CameraControl;
 using EFT.Interactive;
 using EFT.MovingPlatforms;
+using EFT.NextObservedPlayer;
+using EFT.SynchronizableObjects;
+using EFT.Vehicle;
 using Tushonka.Cleaner.Client.EngineFixes.Config;
 using Tushonka.Cleaner.Client.EngineFixes.Core;
 using HarmonyLib;
-using Koenigz.PerfectCulling;
 using Koenigz.PerfectCulling.EFT;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -36,9 +37,10 @@ namespace Tushonka.Cleaner.Client.EngineFixes.Systems;
 /// - Samples QualitySettings.shadowDistance and QualitySettings.lodBias in Tick() (Update),
 ///   never collapsing them on Camera.onPreCull overrides (such as DERP DisableExternalShadows
 ///   or CameraLodBiasController).
-/// - All native slot operations validate live NativePtr identity and skip lodCount >= 8 via
+/// - All native slot operations validate live NativePtr identity and skip lodCount >= 7 via
 ///   LodGroupNative.
-/// - PerfectCullingCrossSceneGroup.UpdateSwitchQueuesMT hook early-returns off the main thread.
+/// - Per-cell groups are sorted ascending by distance metric so partial-cell threshold updates
+///   run in O(1) when unchanged and O(delta) across only groups crossing the threshold.
 /// </summary>
 internal static class StaticLodCuller
 {
@@ -57,7 +59,7 @@ internal static class StaticLodCuller
     private const float TooFarSafetyMeters = 10f;
     private const float TooFarMinDistance = 30f;
 
-    // Stationary camera skip thresholds (re-evaluates whenever pose/FOV/zoom changes or PerfectCulling switches).
+    // Stationary camera skip thresholds (re-evaluates whenever pose, FOV, zoom, or settings change).
     private const float MoveEpsilonSqr = 0.04f; // 0.2 m
     private const float RotDotThreshold = 0.99999f;      // ~0.51 deg for main FOV
     private const float OpticRotDotThreshold = 0.999999f; // ~0.16 deg for zoomed optic cone
@@ -87,8 +89,6 @@ internal static class StaticLodCuller
     };
 
     private static readonly AccessTools.FieldRef<UnityEngine.Object, IntPtr>? CachedPtrRef = BindCachedPtr();
-    private static AccessTools.FieldRef<PerfectCullingCrossSceneGroup, FastArray<ushort>?>? _queueActivateRef;
-    private static AccessTools.FieldRef<PerfectCullingCrossSceneGroup, FastArray<ushort>?>? _queueDeactivateRef;
 
     private static ManualLogSource? _log;
     private static bool _initialized;
@@ -97,6 +97,7 @@ internal static class StaticLodCuller
     private static IEnumerator<bool>? _buildRoutine;
     private static bool _built;
     private static float _buildAt = -1f;
+    private static int _lastBuildStepFrame = -1;
 
     // Update()-sampled settings (protected against Camera.onPreCull temporary overrides).
     private static float _sampledShadowDistance;
@@ -111,6 +112,7 @@ internal static class StaticLodCuller
     private static float[] _cellMaxMetric = Array.Empty<float>();
     private static int[] _cellStart = Array.Empty<int>();
     private static int[] _cellGroupCount = Array.Empty<int>();
+    private static int[] _cellSplit = Array.Empty<int>();          // 0..count prefix of metric-sorted groups currently forced
     private static byte[] _cellMainViewState = Array.Empty<byte>(); // 0 = visible, 1 = culled by view
     private static byte[] _cellAppliedState = Array.Empty<byte>();  // AppliedUnforced / AppliedForced / AppliedMixed
     private static float[] _cellNear = Array.Empty<float>();
@@ -142,11 +144,12 @@ internal static class StaticLodCuller
     private static float _lastMainLodBias;
     private static bool _lastOpticActive;
     private static Camera? _lastOpticCam;
+    private static CameraLodBiasController? _lastOpticLodBiasCtrl;
     private static Vector3 _lastOpticPos;
     private static Quaternion _lastOpticRot;
     private static float _lastOpticFov;
     private static float _lastOpticAspect;
-    private static bool _dirtyFromSwitch;
+    private static float _lastOpticLodBias;
 
     // Active-camera / multi-camera compatibility state (cleared in ClearData; zero Unity refs).
     private static int _managedLayerMask;
@@ -155,6 +158,8 @@ internal static class StaticLodCuller
     public static int ManagedGroups => _groupCount;
     public static int CellCount => _cellCount;
     public static int ForcedGroups => _forcedCount;
+    public static bool IsBuilding => (_buildRoutine != null || _lastBuildStepFrame == Time.frameCount) && RuntimeGate.InRaid && IsFeatureEnabled();
+    public static bool IsPendingBuild => _initialized && RuntimeGate.InRaid && IsFeatureEnabled() && !_built;
 
     private static AccessTools.FieldRef<UnityEngine.Object, IntPtr>? BindCachedPtr()
     {
@@ -192,7 +197,7 @@ internal static class StaticLodCuller
         return LodGroupNative.IsLiveGroupForcedCulled(group);
     }
 
-    public static void Init(Harmony harmony, ManualLogSource log)
+    public static void Init(ManualLogSource log)
     {
         if (_initialized)
             return;
@@ -204,35 +209,6 @@ internal static class StaticLodCuller
             RuntimeGate.MarkUnavailable(Settings.StaticLodCull, "LODGroupManager layout unavailable");
             _initialized = true;
             return;
-        }
-
-        try
-        {
-            _queueActivateRef = AccessTools.FieldRefAccess<PerfectCullingCrossSceneGroup, FastArray<ushort>?>("_queueActivate");
-            _queueDeactivateRef = AccessTools.FieldRefAccess<PerfectCullingCrossSceneGroup, FastArray<ushort>?>("_queueDeactivate");
-        }
-        catch (Exception ex)
-        {
-            log.LogWarning($"[StaticLodCuller] PerfectCulling queue fields not bound ({ex.Message}); switch hook will invalidate unconditionally.");
-            _queueActivateRef = null;
-            _queueDeactivateRef = null;
-        }
-
-        MethodInfo? switchMethod = AccessTools.Method(
-            typeof(PerfectCullingCrossSceneGroup),
-            nameof(PerfectCullingCrossSceneGroup.UpdateSwitchQueuesMT),
-            Type.EmptyTypes);
-
-        if (switchMethod != null)
-        {
-            harmony.Patch(
-                switchMethod,
-                prefix: new HarmonyMethod(typeof(StaticLodCuller), nameof(OnSwitchQueuesPrefix)),
-                postfix: new HarmonyMethod(typeof(StaticLodCuller), nameof(OnSwitchQueuesPostfix)));
-        }
-        else
-        {
-            log.LogWarning("[StaticLodCuller] PerfectCullingCrossSceneGroup.UpdateSwitchQueuesMT not found.");
         }
 
         Camera.onPreCull += OnPreCull;
@@ -255,6 +231,13 @@ internal static class StaticLodCuller
     {
         if (!enabled || !IsFeatureEnabled())
         {
+            if (_buildRoutine != null)
+            {
+                _buildRoutine.Dispose();
+                _buildRoutine = null;
+                _buildAt = -1f;
+            }
+            CullerBuildCache.Clear();
             if (_forcedCount > 0)
                 UnforceAll();
             return;
@@ -269,6 +252,8 @@ internal static class StaticLodCuller
     {
         if (!_initialized)
             return;
+
+        CullerBuildCache.ExpireIfStale(Time.unscaledTime);
 
         // Audit P1 fix: always sample QualitySettings.shadowDistance and lodBias in Update(),
         // NEVER letting Camera.onPreCull temporary overrides (DERP / CameraLodBiasController) collapse them.
@@ -300,6 +285,7 @@ internal static class StaticLodCuller
 
         try
         {
+            _lastBuildStepFrame = Time.frameCount;
             if (!_buildRoutine.MoveNext())
             {
                 _buildRoutine.Dispose();
@@ -351,36 +337,6 @@ internal static class StaticLodCuller
         }
     }
 
-    private static void OnSwitchQueuesPrefix(PerfectCullingCrossSceneGroup __instance, out bool __state)
-    {
-        __state = false;
-        // Audit P2 fix: immediately early-return if invoked off the main thread.
-        if (!RuntimeGate.IsMainThread || !_built || !IsFeatureEnabled())
-            return;
-
-        if (_queueActivateRef == null || _queueDeactivateRef == null)
-        {
-            __state = true;
-            return;
-        }
-
-        FastArray<ushort>? act = _queueActivateRef(__instance);
-        FastArray<ushort>? deact = _queueDeactivateRef(__instance);
-        __state = (act != null && act.Count > 0) || (deact != null && deact.Count > 0);
-    }
-
-    private static void OnSwitchQueuesPostfix(bool __state)
-    {
-        // Audit P2 fix: immediately early-return if invoked off the main thread.
-        if (!RuntimeGate.IsMainThread)
-            return;
-
-        if (!__state || !_built || !IsFeatureEnabled())
-            return;
-
-        _dirtyFromSwitch = true;
-    }
-
     private static bool HasBuildReadyCamera()
     {
         Camera? cam = CameraManager.Exist ? CameraManager.Instance?.Camera : null;
@@ -419,12 +375,13 @@ internal static class StaticLodCuller
             if (action == PreCullCameraAction.EvaluatePrimary)
             {
                 CameraTracker.LogActiveMode(action, primaryCam!, _log);
-                EvaluateCameras(primaryCam!, activeOpticCam);
+                bool isOpticPreCull = activeOpticCam != null && ReferenceEquals(cam, activeOpticCam);
+                EvaluateCameras(primaryCam!, activeOpticCam, isOpticPreCull);
             }
             else
             {
                 CameraTracker.LogActiveMode(action, cam, _log);
-                EvaluateCameras(cam, opticCam: null);
+                EvaluateCameras(cam, opticCam: null, isOpticPreCull: false);
             }
         }
         catch (Exception ex)
@@ -477,21 +434,37 @@ internal static class StaticLodCuller
     /// A static LODGroup stays unforced if EITHER camera needs it and forced (0x80) only when
     /// culled by BOTH cameras.
     /// </summary>
-    private static void EvaluateCameras(Camera mainCam, Camera? opticCam)
+    private static void EvaluateCameras(Camera mainCam, Camera? opticCam, bool isOpticPreCull = false)
     {
+        if (mainCam.orthographic || (opticCam != null && opticCam.orthographic))
+        {
+            if (_forcedCount > 0)
+                UnforceAll();
+            else
+                _lastMainPoseValid = false;
+            return;
+        }
+
         Transform mainTr = mainCam.transform;
         Vector3 mainEye = mainTr.position;
         Quaternion mainRot = mainTr.rotation;
         float mainFov = mainCam.fieldOfView;
         float mainAspect = mainCam.aspect;
         float keepDist = ComputeEffectiveShadowKeepDist();
-        float lodBias = ComputeEffectiveLodBias();
+        // When BaseOpticCamera is currently pre-culling, its CameraLodBiasController.OnPreCull()
+        // has already multiplied QualitySettings.lodBias; keep mainLodBias anchored to the
+        // Update()-sampled base bias so mainCam and opticCam never ping-pong the pose cache.
+        float lodBias = isOpticPreCull
+            ? (_sampledLodBias > 0f ? _sampledLodBias : 2f)
+            : ComputeEffectiveLodBias();
 
         bool opticActive = opticCam != null;
         Vector3 opticEye = default;
         Quaternion opticRot = default;
         float opticFov = 0f;
         float opticAspect = 0f;
+        float opticLodBias = lodBias;
+        CameraLodBiasController? opticLodBiasCtrl = null;
         if (opticActive)
         {
             Transform opticTr = opticCam!.transform;
@@ -499,10 +472,25 @@ internal static class StaticLodCuller
             opticRot = opticTr.rotation;
             opticFov = opticCam.fieldOfView;
             opticAspect = opticCam.aspect;
+            opticLodBiasCtrl = ReferenceEquals(_lastOpticCam, opticCam)
+                ? _lastOpticLodBiasCtrl
+                : opticCam.GetComponent<CameraLodBiasController>();
+            float opticFactor = (IsUnityAlive(opticLodBiasCtrl)
+                && opticLodBiasCtrl!.isActiveAndEnabled
+                && float.IsFinite(opticLodBiasCtrl.LodBiasFactor)
+                && opticLodBiasCtrl.LodBiasFactor > 1f)
+                ? opticLodBiasCtrl.LodBiasFactor
+                : 1f;
+            opticLodBias = lodBias * opticFactor;
+            if (isOpticPreCull)
+            {
+                float liveCur = QualitySettings.lodBias;
+                if (float.IsFinite(liveCur) && liveCur > opticLodBias)
+                    opticLodBias = liveCur;
+            }
         }
 
-        if (!_dirtyFromSwitch
-            && _lastMainPoseValid
+        if (_lastMainPoseValid
             && ReferenceEquals(_lastMainCam, mainCam)
             && _lastOpticActive == opticActive
             && Math.Abs(mainFov - _lastMainFov) <= ScalarEpsilon
@@ -523,7 +511,8 @@ internal static class StaticLodCuller
 
                 if (ReferenceEquals(_lastOpticCam, opticCam)
                     && Math.Abs(opticFov - _lastOpticFov) <= ScalarEpsilon
-                    && Math.Abs(opticAspect - _lastOpticAspect) <= ScalarEpsilon)
+                    && Math.Abs(opticAspect - _lastOpticAspect) <= ScalarEpsilon
+                    && Math.Abs(opticLodBias - _lastOpticLodBias) <= ScalarEpsilon)
                 {
                     float odx = opticEye.x - _lastOpticPos.x;
                     float ody = opticEye.y - _lastOpticPos.y;
@@ -535,7 +524,6 @@ internal static class StaticLodCuller
             }
         }
 
-        _dirtyFromSwitch = false;
         _lastMainCam = mainCam;
         _lastMainPos = mainEye;
         _lastMainRot = mainRot;
@@ -546,10 +534,12 @@ internal static class StaticLodCuller
         _lastMainPoseValid = true;
         _lastOpticActive = opticActive;
         _lastOpticCam = opticCam;
+        _lastOpticLodBiasCtrl = opticLodBiasCtrl;
         _lastOpticPos = opticEye;
         _lastOpticRot = opticRot;
         _lastOpticFov = opticFov;
         _lastOpticAspect = opticAspect;
+        _lastOpticLodBias = opticLodBias;
 
         ExtractSidePlanes(mainCam);
 
@@ -602,8 +592,9 @@ internal static class StaticLodCuller
             }
 
             // Optic FOV zoom stretches TooFar cutoff by the exact angular magnification ratio
-            // (1 / tan(opticFov / 2)) so distant scoped targets remain crisp.
-            opticScale = ComputeCameraMetricScale(opticFov, lodBias);
+            // (1 / tan(opticFov / 2)) and any BaseOpticCamera CameraLodBiasController boost so
+            // distant scoped targets remain crisp.
+            opticScale = ComputeCameraMetricScale(opticFov, opticLodBias);
         }
 
         byte[] flagsArr = _cellFlags;
@@ -716,8 +707,10 @@ internal static class StaticLodCuller
             return;
 
         int start = _cellStart[cell];
-        int end = start + _cellGroupCount[cell];
-        for (int g = start; g < end; g++)
+        int count = _cellGroupCount[cell];
+        int split = _cellSplit[cell];
+        int end = start + count;
+        for (int g = start + split; g < end; g++)
         {
             if (_groupForced[g] != 0)
                 continue;
@@ -729,6 +722,7 @@ internal static class StaticLodCuller
             }
         }
 
+        _cellSplit[cell] = count;
         _cellAppliedState[cell] = AppliedForced;
     }
 
@@ -739,7 +733,7 @@ internal static class StaticLodCuller
             return;
 
         int start = _cellStart[cell];
-        int end = start + _cellGroupCount[cell];
+        int end = start + _cellSplit[cell];
         for (int g = start; g < end; g++)
         {
             if (_groupForced[g] == 0)
@@ -750,53 +744,65 @@ internal static class StaticLodCuller
             _forcedCount--;
         }
 
+        _cellSplit[cell] = 0;
         _cellAppliedState[cell] = AppliedUnforced;
     }
 
     private static void ApplyCellPerGroupThreshold(int cell, float metricThreshold)
     {
         int start = _cellStart[cell];
-        int end = start + _cellGroupCount[cell];
-        bool anyForced = false;
-        bool anyUnforced = false;
+        int count = _cellGroupCount[cell];
+        int oldSplit = _cellSplit[cell];
+        int newSplit = CullerBuildPolicy.StepSortedSplit(_groupMetric, start, count, oldSplit, metricThreshold);
+        if (newSplit == oldSplit)
+            return;
 
-        for (int g = start; g < end; g++)
+        if (newSplit > oldSplit)
         {
-            bool tooFar = _groupMetric[g] < metricThreshold;
+            for (int g = start + oldSplit, end = start + newSplit; g < end; g++)
+            {
+                if (_groupForced[g] != 0)
+                    continue;
 
-            if (tooFar)
+                if (LodGroupNative.TryForceCull(_groups[g], _groupNative[g], _groupSlot[g]))
+                {
+                    _groupForced[g] = 1;
+                    _forcedCount++;
+                }
+            }
+        }
+        else
+        {
+            for (int g = start + newSplit, end = start + oldSplit; g < end; g++)
             {
                 if (_groupForced[g] == 0)
-                {
-                    if (LodGroupNative.TryForceCull(_groups[g], _groupNative[g], _groupSlot[g]))
-                    {
-                        _groupForced[g] = 1;
-                        _forcedCount++;
-                    }
-                }
-                if (_groupForced[g] != 0)
-                    anyForced = true;
-                else
-                    anyUnforced = true;
-            }
-            else
-            {
-                if (_groupForced[g] != 0)
-                {
-                    LodGroupNative.Unforce(_groups[g], _groupNative[g], _groupSlot[g]);
-                    _groupForced[g] = 0;
-                    _forcedCount--;
-                }
-                anyUnforced = true;
+                    continue;
+
+                LodGroupNative.Unforce(_groups[g], _groupNative[g], _groupSlot[g]);
+                _groupForced[g] = 0;
+                _forcedCount--;
             }
         }
 
-        if (anyForced && !anyUnforced)
-            _cellAppliedState[cell] = AppliedForced;
-        else if (!anyForced)
-            _cellAppliedState[cell] = AppliedUnforced;
-        else
-            _cellAppliedState[cell] = AppliedMixed;
+        _cellSplit[cell] = newSplit;
+        _cellAppliedState[cell] = newSplit == 0
+            ? AppliedUnforced
+            : (newSplit == count ? AppliedForced : AppliedMixed);
+    }
+
+    internal static void ResyncForcedBits()
+    {
+        LodGroupNative.ClearAllForcedBits();
+        if (_forcedCount <= 0 || _groupCount <= 0)
+            return;
+
+        for (int g = 0; g < _groupCount; g++)
+        {
+            if (_groupForced[g] == 0)
+                continue;
+
+            LodGroupNative.TryMarkForcedBitIfCulled(_groups[g], _groupNative[g]);
+        }
     }
 
     private static void UnforceAll()
@@ -811,6 +817,9 @@ internal static class StaticLodCuller
         }
 
         _forcedCount = 0;
+        LodGroupNative.ClearAllForcedBits();
+        if (_cellSplit.Length > 0)
+            Array.Clear(_cellSplit, 0, _cellSplit.Length);
         if (_cellAppliedState.Length > 0)
             Array.Clear(_cellAppliedState, 0, _cellAppliedState.Length);
         if (_cellMainViewState.Length > 0)
@@ -819,16 +828,20 @@ internal static class StaticLodCuller
         _lastMainCam = null;
         _lastOpticActive = false;
         _lastOpticCam = null;
+        _lastOpticLodBiasCtrl = null;
+        _lastOpticLodBias = 0f;
     }
 
     private static void ClearData()
     {
         UnforceAll();
+        CullerBuildCache.Clear();
 
         _buildRoutine?.Dispose();
         _buildRoutine = null;
         _built = false;
         _buildAt = -1f;
+        _lastBuildStepFrame = -1;
 
         _cellCount = 0;
         _cellCenters = Array.Empty<float>();
@@ -837,6 +850,7 @@ internal static class StaticLodCuller
         _cellMaxMetric = Array.Empty<float>();
         _cellStart = Array.Empty<int>();
         _cellGroupCount = Array.Empty<int>();
+        _cellSplit = Array.Empty<int>();
         _cellMainViewState = Array.Empty<byte>();
         _cellAppliedState = Array.Empty<byte>();
         _cellNear = Array.Empty<float>();
@@ -857,11 +871,11 @@ internal static class StaticLodCuller
         _lastMainAspect = 0f;
         _lastOpticActive = false;
         _lastOpticCam = null;
+        _lastOpticLodBiasCtrl = null;
         _lastOpticAspect = 0f;
-        _dirtyFromSwitch = false;
+        _lastOpticLodBias = 0f;
         _managedLayerMask = 0;
         CameraTracker.Reset();
-        CameraCullTracker.ResetGlobalSuspend();
         _sampledShadowDistance = 0f;
         _zeroShadowFrames = 0;
         _sampledLodBias = 2f;
@@ -891,24 +905,32 @@ internal static class StaticLodCuller
                 excludedLayerMask |= 1 << layer;
         }
 
-        // Collect LODGroups controlled directly by ScreenDistanceSwitcher so we never interfere.
+        // Collect LODGroups controlled directly by ScreenDistanceSwitcher via EFT's static
+        // registry so we never interfere and never run a full inactive-object table scan.
         var excludedGroups = new HashSet<LODGroup>();
-        ScreenDistanceSwitcher[] switchers = UnityEngine.Object.FindObjectsByType<ScreenDistanceSwitcher>(
-            FindObjectsInactive.Include,
-            FindObjectsSortMode.None);
-        for (int i = 0; i < switchers.Length; i++)
+        List<ScreenDistanceSwitcher>? switchers = ScreenDistanceSwitcher.AllSwitchers;
+        if (switchers != null)
         {
-            ScreenDistanceSwitcher sw = switchers[i];
-            if (IsUnityAlive(sw) && IsUnityAlive(sw._controlLodGroup))
-                excludedGroups.Add(sw._controlLodGroup);
+            for (int i = 0; i < switchers.Count; i++)
+            {
+                ScreenDistanceSwitcher sw = switchers[i];
+                if (IsUnityAlive(sw) && IsUnityAlive(sw._controlLodGroup))
+                    excludedGroups.Add(sw._controlLodGroup);
+            }
         }
 
+        // Only active LODGroups are indexed below (!group.gameObject.activeInHierarchy is skipped),
+        // so FindObjectsInactive.Exclude is lossless and avoids walking inactive prefabs/pools.
+        LODGroup[] allGroups = UnityEngine.Object.FindObjectsByType<LODGroup>(
+            FindObjectsInactive.Exclude,
+            FindObjectsSortMode.None);
+
+        if (ShadowCasterCuller.NeedsSharedLodGroups())
+            CullerBuildCache.StoreLodGroups(allGroups, Time.unscaledTime);
+
+        // Give the native LODGroup scan its own frame before starting the 2 ms candidate slices.
         yield return true;
         startTick = Stopwatch.GetTimestamp();
-
-        LODGroup[] allGroups = UnityEngine.Object.FindObjectsByType<LODGroup>(
-            FindObjectsInactive.Include,
-            FindObjectsSortMode.None);
 
         var ancestorDynamicCache = new Dictionary<Transform, bool>(1024);
         var tempComponents = new List<Component>(16);
@@ -928,7 +950,7 @@ internal static class StaticLodCuller
                 continue;
 
             int lodCount = group.lodCount;
-            if (lodCount <= 0 || lodCount >= 8)
+            if (lodCount <= 0 || lodCount >= 7)
                 continue;
 
             if (excludedGroups.Contains(group))
@@ -950,7 +972,7 @@ internal static class StaticLodCuller
                 continue;
 
             LOD[] lods = group.GetLODs();
-            if (lods == null || lods.Length == 0 || lods.Length >= 8)
+            if (lods == null || lods.Length == 0 || lods.Length >= 7)
                 continue;
 
             if (!TryComputeGroupSphere(group, lods, out Vector3 center, out float radius, out bool hasSkinned, out int groupLayerMask))
@@ -982,7 +1004,18 @@ internal static class StaticLodCuller
 
         yield return true;
 
-        candidates.Sort((a, b) => a.CellKey.CompareTo(b.CellKey));
+        candidates.Sort((a, b) =>
+        {
+            int cmp = a.CellKey.CompareTo(b.CellKey);
+            if (cmp != 0)
+                return cmp;
+            cmp = a.Metric.CompareTo(b.Metric);
+            if (cmp != 0)
+                return cmp;
+            return a.Slot.CompareTo(b.Slot);
+        });
+
+        yield return true;
 
         int totalGroups = candidates.Count;
         if (totalGroups == 0)
@@ -1072,6 +1105,7 @@ internal static class StaticLodCuller
         _cellMaxMetric = cellMaxMetric;
         _cellStart = cellStart;
         _cellGroupCount = cellGroupCount;
+        _cellSplit = new int[cells];
         _cellMainViewState = new byte[cells];
         _cellAppliedState = new byte[cells];
         _cellNear = new float[cells];
@@ -1130,10 +1164,17 @@ internal static class StaticLodCuller
             || c is InteractableObject
             || c is WorldInteractiveObject
             || c is Player
+            || c is ObservedPlayerView
             || c is MovingPlatform
             || c is WindowBreaker
             || c is LampController
-            || c is PhysicsTriggerHandler;
+            || c is Turnable
+            || c is PhysicsTriggerHandler
+            || c is BTRView
+            || c is VehicleBase
+            || c is WheelDrive
+            || c is SynchronizableObject
+            || c is ExfiltrationSubscriber;
     }
 
     private static bool HasDynamicSelfComponent(GameObject go, List<Component> buffer)
@@ -1278,7 +1319,8 @@ internal static class StaticLodCuller
         {
             float maxScale = GetMaxAbsLossyScale(group.transform);
             center = worldRef;
-            radius = Math.Max(0.5f, group.size * maxScale * 0.5f);
+            // sqrt(3) / 2 (~0.866) encloses every corner of a box with max axis group.size.
+            radius = Math.Max(0.5f, group.size * maxScale * 0.87f);
         }
 
         if (!IsFiniteVector(center) || !float.IsFinite(radius) || radius <= 0f || radius >= 5000f)
@@ -1306,6 +1348,14 @@ internal static class StaticLodCuller
         }
 
         // Disabled MeshRenderer (or zero live bounds): compute world AABB directly from sharedMesh.bounds.
+        // Never transform static-batched "Combined Mesh" bounds (already baked in world space).
+        if (r.isPartOfStaticBatch)
+        {
+            worldMin = default;
+            worldMax = default;
+            return false;
+        }
+
         if (r is MeshRenderer && r.TryGetComponent(out MeshFilter mf) && IsUnityAlive(mf))
         {
             Mesh? mesh = mf.sharedMesh;
@@ -1341,15 +1391,26 @@ internal static class StaticLodCuller
 
     private static float ComputeGroupDistanceMetric(LODGroup group, LOD[] lods)
     {
-        float lastHeight = lods[lods.Length - 1].screenRelativeTransitionHeight;
-        if (!float.IsFinite(lastHeight) || lastHeight <= 1e-4f)
+        // Match Unity UpdateLODGroupParameters (0x4FD1D0): max_i(worldSize / lods[i].screenRelativeTransitionHeight),
+        // which equals worldSize / min_i(screenRelativeTransitionHeight).
+        float minHeight = float.PositiveInfinity;
+        for (int i = 0; i < lods.Length; i++)
+        {
+            float h = lods[i].screenRelativeTransitionHeight;
+            if (!float.IsFinite(h) || h <= 1e-4f)
+                return float.PositiveInfinity;
+            if (h < minHeight)
+                minHeight = h;
+        }
+
+        if (!float.IsFinite(minHeight) || minHeight <= 1e-4f)
             return float.PositiveInfinity;
 
         float worldSize = group.size * GetMaxAbsLossyScale(group.transform);
         if (!float.IsFinite(worldSize) || worldSize <= 0f)
             return float.PositiveInfinity;
 
-        float metric = worldSize / lastHeight;
+        float metric = worldSize / minHeight;
         return float.IsFinite(metric) && metric > 0f ? metric : float.PositiveInfinity;
     }
 

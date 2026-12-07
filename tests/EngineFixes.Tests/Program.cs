@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 1a728fe Tests/EngineFixes.Tests/Program.cs; namespace renamed, tests unchanged.
+// From odt1/SPT-EngineFixes 4595b74 Tests/EngineFixes.Tests/Program.cs; namespace renamed, tests unchanged.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -52,6 +52,30 @@ internal static class Program
         float* outNear,
         byte* outFlags);
 
+    [DllImport(NativeDll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int EngineFixesQueryVramInfo(
+        out ulong localUsageBytes,
+        out ulong localBudgetBytes,
+        out ulong nonlocalUsageBytes,
+        out ulong nonlocalBudgetBytes,
+        out ulong dedicatedVramBytes);
+
+    [DllImport(NativeDll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int EngineFixesQueryVramInfoForAdapter(
+        uint targetVendorId,
+        uint targetDeviceId,
+        out ulong localUsageBytes,
+        out ulong localBudgetBytes,
+        out ulong nonlocalUsageBytes,
+        out ulong nonlocalBudgetBytes,
+        out ulong dedicatedVramBytes);
+
+    [DllImport(NativeDll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern unsafe void EngineFixesCombineMipBatchesAvx2(void* resultsPtr, ulong batchCount, ulong texCount);
+
+    [DllImport(NativeDll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern unsafe void EngineFixesCombineMipBatchesSse2(void* resultsPtr, ulong batchCount, ulong texCount);
+
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr VirtualAlloc(IntPtr lpAddress, UIntPtr dwSize, uint flAllocationType, uint flProtect);
 
@@ -87,18 +111,23 @@ internal static class Program
         Run("HexParse randomized & edge parity", TestHexParse);
         Run("FastDelegateList FIFO/LIFO/re-entrancy/immutable", TestFastDelegateList);
         Run("ShadowCullMath distances, hysteresis & layers", TestShadowCullMath);
+        Run("CullerBuildPolicy build deferral, cache TTL & scene chunking", TestCullerBuildPolicy);
+        Run("CullerBuildPolicy sorted cell split O(1)/O(delta) parity", TestSortedCellSplit);
         Run("CameraCullPolicy active/external/multi-camera classification", TestCameraCullPolicy);
         Run("PhysicsRateMath 60 Hz accumulator across 30-240 fps + hitches", TestPhysicsRateMath);
         Run("PhysicsTriggerPolicy declared MonoBehaviour trigger classification", TestPhysicsTriggerPolicy);
         Run("RaidGcMath headroom clamp & slice triggers", TestRaidGcMath);
         Run("VolumetricLightMath point/spot frustum & cone bounds", TestVolumetricLightMath);
-        Run("MipStreamingMath budget, upscaler bias, decal mip & bounds", TestMipStreamingMath);
+        Run("MipStreamingMath budget, UMA, hysteresis, deadband, bias & decal bounds", TestMipStreamingMath);
         Run("MipStreamingFix IL manipulators preserve async MoveNext catch-leave & lazy hooks", TestMipStreamingIlManipulators);
         Run("Native CPUID & OSXSAVE feature detection", TestNativeCpuFeatures);
+        Run("Native DXGI 1.4 QueryVramInfo adapter query", TestNativeDxgiVramQuery);
         Run("Native PatchBytesSafe multi-threaded stress (250 cycles)", TestNativePatchBytesSafeStress);
         Run("Native PatchBytesSafe concurrent patchers + thread churn", TestNativePatchBytesSafeConcurrentAndChurn);
         Run("Native ClassifyLodCells & ClassifyOpticCells exact float32 parity", TestNativeLodCullParity);
+        Run("Native CombineMipBatches AVX2 & SSE2 exact IEEE-754 parity", TestNativeMipCombineParity);
         Run("BepInEx config section & key character validation", TestBepInExConfigKeys);
+        Run("BuildVerifier PE TimeDateStamp, SizeOfImage & RSDS parity", TestBuildVerifierPeConstants);
         Run("Reflection preflight against Assembly-CSharp.dll", TestReflectionPreflight);
 
         Console.WriteLine($"\nSummary: {_passed} passed, {_failed} failed.");
@@ -177,18 +206,100 @@ internal static class Program
         foreach (var d in snap4!) d(0);
         Assert(selfHits == 1 && list.Count == 3, "re-entrant remove safe");
 
-        // Multicast add & partial remove (distinct tail delegate triggers Delegate.Remove fallback)
+        // Multicast add flattens into individual entries & LIFO remove matches MulticastDelegate.RemoveImpl
         Action<int> dTail = x => order.Add(x + 4);
         Action<int> multi = a + dTail;
         list.Add(multi);
-        Assert(list.Count == 4, "multicast added as 1 entry");
-        Assert(list.Remove(dTail), "partial remove dTail from multicast");
-        Assert(list.Count == 4, "count stays 4 with trimmed 'a' remaining");
+        Assert(list.Count == 5, "multicast flattened into 2 entries (3 + 2 = 5)");
+        Assert(list.Remove(dTail), "remove dTail from flattened multicast");
+        Assert(list.Count == 4, "count drops to 4 with 'a' remaining at tail");
         order.Clear();
         foreach (var d in list.Snapshot()!) d(30);
-        Assert(string.Join(",", order) == "31,32,33,31", "partial multicast trim left 'a' at tail");
-        Assert(list.Remove(a), "remove trimmed 'a' at tail");
+        Assert(string.Join(",", order) == "31,32,33,31", "flattened multicast remove left 'a' at tail");
+        Assert(list.Remove(a), "remove trailing 'a' (LIFO)");
         Assert(list.Count == 3, "count back to 3");
+
+        // M21 regression: Add(a); Add(c); Add(a + b); Remove(a) removes LAST 'a' -> [a, c, b]
+        var listM = new FastDelegateList<Action<int>>(4);
+        listM.Add(a);
+        listM.Add(c);
+        listM.Add(a + b);
+        Assert(listM.Count == 4, "flattened count 4");
+        Assert(listM.Remove(a), "remove last 'a'");
+        order.Clear();
+        foreach (var d in listM.Snapshot()!) d(40);
+        Assert(string.Join(",", order) == "41,43,42", "LIFO remove after multicast add left [a, c, b]");
+
+        // M21 regression: multicast Remove(a + b) removes right-most contiguous [a, b] subsequence only
+        var listSub = new FastDelegateList<Action<int>>(8);
+        listSub.Add(a);
+        listSub.Add(b);
+        listSub.Add(c);
+        listSub.Add(a);
+        listSub.Add(b);
+        Assert(!listSub.Remove(a + c), "non-contiguous multicast remove must fail");
+        Assert(listSub.Count == 5, "failed multicast remove leaves count 5");
+        Assert(listSub.Remove(a + b), "contiguous multicast remove succeeds");
+        Assert(listSub.Count == 3, "contiguous multicast remove drops 2 entries");
+        order.Clear();
+        foreach (var d in listSub.Snapshot()!) d(50);
+        Assert(string.Join(",", order) == "51,52,53", "contiguous multicast remove removed trailing [a, b]");
+
+        // H9 regression: sealed-hub protocol (TryAdd/TryRemove/TrySealAndSnapshot/Unseal/SealAndClear)
+        var hub = new FastDelegateList<Action<int>>(4);
+        Assert(hub.TryAdd(a), "TryAdd when unsealed");
+        Assert(hub.TrySealAndSnapshot(out var sealedSnap) && sealedSnap != null && sealedSnap.Length == 1, "TrySealAndSnapshot succeeds once");
+        Assert(!hub.TrySealAndSnapshot(out _), "double TrySealAndSnapshot rejected");
+        Assert(!hub.TryAdd(b), "TryAdd rejected while sealed");
+        Assert(!hub.TryRemove(a, out _), "TryRemove rejected while sealed");
+        hub.Unseal();
+        Assert(hub.TryAdd(b), "TryAdd succeeds after Unseal");
+        Assert(hub.TryRemove(a, out bool remA) && remA, "TryRemove succeeds after Unseal");
+        Assert(hub.TrySealAndSnapshot(out var sealedSnap2) && sealedSnap2 != null && sealedSnap2.Length == 1, "re-seal captures updated list");
+        // EF-H4 regression: detached sealed hub keeps its frozen snapshot intact for in-flight readers until GC
+        var frozenInFlight = hub.SnapshotImmutable();
+        Assert(frozenInFlight != null && frozenInFlight.Length == 1 && !hub.TryAdd(c), "sealed hub preserves frozen snapshot for in-flight readers");
+        hub.SealAndClear();
+        Assert(hub.Count == 0 && !hub.TryAdd(c), "SealAndClear empties and stays permanently sealed");
+
+        // H9 concurrency stress: parallel TryAdd/TryRemove/TrySealAndSnapshot/Unseal
+        var conc = new FastDelegateList<Action<int>>(16);
+        int stressErrors = 0;
+        var threads = new Thread[4];
+        for (int t = 0; t < threads.Length; t++)
+        {
+            int tid = t;
+            threads[t] = new Thread(() =>
+            {
+                Action<int> handler = tid == 0 ? a : (tid == 1 ? b : (tid == 2 ? c : dTail));
+                for (int iter = 0; iter < 2500; iter++)
+                {
+                    try
+                    {
+                        if (tid == 3 && (iter & 7) == 0)
+                        {
+                            if (conc.TrySealAndSnapshot(out _))
+                                conc.Unseal();
+                        }
+                        else if ((iter & 1) == 0)
+                        {
+                            conc.TryAdd(handler);
+                        }
+                        else
+                        {
+                            conc.TryRemove(handler, out _);
+                        }
+                    }
+                    catch
+                    {
+                        Interlocked.Increment(ref stressErrors);
+                    }
+                }
+            });
+            threads[t].Start();
+        }
+        for (int t = 0; t < threads.Length; t++) threads[t].Join();
+        Assert(stressErrors == 0, $"FastDelegateList concurrency stress errors={stressErrors}");
 
         list.Clear();
         Assert(list.Count == 0 && !list.HasSubscribers && list.SnapshotImmutable() == null, "cleared");
@@ -435,6 +546,32 @@ internal static class Program
                 currentFrame: f, suspendUntilFrame: throttledSuspend);
             Assert(mainAction == PreCullCameraAction.Ignore, $"FPS Camera must stay suspended at throttled frame {f}");
         }
+
+        // 9. H4 + M14: ClassifyExternalCamera (manual disabled perspective & orthographic world cameras)
+        Assert(CameraCullPolicy.ClassifyExternalCamera(
+            isGameCameraType: true, isOrthographic: false,
+            cullingMask: worldLayers, managedLayerMask: worldLayers,
+            hasTargetTexture: false, isAuxiliaryTargetTexture: false) == ExternalCameraKind.WorldPerspective,
+            "manual disabled perspective world camera classified as WorldPerspective");
+
+        Assert(CameraCullPolicy.ClassifyExternalCamera(
+            isGameCameraType: true, isOrthographic: true,
+            cullingMask: worldLayers, managedLayerMask: worldLayers,
+            hasTargetTexture: false, isAuxiliaryTargetTexture: false) == ExternalCameraKind.WorldOrthographic,
+            "orthographic screen world camera classified as WorldOrthographic");
+
+        Assert(CameraCullPolicy.ClassifyExternalCamera(
+            isGameCameraType: true, isOrthographic: true,
+            cullingMask: worldLayers, managedLayerMask: worldLayers,
+            hasTargetTexture: true, isAuxiliaryTargetTexture: true) == ExternalCameraKind.None,
+            "auxiliary orthographic depth RT (DepthPhotograper/WinterScript) ignored");
+
+        Assert(CameraCullPolicy.DecidePreCullAction(
+            isCullingMainCam: false, isCullingOpticCam: false, isOpticRendering: false,
+            isMainCamActive: false, isCullingWorldPerspective: false,
+            currentFrame: 400, suspendUntilFrame: -1,
+            isCullingWorldOrthographic: true) == PreCullCameraAction.SuspendForMultiCamera,
+            "orthographic world camera suspends culling instead of stranding MainCamera culls");
     }
 
     private static void TestPhysicsRateMath()
@@ -498,7 +635,29 @@ internal static class Program
             Assert(step && Math.Abs(simDt - maxStep) < 1e-6f && owed == 0f, "hitch clamped to maxStep");
         }
 
-        // 4. Invalid / NaN / zero dt: passes through safely without NaN poison
+        // 4. H7 regression: >60 fps -> steady 35..59 fps transition drains owed monotonically with zero sawtooth
+        foreach (float lowFps in new[] { 35f, 45f, 50f, 55f, 59f })
+        {
+            float owed = 0.005f;
+            float dt = 1f / lowFps;
+            int maxDrainFrames = (int)Math.Ceiling(owed / (maxStep - dt));
+            float prevOwed = owed;
+            for (int f = 0; f < 60; f++)
+            {
+                bool stepped = PhysicsRateMath.TryConsumeStep(ref owed, dt, maxStep, out float simDt);
+                Assert(stepped, $"must step every frame at {lowFps} fps (f={f})");
+                Assert(simDt <= maxStep + 1e-6f, $"simDt > maxStep at {lowFps} fps");
+                Assert(owed <= prevOwed + 1e-6f, $"owed must never grow at {lowFps} fps (f={f}: {prevOwed:F6} -> {owed:F6})");
+                prevOwed = owed;
+                if (f >= maxDrainFrames)
+                {
+                    Assert(owed == 0f, $"owed must drain to 0 by frame {maxDrainFrames} at {lowFps} fps, got {owed:F6}");
+                    Assert(Math.Abs(simDt - dt) < 1e-5f, $"exact passthrough expected after drain at {lowFps} fps, got {simDt:F5} vs {dt:F5}");
+                }
+            }
+        }
+
+        // 5. Invalid / NaN / zero dt: passes through safely without NaN poison
         {
             float owed = 0.005f;
             Assert(PhysicsRateMath.TryConsumeStep(ref owed, float.NaN, maxStep, out _) && owed == 0f, "NaN dt");
@@ -729,6 +888,37 @@ internal static class Program
         };
         Assert(PhysicsTriggerPolicy.FindDeclaredTriggerListener(closedGenericOnly, mono, col, IsFakeAuditedBase, out _) == typeof(FakeSubCollider),
             "assembly with closed generic TriggerBase<Collider> subclass returns that subclass");
+
+        // Harmony target method classification (MonoBehaviour OnTrigger* methods)
+        const BindingFlags AnyInst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        Assert(PhysicsTriggerPolicy.IsUnityTriggerCallbackMethod(typeof(FakeStandaloneEnterListener).GetMethod("OnTriggerEnter", AnyInst), mono, col),
+            "concrete MonoBehaviour.OnTriggerEnter(Collider) is a Unity trigger target");
+        Assert(PhysicsTriggerPolicy.IsUnityTriggerCallbackMethod(typeof(FakeParameterlessTrigger).GetMethod("OnTriggerEnter", AnyInst), mono, col),
+            "parameterless MonoBehaviour.OnTriggerEnter() is a Unity trigger target");
+        Assert(PhysicsTriggerPolicy.IsUnityTriggerCallbackMethod(typeof(FakeObjectParamTrigger).GetMethod("OnTriggerEnter", AnyInst), mono, col),
+            "MonoBehaviour.OnTriggerEnter(object) is a Unity trigger target");
+        Assert(!PhysicsTriggerPolicy.IsUnityTriggerCallbackMethod(typeof(FakeStaticAndGenericOnlyMono).GetMethod("OnTriggerEnter", BindingFlags.Static | BindingFlags.NonPublic), mono, col),
+            "static OnTriggerEnter is not a Unity trigger target");
+        Assert(!PhysicsTriggerPolicy.IsUnityTriggerCallbackMethod(typeof(FakeNonMonoWithTrigger).GetMethod("OnTriggerEnter", AnyInst), mono, col),
+            "non-MonoBehaviour OnTriggerEnter is not a Unity trigger target");
+        Assert(!PhysicsTriggerPolicy.IsUnityTriggerCallbackMethod(typeof(FakeAbstractMethodOnlyBase).GetMethod("OnTriggerEnter", AnyInst), mono, col),
+            "abstract OnTriggerEnter is not a Unity trigger target");
+        Assert(!PhysicsTriggerPolicy.IsUnityTriggerCallbackMethod(typeof(FakeDerivedColliderTrigger).GetMethod("OnTriggerEnter", AnyInst), mono, col),
+            "OnTriggerEnter(DerivedCollider) is not a Unity trigger target");
+        Assert(!PhysicsTriggerPolicy.IsUnityTriggerCallbackMethod(typeof(FakeStandaloneEnterListener).GetConstructors()[0], mono, col),
+            "constructor is not a Unity trigger target");
+
+        // Known-safe audited Harmony trigger patch allowlist (Fika MineDirectional)
+        Assert(PhysicsTriggerPolicy.IsKnownSafeHarmonyTriggerPatch("MineDirectional", "OnTriggerEnter", "com.fika.core", "Fika.Core.Main.Patches.Mines.MineDirectional_OnTriggerEnter_Patch"),
+            "Fika MineDirectional OnTriggerEnter patch is allowlisted");
+        Assert(PhysicsTriggerPolicy.IsKnownSafeHarmonyTriggerPatch("MineDirectional", "OnTriggerEnter", "Fika.Core", null),
+            "Fika owner prefix on MineDirectional.OnTriggerEnter is allowlisted");
+        Assert(!PhysicsTriggerPolicy.IsKnownSafeHarmonyTriggerPatch("MineDirectional", "OnTriggerEnter", "com.other.mod", "OtherMod.MinePatch"),
+            "unknown mod patching MineDirectional.OnTriggerEnter must not be allowlisted");
+        Assert(!PhysicsTriggerPolicy.IsKnownSafeHarmonyTriggerPatch("DamageTrigger", "OnTriggerEnter", "com.fika.core", "Fika.Core.SomePatch"),
+            "non-MineDirectional trigger patch must not be allowlisted");
+        Assert(!PhysicsTriggerPolicy.IsKnownSafeHarmonyTriggerPatch("MineDirectional", "OnTriggerStay", "com.fika.core", "Fika.Core.Main.Patches.Mines.MineDirectional_OnTriggerEnter_Patch"),
+            "OnTriggerStay on MineDirectional must not be allowlisted");
     }
 
     private static void TestRaidGcMath()
@@ -747,6 +937,281 @@ internal static class Program
         Assert(!RaidGcMath.ShouldRunInventorySlice(400L * mb, 0, 100.0, 0.0, 512, 45), "growth too small");
         Assert(!RaidGcMath.ShouldRunInventorySlice(600L * mb, 0, 30.0, 0.0, 512, 45), "cooldown active");
         Assert(RaidGcMath.ShouldRunInventorySlice(600L * mb, 0, 50.0, 0.0, 512, 45), "slice allowed");
+
+        // Resume cooldown for unfinished incremental inventory cycles
+        Assert(!RaidGcMath.ShouldResumeInventoryCycle(104.0, 100.0, 45), "resume blocked below 5 s");
+        Assert(RaidGcMath.ShouldResumeInventoryCycle(105.0, 100.0, 45), "resume allowed at 5 s despite 45 s new-cycle cooldown");
+        Assert(RaidGcMath.ShouldResumeInventoryCycle(102.0, 100.0, 2), "resume honors smaller configured cooldown");
+        Assert(RaidGcMath.ShouldResumeInventoryCycle(100.0, 100.0, 0), "resume allowed with 0 cooldown");
+        Assert(!RaidGcMath.ShouldResumeInventoryCycle(double.NaN, 100.0, 45), "resume rejects NaN now");
+        Assert(!RaidGcMath.ShouldResumeInventoryCycle(110.0, double.PositiveInfinity, 45), "resume rejects Inf last");
+
+        // In-inventory paced continuation slices (time pacing + low-FPS >= 2-frame gap + 250-slice cap)
+        Assert(RaidGcMath.MaxInventorySlicesPerVisit == 250, "expected 250 max slices per inventory visit");
+        Assert(RaidGcMath.MinInventoryContinuationFrameGap == 2, "expected >= 2-frame gap between continuation slices");
+        Assert(!RaidGcMath.ShouldStepInventoryContinuation(false, true, 1, 101.0, 100.0, 200, 100), "continuation requires active cycle");
+        Assert(!RaidGcMath.ShouldStepInventoryContinuation(true, false, 1, 101.0, 100.0, 200, 100), "continuation requires inventory screen");
+        Assert(!RaidGcMath.ShouldStepInventoryContinuation(true, true, 1, 100.02, 100.0, 105, 100), "continuation respects 50 ms pacing");
+        Assert(RaidGcMath.ShouldStepInventoryContinuation(true, true, 1, 0.05, 0.0, 102, 100), "continuation allowed at exact 50 ms and 2-frame boundary");
+        Assert(RaidGcMath.ShouldStepInventoryContinuation(true, true, 1, 100.06, 100.0, 105, 100), "continuation allowed past 50 ms");
+        Assert(!RaidGcMath.ShouldStepInventoryContinuation(true, true, 1, 100.10, 100.0, 100, 100), "continuation blocks same frame even if elapsed >= 50 ms");
+        Assert(!RaidGcMath.ShouldStepInventoryContinuation(true, true, 1, 100.10, 100.0, 101, 100), "continuation guarantees >= 1 GC-free UI frame on 20 FPS PCs");
+        Assert(RaidGcMath.ShouldStepInventoryContinuation(true, true, 1, 100.10, 100.0, 102, 100), "continuation allowed after 2-frame gap on 20 FPS PCs");
+        Assert(RaidGcMath.ShouldStepInventoryContinuation(true, true, 1, 100.10, 100.0, 10, -1), "unset lastStepFrame (-1) does not block continuation");
+        Assert(RaidGcMath.ShouldStepInventoryContinuation(true, true, RaidGcMath.MaxInventorySlicesPerVisit - 1, 101.0, 100.0, 200, 100), "continuation allowed below visit cap");
+        Assert(!RaidGcMath.ShouldStepInventoryContinuation(true, true, RaidGcMath.MaxInventorySlicesPerVisit, 101.0, 100.0, 200, 100), "continuation stops at visit cap");
+        Assert(!RaidGcMath.ShouldStepInventoryContinuation(true, true, -1, 101.0, 100.0, 200, 100), "continuation rejects negative slice count");
+        Assert(!RaidGcMath.ShouldStepInventoryContinuation(true, true, 1, double.NaN, 100.0, 200, 100), "continuation rejects NaN now");
+
+        // External GCMode=Enabled recovery (immediate re-pause on cycle completion, bounded re-pause if stuck)
+        Assert(RaidGcMath.ShouldRepauseAfterExternalEnable(gcCountChanged: true, consecutiveUnchangedChecks: 0), "repause immediately when GC cycle completes");
+        Assert(!RaidGcMath.ShouldRepauseAfterExternalEnable(gcCountChanged: false, consecutiveUnchangedChecks: 0), "do not repause on 0 unchanged checks");
+        Assert(!RaidGcMath.ShouldRepauseAfterExternalEnable(gcCountChanged: false, consecutiveUnchangedChecks: 1), "give external incremental GC one interval before repausing");
+        Assert(RaidGcMath.ShouldRepauseAfterExternalEnable(gcCountChanged: false, consecutiveUnchangedChecks: RaidGcMath.MaxExternalEnabledChecksBeforeRepause), "repause after stuck unchanged headroom checks");
+        Assert(RaidGcMath.ShouldRepauseAfterExternalEnable(gcCountChanged: false, consecutiveUnchangedChecks: 1, maxUnchangedChecks: 0), "non-positive threshold clamps to 1");
+
+        // Regression guards: MipStreamingFix must not overwrite EFT base static fields, and
+        // RaidGcController must prefix MemoryCollectionPatch.PatchPostfix without global Unpatch.
+        string systemsDir = Path.Combine(FindRepoRoot(), "src", "Tushonka.Cleaner.Client", "EngineFixes", /* [Tushonka] 원작 Client 폴더 위치 */ "Systems");
+        string mipSrc = File.ReadAllText(Path.Combine(systemsDir, "MipStreamingFix.cs"));
+        Assert(!Regex.IsMatch(mipSrc, @"GraphicsSettingsController\.MipStreamingMemoryBudget\s*="),
+            "MipStreamingFix must not overwrite GraphicsSettingsController.MipStreamingMemoryBudget");
+        Assert(!Regex.IsMatch(mipSrc, @"GraphicsSettingsController\.StreamingMipmapsMaxLevelReduction\s*="),
+            "MipStreamingFix must not overwrite GraphicsSettingsController.StreamingMipmapsMaxLevelReduction");
+        string gcSrc = File.ReadAllText(Path.Combine(systemsDir, "RaidGcController.cs"));
+        Assert(!gcSrc.Contains(".Unpatch(", StringComparison.Ordinal),
+            "RaidGcController must not globally Harmony.Unpatch SPT patches");
+    }
+
+    private static void TestCullerBuildPolicy()
+    {
+        // Scene hierarchy DFS chunk expansion policy
+        Assert(!CullerBuildPolicy.ShouldExpandSceneNode(0, 0), "leaf root must not expand");
+        Assert(!CullerBuildPolicy.ShouldExpandSceneNode(-1, 10), "negative depth must not expand");
+        Assert(CullerBuildPolicy.ShouldExpandSceneNode(0, 1), "depth 0 with children expands");
+        Assert(CullerBuildPolicy.ShouldExpandSceneNode(1, 2), "depth 1 with children expands");
+        Assert(!CullerBuildPolicy.ShouldExpandSceneNode(2, CullerBuildPolicy.Depth2ExpandChildThreshold), "depth 2 at threshold stays leaf chunk");
+        Assert(CullerBuildPolicy.ShouldExpandSceneNode(2, CullerBuildPolicy.Depth2ExpandChildThreshold + 1), "depth 2 above threshold expands");
+        Assert(!CullerBuildPolicy.ShouldExpandSceneNode(3, CullerBuildPolicy.Depth3ExpandChildThreshold), "depth 3 at threshold stays leaf chunk");
+        Assert(CullerBuildPolicy.ShouldExpandSceneNode(3, CullerBuildPolicy.Depth3ExpandChildThreshold + 1), "depth 3 above threshold expands");
+        Assert(!CullerBuildPolicy.ShouldExpandSceneNode(4, 10000), "depth 4+ never expands");
+
+        // Raid-start build serialization between StaticLodCuller and ShadowCasterCuller
+        Assert(CullerBuildPolicy.ShouldDeferShadowBuild(true, false, 100f, 25f), "active StaticLod build always defers Shadow build");
+        Assert(CullerBuildPolicy.ShouldDeferShadowBuild(false, true, 10f, 25f), "pending StaticLod defers Shadow before force cap");
+        Assert(!CullerBuildPolicy.ShouldDeferShadowBuild(false, true, 25f, 25f), "force cap releases pending deferral");
+        Assert(!CullerBuildPolicy.ShouldDeferShadowBuild(false, false, 10f, 25f), "disabled/built StaticLod does not defer Shadow");
+        Assert(!CullerBuildPolicy.ShouldDeferShadowBuild(false, true, float.NaN, 25f), "NaN time fails open");
+
+        // Raid-scoped LODGroup[] cache TTL expiry
+        Assert(CullerBuildPolicy.IsSharedCacheExpired(-1f, 10f), "unset cache is expired");
+        Assert(!CullerBuildPolicy.IsSharedCacheExpired(10f, 10f), "fresh cache at t=0 is valid");
+        Assert(!CullerBuildPolicy.IsSharedCacheExpired(10f, 29.9f), "cache within TTL is valid");
+        Assert(CullerBuildPolicy.IsSharedCacheExpired(10f, 30f), "cache at TTL expires");
+        Assert(CullerBuildPolicy.IsSharedCacheExpired(10f, 9f), "backward clock jump expires cache");
+        Assert(CullerBuildPolicy.IsSharedCacheExpired(10f, float.NaN), "NaN clock expires cache");
+
+        // Regression guard: raid-start culler and menu-video code must never re-introduce
+        // un-yieldable global FindObjectsInactive.Include / FindObjectsOfType(..., true) scans.
+        string systemsDir = Path.Combine(FindRepoRoot(), "src", "Tushonka.Cleaner.Client", "EngineFixes", /* [Tushonka] 원작 Client 폴더 위치 */ "Systems");
+        foreach (string fileName in new[] { "RaidFixes.cs", "StaticLodCuller.cs", "ShadowCasterCuller.cs" })
+        {
+            string src = File.ReadAllText(Path.Combine(systemsDir, fileName));
+            Assert(!src.Contains("FindObjectsInactive.Include", StringComparison.Ordinal),
+                $"{fileName} must not call FindObjectsByType with FindObjectsInactive.Include");
+            Assert(!Regex.IsMatch(src, @"FindObjectsOfType\s*<[^>]+>\s*\([^)]*true"),
+                $"{fileName} must not call FindObjectsOfType(..., includeInactive: true)");
+        }
+    }
+
+    private static void TestSortedCellSplit()
+    {
+        // Edge cases with non-zero start offset (sentinels outside [start, start + count) must never be read)
+        float[] edge = { float.NaN, 1f, 5f, 5f, 5f, 12f, float.PositiveInfinity, float.NaN };
+        const int start = 1;
+        const int count = 6;
+        Assert(CullerBuildPolicy.StepSortedSplit(edge, start, 0, 0, 10f) == 0, "empty cell must stay 0");
+        Assert(CullerBuildPolicy.StepSortedSplit(edge, start, count, 3, float.NaN) == 0, "NaN threshold must retreat to 0");
+        Assert(CullerBuildPolicy.StepSortedSplit(edge, start, count, 3, float.NegativeInfinity) == 0, "-Inf threshold must retreat to 0");
+        Assert(CullerBuildPolicy.StepSortedSplit(edge, start, count, 0, 1f) == 0, "exact min equality must stay 0 (strict <)");
+        Assert(CullerBuildPolicy.StepSortedSplit(edge, start, count, 0, 5f) == 1, "threshold=5 excludes duplicate 5s");
+        Assert(CullerBuildPolicy.StepSortedSplit(edge, start, count, 1, 5.001f) == 4, "threshold=5.001 crosses all duplicate 5s");
+        Assert(CullerBuildPolicy.StepSortedSplit(edge, start, count, 4, float.PositiveInfinity) == 5, "+Inf metric stays unforced under +Inf threshold");
+        Assert(CullerBuildPolicy.StepSortedSplit(edge, start, count, 5, 5f) == 1, "retreat across duplicate 5s lands at 1");
+        Assert(CullerBuildPolicy.StepSortedSplit(edge, start, count, -5, 6f) == 4, "negative split clamps cleanly");
+        Assert(CullerBuildPolicy.StepSortedSplit(edge, start, count, 99, 6f) == 4, "overflow split clamps cleanly");
+
+        // 10,000-step randomized differential parity test against naive O(N) linear scan,
+        // including duplicate metrics, +Inf entries, externally-locked groups, and SetAllForced/Unforced transitions.
+        var rng = new Random(0x5017C311);
+        for (int trial = 0; trial < 20; trial++)
+        {
+            int n = 1 + rng.Next(64);
+            int pad = 3;
+            var metrics = new float[pad + n + pad];
+            for (int i = 0; i < metrics.Length; i++)
+                metrics[i] = float.NaN;
+
+            var cellMetrics = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                int kind = rng.Next(12);
+                cellMetrics[i] = kind == 0
+                    ? float.PositiveInfinity
+                    : (kind <= 3 ? (1 + rng.Next(4)) * 10f : (float)(0.5 + rng.NextDouble() * 120.0));
+            }
+            Array.Sort(cellMetrics);
+            Array.Copy(cellMetrics, 0, metrics, pad, n);
+
+            var externLocked = new bool[n];
+            for (int i = 0; i < n; i++)
+                externLocked[i] = rng.Next(10) == 0;
+
+            var fastForced = new byte[n];
+            var refForced = new byte[n];
+            int fastCount = 0;
+            int refCount = 0;
+            int split = 0;
+            byte appliedState = 0; // 0 = Unforced, 1 = Forced, 2 = Mixed
+
+            for (int step = 0; step < 500; step++)
+            {
+                int op = rng.Next(10);
+                if (op == 0)
+                {
+                    // SetCellAllForced
+                    if (appliedState != 1)
+                    {
+                        for (int i = split; i < n; i++)
+                        {
+                            if (fastForced[i] == 0 && !externLocked[i])
+                            {
+                                fastForced[i] = 1;
+                                fastCount++;
+                            }
+                        }
+                        split = n;
+                        appliedState = 1;
+                    }
+
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (refForced[i] == 0 && !externLocked[i])
+                        {
+                            refForced[i] = 1;
+                            refCount++;
+                        }
+                    }
+                }
+                else if (op == 1)
+                {
+                    // SetCellAllUnforced
+                    if (appliedState != 0)
+                    {
+                        for (int i = 0; i < split; i++)
+                        {
+                            if (fastForced[i] != 0)
+                            {
+                                fastForced[i] = 0;
+                                fastCount--;
+                            }
+                        }
+                        split = 0;
+                        appliedState = 0;
+                    }
+
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (refForced[i] != 0)
+                        {
+                            refForced[i] = 0;
+                            refCount--;
+                        }
+                    }
+                }
+                else
+                {
+                    // ApplyCellPerGroupThreshold (mix of smooth drift, jumps, boundary values, NaN, +/-Inf)
+                    float thresh;
+                    int tKind = rng.Next(20);
+                    if (tKind == 0) thresh = float.NaN;
+                    else if (tKind == 1) thresh = float.NegativeInfinity;
+                    else if (tKind == 2) thresh = float.PositiveInfinity;
+                    else if (tKind <= 5) thresh = cellMetrics[rng.Next(n)];
+                    else thresh = (float)(rng.NextDouble() * 140.0 - 5.0);
+
+                    int oldSplit = split;
+                    int newSplit = CullerBuildPolicy.StepSortedSplit(metrics, pad, n, oldSplit, thresh);
+                    if (newSplit > oldSplit)
+                    {
+                        for (int i = oldSplit; i < newSplit; i++)
+                        {
+                            if (fastForced[i] == 0 && !externLocked[i])
+                            {
+                                fastForced[i] = 1;
+                                fastCount++;
+                            }
+                        }
+                    }
+                    else if (newSplit < oldSplit)
+                    {
+                        for (int i = newSplit; i < oldSplit; i++)
+                        {
+                            if (fastForced[i] != 0)
+                            {
+                                fastForced[i] = 0;
+                                fastCount--;
+                            }
+                        }
+                    }
+                    if (newSplit != oldSplit)
+                    {
+                        split = newSplit;
+                        appliedState = newSplit == 0 ? (byte)0 : (newSplit == n ? (byte)1 : (byte)2);
+                    }
+
+                    // Reference O(N) scan
+                    for (int i = 0; i < n; i++)
+                    {
+                        bool tooFar = cellMetrics[i] < thresh;
+                        if (tooFar)
+                        {
+                            if (refForced[i] == 0 && !externLocked[i])
+                            {
+                                refForced[i] = 1;
+                                refCount++;
+                            }
+                        }
+                        else if (refForced[i] != 0)
+                        {
+                            refForced[i] = 0;
+                            refCount--;
+                        }
+                    }
+                }
+
+                Assert(fastCount == refCount, $"trial={trial} step={step}: forcedCount mismatch fast={fastCount} ref={refCount}");
+                for (int i = 0; i < n; i++)
+                {
+                    Assert(fastForced[i] == refForced[i],
+                        $"trial={trial} step={step} i={i}: forced mismatch fast={fastForced[i]} ref={refForced[i]} split={split}");
+                }
+            }
+        }
+
+        // Transient external-lock invariant: if a group in [0, split) transiently fails TryForceCull
+        // and unlocks later, split stays strictly conservative (never orphans forced bits) and heals
+        // cleanly once split retreats past it and advances again.
+        float[] tMetrics = { 5f, 10f, 20f };
+        var tForced = new byte[3];
+        int tSplit = CullerBuildPolicy.StepSortedSplit(tMetrics, 0, 3, 0, 15f);
+        Assert(tSplit == 2, "advance past 5 and 10");
+        tForced[0] = 1; // slot 0 succeeded; slot 1 transiently failed TryForceCull -> tForced[1] = 0
+        int tRetreat = CullerBuildPolicy.StepSortedSplit(tMetrics, 0, 3, tSplit, 6f);
+        Assert(tRetreat == 1, "retreat below 10");
+        Assert(tForced[1] == 0, "transiently-unforced slot never gets over-unforced");
+        int tAdvance = CullerBuildPolicy.StepSortedSplit(tMetrics, 0, 3, tRetreat, 15f);
+        Assert(tAdvance == 2, "re-advancing retries slot 1 cleanly once unlocked");
     }
 
     private static void TestNativeCpuFeatures()
@@ -754,6 +1219,198 @@ internal static class Program
         uint feat = EngineFixesCpuFeatures();
         Console.WriteLine($"       EngineFixesCpuFeatures = 0x{feat:X} (AVX2={(feat & 1) != 0}, SSE4.1={(feat & 2) != 0}, POPCNT={(feat & 4) != 0})");
         Assert((feat & ~7u) == 0, "unexpected reserved CPU feature bits");
+    }
+
+    private static void TestNativeDxgiVramQuery()
+    {
+        int ok = EngineFixesQueryVramInfo(
+            out ulong localUsage,
+            out ulong localBudget,
+            out ulong nonlocalUsage,
+            out ulong nonlocalBudget,
+            out ulong dedicatedVram);
+        Assert(ok == 1, $"EngineFixesQueryVramInfo returned {ok}");
+        Assert(localBudget > 0UL, "DXGI localBudget must be > 0");
+        Assert(dedicatedVram > 0UL, "DXGI dedicatedVram must be > 0");
+
+        // Fail-closed adapter match: bogus non-zero VendorId/DeviceId must return 0 (never guess another GPU)
+        int miss = EngineFixesQueryVramInfoForAdapter(
+            0xDEADu,
+            0xBEEFu,
+            out ulong missLocalUsage,
+            out ulong missLocalBudget,
+            out _,
+            out _,
+            out ulong missDedicated);
+        Assert(miss == 0 && missLocalUsage == 0UL && missLocalBudget == 0UL && missDedicated == 0UL,
+            "EngineFixesQueryVramInfoForAdapter must fail closed on non-matching VendorId/DeviceId");
+
+        // Wildcard query still succeeds cleanly after a targeted miss
+        int okAgain = EngineFixesQueryVramInfoForAdapter(0u, 0u, out _, out ulong budgetAgain, out _, out _, out _);
+        Assert(okAgain == 1 && budgetAgain > 0UL, "EngineFixesQueryVramInfoForAdapter(0,0) succeeds after targeted miss");
+
+        Console.WriteLine(
+            $"       DXGI VRAM: local={localUsage / 1048576.0:F0}/{localBudget / 1048576.0:F0} MB, " +
+            $"nonlocal={nonlocalUsage / 1048576.0:F0}/{nonlocalBudget / 1048576.0:F0} MB, " +
+            $"dedicated={dedicatedVram / 1048576.0:F0} MB");
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeBatchEntry
+    {
+        public float DistSq;
+        public byte Mip;
+        public byte Pad0;
+        public byte Pad1;
+        public byte Pad2;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeBatchVec
+    {
+        public IntPtr Data;
+        public ulong Reserved;
+        public ulong Size;
+        public ulong Capacity;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeFinalMipEntry
+    {
+        public float DistSq;
+        public byte CalculatedMip;
+        public byte DesiredMip;
+        public byte TargetMip;
+        public byte Pad;
+        public uint SortKey;
+    }
+
+    private static unsafe void TestNativeMipCombineParity()
+    {
+        bool hasAvx2 = (EngineFixesCpuFeatures() & 1u) != 0;
+        var rng = new Random(0x41B0C0DE);
+        const int batchCount = 37;
+        const int texCount = 1031;
+
+        var initial = new NativeFinalMipEntry[texCount];
+        for (int i = 0; i < texCount; i++)
+        {
+            float d = i switch
+            {
+                0 => BitConverter.Int32BitsToSingle(0x00000000),      // +0.0
+                1 => BitConverter.Int32BitsToSingle(unchecked((int)0x80000000)), // -0.0
+                2 => BitConverter.Int32BitsToSingle(0x7FC00001),      // qNaN
+                3 => 10f,
+                4 => float.PositiveInfinity,
+                _ => (float)(rng.NextDouble() * 50000.0),
+            };
+            initial[i] = new NativeFinalMipEntry
+            {
+                DistSq = d,
+                CalculatedMip = (byte)rng.Next(256),
+                DesiredMip = (byte)rng.Next(256),
+                TargetMip = (byte)rng.Next(256),
+                Pad = (byte)(0x5Au ^ (i & 0xFF)),
+                SortKey = 0xCAFEBABEu ^ (uint)i,
+            };
+        }
+
+        var batchArrays = new NativeBatchEntry[batchCount][];
+        var batchHandles = new GCHandle[batchCount];
+        var batchVecs = new NativeBatchVec[batchCount];
+        try
+        {
+            for (int b = 0; b < batchCount; b++)
+            {
+                int n = b == 1 ? 0 : (b == 2 ? 515 : (b == 3 ? 7 : texCount));
+                var arr = new NativeBatchEntry[n + 1];
+                for (int i = 0; i < n; i++)
+                {
+                    float d = (b == 0 && i == 0) ? BitConverter.Int32BitsToSingle(unchecked((int)0x80000000))
+                        : (b == 0 && i == 1) ? BitConverter.Int32BitsToSingle(0x00000000)
+                        : (b == 0 && i == 2) ? 1f
+                        : (b == 0 && i == 3) ? BitConverter.Int32BitsToSingle(0x7FC00002)
+                        : (b == 0 && i == 4) ? float.NegativeInfinity
+                        : (float)(rng.NextDouble() * 50000.0);
+                    arr[i] = new NativeBatchEntry
+                    {
+                        DistSq = d,
+                        Mip = (byte)rng.Next(256),
+                        Pad0 = (byte)rng.Next(256),
+                        Pad1 = (byte)rng.Next(256),
+                        Pad2 = (byte)rng.Next(256),
+                    };
+                }
+                batchArrays[b] = arr;
+                batchHandles[b] = GCHandle.Alloc(arr, GCHandleType.Pinned);
+                batchVecs[b] = new NativeBatchVec
+                {
+                    Data = b == 5 ? IntPtr.Zero : batchHandles[b].AddrOfPinnedObject(),
+                    Size = (ulong)n,
+                    Capacity = (ulong)n,
+                };
+            }
+
+            // Reference scalar reduction matching vanilla Loop 2 (comiss(acc, batch); cmova)
+            var expected = (NativeFinalMipEntry[])initial.Clone();
+            for (int b = 0; b < batchCount; b++)
+            {
+                if (batchVecs[b].Data == IntPtr.Zero)
+                    continue;
+                int n = (int)Math.Min(batchVecs[b].Size, (ulong)texCount);
+                NativeBatchEntry[] src = batchArrays[b];
+                for (int i = 0; i < n; i++)
+                {
+                    if (expected[i].DistSq > src[i].DistSq)
+                        expected[i].DistSq = src[i].DistSq;
+                    if (src[i].Mip < expected[i].CalculatedMip)
+                        expected[i].CalculatedMip = src[i].Mip;
+                }
+            }
+
+            void VerifyKernel(string name, Action<IntPtr, ulong, ulong> kernel)
+            {
+                var actual = (NativeFinalMipEntry[])initial.Clone();
+                byte* resultsBuf = stackalloc byte[0x70];
+                for (int i = 0; i < 0x70; i++) resultsBuf[i] = 0;
+
+                fixed (NativeBatchVec* pBatches = batchVecs)
+                fixed (NativeFinalMipEntry* pFinal = actual)
+                {
+                    *(IntPtr*)(resultsBuf + 0x10) = (IntPtr)pBatches;
+                    *(ulong*)(resultsBuf + 0x20) = (ulong)batchCount;
+                    *(IntPtr*)(resultsBuf + 0x50) = (IntPtr)pFinal;
+                    *(ulong*)(resultsBuf + 0x60) = (ulong)texCount;
+                    kernel((IntPtr)resultsBuf, (ulong)batchCount, (ulong)texCount);
+                }
+
+                for (int i = 0; i < texCount; i++)
+                {
+                    int gotBits = BitConverter.SingleToInt32Bits(actual[i].DistSq);
+                    int expBits = BitConverter.SingleToInt32Bits(expected[i].DistSq);
+                    Assert(gotBits == expBits, $"{name} distSq mismatch at {i}: got=0x{gotBits:X8} exp=0x{expBits:X8}");
+                    Assert(actual[i].CalculatedMip == expected[i].CalculatedMip,
+                        $"{name} calculatedMip mismatch at {i}: got={actual[i].CalculatedMip} exp={expected[i].CalculatedMip}");
+                    Assert(actual[i].DesiredMip == expected[i].DesiredMip
+                        && actual[i].TargetMip == expected[i].TargetMip
+                        && actual[i].Pad == expected[i].Pad
+                        && actual[i].SortKey == expected[i].SortKey,
+                        $"{name} clobbered untouched FinalMipEntry fields at {i}");
+                }
+            }
+
+            VerifyKernel("SSE2", (p, b, t) => EngineFixesCombineMipBatchesSse2(p.ToPointer(), b, t));
+            if (hasAvx2)
+                VerifyKernel("AVX2", (p, b, t) => EngineFixesCombineMipBatchesAvx2(p.ToPointer(), b, t));
+        }
+        finally
+        {
+            for (int b = 0; b < batchCount; b++)
+            {
+                if (batchHandles[b].IsAllocated)
+                    batchHandles[b].Free();
+            }
+        }
     }
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -1091,18 +1748,87 @@ internal static class Program
         }
         Assert(sectionCount == 7, $"Expected 7 config sections, found {sectionCount}");
 
+        int totalBindCalls = Regex.Matches(src, @"\bBind(?:Standard|Advanced)\(config,").Count;
         int keyCount = 0;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (Match m in Regex.Matches(src, @"Bind(?:Standard|Advanced)\(config,\s*(Section\w+),\s*""([^""]+)"""))
+        var seenOrders = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Match m in Regex.Matches(src, @"Bind(?:Standard|Advanced)\(config,\s*(Section\w+),\s*""([^""]+)""[\s\S]*?"",\s*(\d+)\s*(?:,\s*new\s+AcceptableValueRange|\))"))
         {
             string sec = m.Groups[1].Value;
             string key = m.Groups[2].Value;
+            string order = m.Groups[3].Value;
             Assert(key.IndexOfAny(forbidden) < 0, $"Forbidden char in key '{key}'");
             Assert(seen.Add(sec + "|" + key), $"Duplicate config key '{sec} / {key}'");
+            Assert(seenOrders.Add(sec + "|" + order), $"Duplicate Order {order} in {sec} (key '{key}')");
             keyCount++;
         }
-        Console.WriteLine($"       Validated {sectionCount} sections and {keyCount} unique BepInEx config keys (0 forbidden chars)");
+        Console.WriteLine($"       Validated {sectionCount} sections and {keyCount} unique BepInEx config keys (0 forbidden chars, 0 duplicate Orders)");
+        Assert(keyCount == totalBindCalls, $"Config regex missed Bind calls: matched={keyCount}, totalBindCalls={totalBindCalls}");
         Assert(keyCount >= 40, $"Expected >= 40 config keys, found {keyCount}");
+    }
+
+    private static void TestBuildVerifierPeConstants()
+    {
+        string bvPath = Path.Combine(FindRepoRoot(), "src", "Tushonka.Cleaner.Client", "EngineFixes", /* [Tushonka] 원작 Client 폴더 위치 */ "Core", "BuildVerifier.cs");
+        string src = File.ReadAllText(bvPath);
+
+        string ParseStringConst(string name)
+        {
+            Match m = Regex.Match(src, $@"public const string {name}\s*=\s*""([^""]+)"";");
+            Assert(m.Success, $"Missing string constant {name} in BuildVerifier.cs");
+            return m.Groups[1].Value;
+        }
+
+        uint ParseHexUIntConst(string name)
+        {
+            Match m = Regex.Match(src, $@"public const uint {name}\s*=\s*0x([0-9A-Fa-f]+)u?;");
+            Assert(m.Success, $"Missing hex uint constant {name} in BuildVerifier.cs");
+            return Convert.ToUInt32(m.Groups[1].Value, 16);
+        }
+
+        string expUnityPdb = ParseStringConst("ExpectedUnityPlayerPdbId");
+        uint expUnitySize = ParseHexUIntConst("ExpectedUnityPlayerImageSize");
+        uint expUnityStamp = ParseHexUIntConst("ExpectedUnityPlayerTimeDateStamp");
+        string expMonoPdb = ParseStringConst("ExpectedMonoBdwgcPdbId");
+        uint expMonoSize = ParseHexUIntConst("ExpectedMonoBdwgcImageSize");
+        uint expMonoStamp = ParseHexUIntConst("ExpectedMonoBdwgcTimeDateStamp");
+
+        string sptPath = ResolveSptPath();
+        string unityPath = Path.Combine(sptPath, "UnityPlayer.dll");
+        string monoPath = Path.Combine(sptPath, "MonoBleedingEdge", "EmbedRuntime", "mono-2.0-bdwgc.dll");
+        if (!File.Exists(unityPath) || !File.Exists(monoPath))
+        {
+            Console.WriteLine("       [SKIP] Live UnityPlayer.dll / mono-2.0-bdwgc.dll not found under " + sptPath);
+            return;
+        }
+
+        void VerifyBinary(string path, string label, string expPdb, uint expSize, uint expStamp)
+        {
+            using FileStream fs = File.OpenRead(path);
+            using PEReader pe = new(fs);
+            PEHeaders hdr = pe.PEHeaders;
+            uint actualStamp = unchecked((uint)hdr.CoffHeader.TimeDateStamp);
+            uint actualSize = unchecked((uint)hdr.PEHeader!.SizeOfImage);
+            Assert(actualStamp == expStamp, $"{label} TimeDateStamp mismatch: 0x{actualStamp:X8} vs expected 0x{expStamp:X8}");
+            Assert(actualSize == expSize, $"{label} SizeOfImage mismatch: 0x{actualSize:X} vs expected 0x{expSize:X}");
+
+            string? actualPdb = null;
+            foreach (DebugDirectoryEntry entry in pe.ReadDebugDirectory())
+            {
+                if (entry.Type == DebugDirectoryEntryType.CodeView)
+                {
+                    CodeViewDebugDirectoryData cv = pe.ReadCodeViewDebugDirectoryData(entry);
+                    actualPdb = cv.Guid.ToString("N").ToUpperInvariant() + cv.Age.ToString("X");
+                    break;
+                }
+            }
+            Assert(string.Equals(actualPdb, expPdb, StringComparison.OrdinalIgnoreCase),
+                $"{label} RSDS PDB ID mismatch: {actualPdb} vs expected {expPdb}");
+        }
+
+        VerifyBinary(unityPath, "UnityPlayer.dll", expUnityPdb, expUnitySize, expUnityStamp);
+        VerifyBinary(monoPath, "mono-2.0-bdwgc.dll", expMonoPdb, expMonoSize, expMonoStamp);
+        Console.WriteLine($"       Verified UnityPlayer.dll (ts=0x{expUnityStamp:X8}, size=0x{expUnitySize:X}) and mono-2.0-bdwgc.dll (ts=0x{expMonoStamp:X8}, size=0x{expMonoSize:X})");
     }
 
     private sealed class PeMetaIndex : IDisposable
@@ -1235,6 +1961,9 @@ internal static class Program
         using var unityCore = new PeMetaIndex(Path.Combine(managedDir, "UnityEngine.CoreModule.dll"));
         using var unityImgui = new PeMetaIndex(Path.Combine(managedDir, "UnityEngine.IMGUIModule.dll"));
         using var unityPost = new PeMetaIndex(Path.Combine(managedDir, "Unity.Postprocessing.Runtime.dll"));
+        using var sysDll = new PeMetaIndex(Path.Combine(managedDir, "System.dll"));
+        using var mscorlibDll = new PeMetaIndex(Path.Combine(managedDir, "mscorlib.dll"));
+        using var newtonsoftDll = new PeMetaIndex(Path.Combine(managedDir, "Newtonsoft.Json.dll"));
 
         int checkedCount = 0;
         void CheckM(PeMetaIndex a, string t, string m, int? p = null, string[]? pn = null) { a.RequireMethod(t, m, p, pn); checkedCount++; }
@@ -1248,13 +1977,18 @@ internal static class Program
         CheckF(unityCore, "UnityEngine.Rendering.CommandBuffer", "m_Ptr");
 
         // Culling & Shadows
-        CheckM(asmCSharp, "Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup", "UpdateSwitchQueuesMT", 0);
+        CheckF(asmCSharp, "Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup", "AllCrossGroups");
+        CheckF(asmCSharp, "Koenigz.PerfectCulling.EFT.ScreenDistanceSwitcher", "AllSwitchers");
         CheckM(asmCSharp, "CullingManager", "Update", 0);
         CheckM(asmCSharp, "CullingManager", "ForceEnable", 1);
         CheckM(asmCSharp, "CullingObject", "SetAutocullVisibility", 1);
         CheckM(asmCSharp, "EFT.Interactive.LampController", "Switch", 1);
         CheckM(asmCSharp, "DistantShadow", "InvalidateRenderers", 0);
         CheckM(asmCSharp, "DistantShadow", "Update", 0);
+        CheckM(asmCSharp, "DistantShadow", "OnDestroy", 0);
+        CheckF(asmCSharp, "ControlledLampGroup", "_lights");
+        CheckF(asmCSharp, "EFT.CameraControl.OpticCameraManager", "_warmUpRoutine");
+        CheckF(asmCSharp, "EFT.CameraControl.CameraLodBiasController", "LodBiasFactor");
         CheckF(unityCore, "UnityEngine.Camera", "onPostRender");
         CheckM(unityCore, "UnityEngine.Experimental.Rendering.GraphicsFormatUtility", "GetColorComponentCount", 1);
 
@@ -1294,6 +2028,7 @@ internal static class Program
 
         CheckM(asmCSharp, "AmbientLight", "method_1", 0);
         CheckM(asmCSharp, "BotCreatorClient", "SwitchBotVisual", 2);
+        CheckM(asmCSharp, "BotCreatorClient", "method_3", 4);
         CheckM(asmCSharp, "EFT.SpawnDelaysService", "Dispose", 0);
         CheckM(asmCSharp, "EFT.Airdrop.ServerAirDrop", "ManualUpdate", 1);
         CheckM(asmCSharp, "EFT.Airdrop.ServerAirDrop", "ReturnToPool", 0);
@@ -1302,9 +2037,15 @@ internal static class Program
         CheckM(asmCSharp, "BloodOnScreen", "HitBleeding", 2);
         CheckM(asmCSharp, "DeathFade", "EnableEffect", 0);
         CheckM(asmCSharp, "Posteffect", "set_EffectAmount", 1);
+        CheckF(asmCSharp, "Posteffect", "_effectAmount");
         CheckM(asmCSharp, "DistortCameraFX", "AddRenderer", 1);
+        CheckF(asmCSharp, "DistortCameraFX", "DistortNBlurRenderers");
         CheckM(asmCSharp, "MuzzleLight", "Start", 0);
         CheckM(asmCSharp, "MuzzleLight", "OnShot", 0);
+        CheckF(asmCSharp, "EFT.UI.EnvironmentUI", "_currentEnvironment");
+        CheckF(asmCSharp, "EFT.UI.VideoEnvironmentUIRoot", "_videoPlayers");
+        CheckF(asmCSharp, "EFT.UI.VideoEnvironmentUIRoot", "_videoHolderGameObject");
+        CheckM(asmCSharp, "EFT.UI.VideoEnvironmentUIRoot", "Init", 4);
 
         // MipStreamingFix
         CheckM(asmCSharp, "LevelSettings", "ApplySettings", 0);
@@ -1339,6 +2080,7 @@ internal static class Program
         CheckM(asmCSharp, "ItemIconCreator", "RenderModel", 2);
         CheckM(asmCSharp, "ItemIconCreator+CG_RenderModel", "MoveNext", 0);
         CheckM(asmCSharp, "ItemIconCreator", "RequestMipZero", 1, new[] { "obj" });
+        CheckM(asmCSharp, "EFT.PlayerIcons.PlayerIconCreator", "RenderModel", 2);
         CheckM(asmCSharp, "IconCreatorGraphicsSettings", "Prepare", 0);
         CheckM(asmCSharp, "IconCreatorGraphicsSettings", "Restore", 0);
         CheckM(asmCSharp, "IconCreatorGraphicsSettings", "RequestMipZero", 1, new[] { "obj" });
@@ -1360,8 +2102,12 @@ internal static class Program
         CheckF(asmCSharp, "TextureQuadTree", "_workThreads");
         CheckF(asmCSharp, "TextureQuadTree", "_terminateTokenSource");
         CheckF(asmCSharp, "TextureQuadTree", "_terminateToken");
+        CheckF(asmCSharp, "TextureQuadTree", "ThreadSkipJob");
+        CheckM(asmCSharp, "StaticDeferredDecalRenderer", "get_Instance", 0);
+        CheckF(asmCSharp, "StaticDeferredDecalRenderer", "_texturesQuadTrees");
         CheckM(asmCSharp, "EFT.LoadScenesFromPresetOperation", "LoadPresetAsync", 1);
         CheckM(asmCSharp, "EFT.ModernLoadScenesFromPreset", "Load", 1);
+        CheckM(unityCore, "UnityEngine.Texture2D", "get_loadAllMips", 0);
         CheckM(unityCore, "UnityEngine.Texture2D", "set_loadAllMips", 1);
         CheckM(unityCore, "UnityEngine.Material", "GetTexturePropertyNameIDs", 1);
         CheckM(unityPost, "SSAA", "GetCurrentSSRatio", 0);
@@ -1371,23 +2117,47 @@ internal static class Program
         CheckM(unityPost, "SSAA", "UsesFSRUpscaler", 0);
         CheckM(unityPost, "SSAA", "UsesFSR2Upscaler", 0);
         CheckM(unityPost, "SSAA", "UsesFSR3Upscaler", 0);
+        CheckF(unityPost, "SSAAImpl", "_failedToInitializeDLSS");
+        CheckF(unityPost, "SSAAImpl", "_failedToInitializeFSR");
+        CheckF(unityPost, "SSAAImpl", "_failedToInitializeFSR2");
+        CheckF(unityPost, "SSAAImpl", "_failedToInitializeFSR3");
 
         // PhysicsFixes & Combat/Vaulting & GC
         CheckM(asmCSharp, "LevelPhysicsSettings", "ApplySettings", 0);
+        CheckM(asmCSharp, "PhysicsExtensions", "SyncTransforms", 0);
+        CheckF(asmCSharp, "PhysicsExtensions+UpdateController", "_enabled");
+        CheckF(asmCSharp, "PhysicsExtensions+UpdateController", "_rigidbodies");
+        CheckM(asmCSharp, "PhysicsExtensions+UpdateController", "UnsupportRigidbody", 1);
         CheckM(asmCSharp, "PhysicsExtensions+Simulation", "SmoothSimulate", 1);
         CheckM(asmCSharp, "ColliderExtrusion", "Calculate");
         CheckM(asmCSharp, "ColliderExtrusion", "RefreshNeighbours");
         CheckM(asmCSharp, "EFT.Shell", "ActivatePhysics", 4);
         CheckM(asmCSharp, "LaserBeam", "LateUpdate", 0);
         CheckM(asmCSharp, "VehicleBase", "SnapToSurface", 0);
+        CheckM(asmCSharp, "VehicleBase", "Reset", 0);
+        CheckM(asmCSharp, "VehicleBase", "MoveEnable", 0);
         CheckM(asmCSharp, "EFT.MoveInputTranslator", "TranslateCommand", 1);
         CheckM(asmCSharp, "EFT.MovementContext", "get_AutoVaultingSettingEnabled", 0);
         CheckM(asmCSharp, "EFT.Vaulting.VaultingComponent", "DoVaultingTick", 0);
         CheckM(asmCSharp, "EFT.Vaulting.Models.ObstacleCalculatorModel", "CalculateMainObstacle", 1);
+        CheckM(asmCSharp, "EFT.Vaulting.Models.ObstacleCalculatorModel", "Clear", 0);
         CheckM(sptCustom, "SPT.Custom.Patches.MemoryCollectionPatch", "PatchPostfix", 1);
+        CheckF(asmCSharp, "EFT.UI.Screens.EftScreenManager", "_instance");
 
         // FrameAllocOpt
+        CheckM(sysDll, "Mono.Net.Security.BufferOffsetSize2", "Reset", 0);
+        CheckF(sysDll, "Mono.Net.Security.BufferOffsetSize2", "InitialSize");
+        CheckF(sysDll, "Mono.Net.Security.BufferOffsetSize", "Buffer");
+        CheckF(sysDll, "Mono.Net.Security.BufferOffsetSize", "Offset");
+        CheckF(sysDll, "Mono.Net.Security.BufferOffsetSize", "Size");
+        CheckF(sysDll, "Mono.Net.Security.BufferOffsetSize", "TotalBytes");
+        CheckF(sysDll, "Mono.Net.Security.BufferOffsetSize", "Complete");
+        CheckF(mscorlibDll, "System.MulticastDelegate", "delegates");
+        CheckF(newtonsoftDll, "Newtonsoft.Json.JsonSerializer", "_referenceResolver");
+        CheckF(newtonsoftDll, "Newtonsoft.Json.JsonSerializer", "_converters");
         CheckM(unityImgui, "UnityEngine.GUILayoutUtility", "Begin", 1);
+        CheckF(unityImgui, "UnityEngine.GUILayoutGroup", "entries");
+        CheckF(unityImgui, "UnityEngine.GUILayoutGroup", "isVertical");
         CheckM(asmCSharp, "EFT.InventoryLogic.Weapon", "GetUnderbarrelWeapon", 0);
         CheckM(asmCSharp, "EFT.InventoryLogic.Weapon", "GetLauncherSlot", 0);
         CheckM(asmCSharp, "CommandBufferManager", "UpdateOnRenderObject", 1);
@@ -1410,8 +2180,17 @@ internal static class Program
         CheckM(asmCSharp, "EFT.WishlistManager", "RemoveFromWishlist", 2);
         CheckM(asmCSharp, "EFT.WishlistManager", "ChangeItemGroup", 3);
         CheckM(asmCSharp, "EFT.HandBook.BaseHandbook`1", "IsChildOf", 2);
+        CheckM(asmCSharp, "EFT.HandBook.Handbook", "Forget", 1);
+        CheckM(asmCSharp, "EFT.HandBook.Handbook", "InsertInParent", 2);
+        CheckM(asmCSharp, "EFT.HandBook.Handbook", "UpdateCompletableCount", 0);
         CheckM(asmCSharp, "EFT.UI.FilterPanel", "FilterItemByType", 2);
-        CheckM(asmCSharp, "EFT.UI.HandbookFilterPanel", "RegisterItem", 1);
+        CheckM(asmCSharp, "EFT.UI.FilterPanel", "SetFilterTabAlpha", 1);
+        CheckM(asmCSharp, "EFT.UI.HandbookFilterPanel", "SetFilterTabAlpha", 1);
+        CheckM(asmCSharp, "EFT.UI.HandbookFilterPanel", "SetBarterAlpha", 0);
+        CheckF(asmCSharp, "EFT.UI.HandbookFilterPanel", "handbook");
+        CheckF(asmCSharp, "EFT.UI.HandbookFilterPanel", "_registeredCategoryNodes");
+        CheckF(asmCSharp, "EFT.UI.HandbookFilterPanel", "_registeredCategories");
+        CheckF(asmCSharp, "EFT.UI.HandbookFilterPanel", "_barterCategoryIndex");
         CheckM(asmCSharp, "EFT.UI.DragAndDrop.TradingItemView", "SetPrice", 1);
         CheckM(asmCSharp, "EFT.UI.DragAndDrop.TradingItemView", "UpdateInfo", 0);
         CheckM(asmCSharp, "UI.DragAndDrop.ItemViews.WishlistGridView", "SetElementsActive", 1);
@@ -1431,6 +2210,28 @@ internal static class Program
         CheckM(asmCSharp, "EFT.InventoryLogic.ItemContext", "add_OnDisposed", 1);
         CheckM(asmCSharp, "EFT.InventoryLogic.ItemContext", "remove_OnDisposed", 1);
         CheckF(asmCSharp, "EFT.InventoryLogic.ItemContext", "_onDisposed");
+
+        // GPU-driven MipStreaming targets (GPUInstancer, WindowsManager, ImpostorsRenderer)
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerManager", "activeManagerList");
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerManager", "runtimeDataList");
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerManager", "instancingBounds");
+        CheckM(asmCSharp, "GPUInstancer.GPUInstancerManager", "get_isCulled", 0);
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerTerrainManager", "_terrain");
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerRuntimeData", "instanceCount");
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerRuntimeData", "instanceLODs");
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerRuntimeData", "shadowCasterMaterial");
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerRuntimeData", "prototype");
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerDetailPrototype", "prototypeTexture");
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerDetailPrototype", "bumpMap");
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerBillboard", "albedoAtlasTexture");
+        CheckF(asmCSharp, "GPUInstancer.GPUInstancerBillboard", "normalAtlasTexture");
+        CheckM(asmCSharp, "WindowsManager", "InstanceIsActive", 0);
+        CheckF(asmCSharp, "WindowsManager", "WindowsMaterial");
+        CheckF(asmCSharp, "WindowsManager", "_commandBuffers");
+        CheckF(asmCSharp, "WindowsManager", "_requiredTexturesList");
+        CheckF(asmCSharp, "EFT.Impostors.ImpostorsRenderer", "_drawInstance");
+        CheckF(asmCSharp, "EFT.Impostors.ImpostorsRenderer", "_impostorsArray");
+        CheckF(asmCSharp, "EFT.Impostors.ImpostorsDrawInstance", "_materialLoader");
 
         Console.WriteLine($"       Verified {checkedCount} critical EFT/Unity/SPT PE metadata targets against live DLLs");
     }
@@ -1598,7 +2399,8 @@ internal static class Program
         Assert(MipStreamingMath.ComputeUploadBufferMb(0, 0) == MipStreamingMath.AutoUploadBufferFallbackMb, "unknown RAM fallback -> 64 MB");
         Assert(MipStreamingMath.ComputeUploadBufferMb(65280, 32) == 32, "explicit 32 MB overrides 64 GB auto");
         Assert(MipStreamingMath.ComputeUploadBufferMb(65280, 4) == MipStreamingMath.MinUploadBufferMb, "explicit min clamp -> 16 MB");
-        Assert(MipStreamingMath.ComputeUploadBufferMb(65280, 9999) == MipStreamingMath.MaxUploadBufferMb, "explicit max clamp -> 512 MB");
+        Assert(MipStreamingMath.ComputeUploadBufferMb(65280, 9999) == MipStreamingMath.MaxUploadBufferMb, "explicit max clamp -> 256 MB");
+        Assert(MipStreamingMath.MaxUploadBufferMb == 256, "upload buffer cap stays <= 256 MB so 2x scene-load boost fits Unity 512 MB limit");
 
         Assert(MipStreamingMath.ComputeMaxFileIoRequests(0) == MipStreamingMath.AutoMaxFileIoRequests, "auto IO -> 1024");
         Assert(MipStreamingMath.ComputeMaxFileIoRequests(-10) == MipStreamingMath.AutoMaxFileIoRequests, "neg IO -> 1024");
@@ -1615,6 +2417,333 @@ internal static class Program
         Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: false, isFirstPerson: true, isAlive: false), "null player / Headless unpins (2)");
         Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: false, isFirstPerson: false, isAlive: true), "null player / Headless unpins (3)");
         Assert(!MipStreamingMath.ShouldPinFirstPersonGear(hasPlayer: false, isFirstPerson: false, isAlive: false), "null player / Headless unpins (4)");
+
+        // 9. DXGI 1.4 real-budget auto-sizing and low-headroom detection (6/8/16 GB GPUs)
+        float b16 = MipStreamingMath.ComputeMemoryBudgetMb(16045, 55, 0, 4929f, 1900f, 15277f, out bool low16);
+        Assert(Math.Abs(b16 - 16045f * 0.55f) < 1e-2f && !low16, $"16 GB DXGI normal: {b16}, low={low16}");
+
+        // 8 GB GPU under external VRAM pressure (DXGI budget 6250 MB -> reserve 768 MB -> safe ceiling 5482 MB)
+        float b8Press = MipStreamingMath.ComputeMemoryBudgetMb(8192, 55, 0, 5200f, 1900f, 6250f, out bool low8Press);
+        Assert(Math.Abs(b8Press - (6250f - 768f)) < 1e-2f && low8Press, $"8 GB DXGI pressured ceiling + low headroom: {b8Press}, low={low8Press}");
+
+        // 8 GB GPU on clean desktop (DXGI budget 7450 MB -> reserve 894 MB -> safe ceiling 6556 MB)
+        float b8Clean = MipStreamingMath.ComputeMemoryBudgetMb(8192, 55, 0, 5400f, 1900f, 7450f, out bool low8Clean);
+        Assert(Math.Abs(b8Clean - 6424f) < 1e-2f && !low8Clean, $"8 GB DXGI clean headroom floor: {b8Clean}, low={low8Clean}");
+
+        // 6 GB GPU (DXGI budget 5300 MB -> reserve 768 MB -> ceiling 4532 MB)
+        float b6 = MipStreamingMath.ComputeMemoryBudgetMb(6144, 55, 0, 4200f, 1500f, 5300f, out bool low6);
+        Assert(Math.Abs(b6 - (5300f - 768f)) < 1e-2f && low6, $"6 GB DXGI tight ceiling + low headroom: {b6}, low={low6}");
+
+        // 10. GPU-driven renderer target mip math (quality, SDMode, distance bands, low-headroom yield)
+        int gm0 = MipStreamingMath.ComputeGpuDrivenTargetMip(2, false, 0f, 60f, 180f, 11, false, out bool gc0);
+        Assert(!gc0 && gm0 == 0, $"High near -> mip 0 (got {gm0})");
+        int gm1 = MipStreamingMath.ComputeGpuDrivenTargetMip(2, false, 90f, 60f, 180f, 11, false, out bool gc1);
+        Assert(!gc1 && gm1 == 1, $"High mid -> mip 1 (got {gm1})");
+        int gm2 = MipStreamingMath.ComputeGpuDrivenTargetMip(2, false, 200f, 60f, 180f, 11, false, out bool gc2);
+        Assert(gc2, "Far beyond halfDetailDist clears request");
+        int gmLow = MipStreamingMath.ComputeGpuDrivenTargetMip(2, false, 10f, 60f, 180f, 11, true, out bool gcLow);
+        Assert(!gcLow && gmLow == 1, $"Low headroom steps down +1 mip (got {gmLow})");
+        int gmMedSd = MipStreamingMath.ComputeGpuDrivenTargetMip(1, true, 15f, 60f, 180f, 11, false, out bool gcMedSd);
+        Assert(!gcMedSd && gmMedSd == 2, $"Med+SDMode near -> mip 2 (got {gmMedSd})");
+        MipStreamingMath.ComputeGpuDrivenTargetMip(2, false, float.NaN, 60f, 180f, 11, false, out bool gcNan);
+        Assert(gcNan, "NaN distance clears request");
+
+        // M2 regression: Unity clamps minimumMipmapLevel to maxLevelReduction - activeMipmapLimit;
+        // targets >= effectiveMaxReduction cannot sharpen beyond default floor and must clear instead of looping.
+        int gmClampOk = MipStreamingMath.ComputeGpuDrivenTargetMip(2, false, 10f, 60f, 180f, 11, false, maxLevelReduction: 2, activeMipmapLimit: 0, out bool gcClampOk);
+        Assert(!gcClampOk && gmClampOk == 0, $"High near with maxRed=2 -> mip 0 (got {gmClampOk})");
+        MipStreamingMath.ComputeGpuDrivenTargetMip(2, false, 90f, 60f, 180f, 11, true, maxLevelReduction: 2, activeMipmapLimit: 0, out bool gcClampAtFloor);
+        Assert(gcClampAtFloor, "High mid + lowHeadroom (mip=2 >= maxRed=2) must clear instead of write-looping");
+        MipStreamingMath.ComputeGpuDrivenTargetMip(2, true, 90f, 60f, 180f, 11, true, maxLevelReduction: 2, activeMipmapLimit: 0, out bool gcClampOverFloor);
+        Assert(gcClampOverFloor, "High+SDMode mid + lowHeadroom (mip=3 >= maxRed=2) must clear");
+        int gmLimit0 = MipStreamingMath.ComputeGpuDrivenTargetMip(2, false, 10f, 60f, 180f, 11, false, maxLevelReduction: 2, activeMipmapLimit: 1, out bool gcLimit0);
+        Assert(!gcLimit0 && gmLimit0 == 0, $"activeMipmapLimit=1 with maxRed=2 (eff=1): mip 0 stays active (got {gmLimit0})");
+        MipStreamingMath.ComputeGpuDrivenTargetMip(2, false, 90f, 60f, 180f, 11, false, maxLevelReduction: 2, activeMipmapLimit: 1, out bool gcLimit1);
+        Assert(gcLimit1, "activeMipmapLimit=1 with maxRed=2 (eff=1): mip 1 clears");
+        MipStreamingMath.ComputeGpuDrivenTargetMip(2, false, 10f, 60f, 180f, 11, false, maxLevelReduction: 2, activeMipmapLimit: 2, out bool gcLimitZero);
+        Assert(gcLimitZero, "activeMipmapLimit==maxRed (eff=0): mip 0 clears");
+        MipStreamingMath.ComputeGpuDrivenTargetMip(2, false, 10f, 60f, 180f, 11, false, maxLevelReduction: int.MinValue, activeMipmapLimit: 2, out bool gcUnderflow);
+        Assert(gcUnderflow, "defensive int.MinValue maxLevelReduction clears without underflow");
+
+        // 11. UMA / APU shared-memory budget sizing (512 MB, 2 GB, and 4 GB ROG Ally carveouts + negative discrete bounds)
+        float bUma = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 512,
+            vramBudgetPercent: 55,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 2000f,
+            vanillaMapBudgetMb: 1900f,
+            dxgiLocalBudgetMb: 7200f,
+            dxgiDedicatedVramMb: 512f,
+            systemRamMb: 16384,
+            out bool lowUma);
+        Assert(Math.Abs(bUma - (7200f * 0.55f)) < 1e-2f && !lowUma, $"UMA 512MB carveout / 7.2GB DXGI -> 3960 MB (got {bUma}, low={lowUma})");
+
+        // 2 GB APU carveout with 7.2 GB WDDM shared local budget -> UMA (> 2048 * 1.5 = 3072 MB)
+        float bUma2g = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 2048,
+            vramBudgetPercent: 55,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 2500f,
+            vanillaMapBudgetMb: 1900f,
+            dxgiLocalBudgetMb: 7200f,
+            dxgiDedicatedVramMb: 2048f,
+            systemRamMb: 16384,
+            out bool lowUma2g);
+        Assert(Math.Abs(bUma2g - (7200f * 0.55f)) < 1e-2f && !lowUma2g, $"UMA 2GB carveout / 7.2GB DXGI -> 3960 MB (got {bUma2g}, low={lowUma2g})");
+
+        // 4 GB handheld/APU carveout (e.g., ROG Ally) with 12 GB WDDM shared local budget -> UMA (> 4096 * 1.25 = 5120 MB)
+        float bUma4g = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 4096,
+            vramBudgetPercent: 55,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 4000f,
+            vanillaMapBudgetMb: 1900f,
+            dxgiLocalBudgetMb: 12000f,
+            dxgiDedicatedVramMb: 4096f,
+            systemRamMb: 32768,
+            out bool lowUma4g);
+        Assert(Math.Abs(bUma4g - (12000f * 0.55f)) < 1e-2f && !lowUma4g, $"UMA 4GB carveout / 12GB DXGI -> 6600 MB (got {bUma4g}, low={lowUma4g})");
+
+        // 16 GB Windows handheld with 4 GB UMA carveout and 5500 MB WDDM budget (> 4096 * 1.25 = 5120 MB) stays in UMA mode
+        float bUma16g4g = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 4096,
+            vramBudgetPercent: 55,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 3500f,
+            vanillaMapBudgetMb: 1900f,
+            dxgiLocalBudgetMb: 5500f,
+            dxgiDedicatedVramMb: 4096f,
+            systemRamMb: 16384,
+            out bool lowUma16g4g);
+        Assert(Math.Abs(bUma16g4g - 4524f) < 1e-2f && !lowUma16g4g, $"Windows 16GB handheld 4GB carveout stays UMA (got {bUma16g4g}, low={lowUma16g4g})");
+
+        // 12. Linux / Wine / Proton Steam Deck RADV unified-memory cap (50% system RAM) + discrete Linux GPUs + bogus DXGI sanity guard
+        float bSteamDeck = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 13000,
+            vramBudgetPercent: 80,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 5000f,
+            vanillaMapBudgetMb: 3350f,
+            dxgiLocalBudgetMb: 13000f,
+            dxgiDedicatedVramMb: 13000f,
+            systemRamMb: 16384,
+            isWine: true,
+            gpuVendorId: 0x1002,
+            dxgiNonLocalBudgetMb: 0f,
+            out bool lowDeck,
+            out bool deckRej);
+        Assert(Math.Abs(bSteamDeck - 8192f) < 1e-2f && !lowDeck && !deckRej,
+            $"Steam Deck RADV/DXVK 16GB unified RAM capped at 50% (8192 MB, got {bSteamDeck})");
+
+        // High #2 regression: Steam Deck RADV unified APU with bogus low DXGI Budget (512 MB) rejects DXGI -> safe 50% RAM fallback
+        float bDeckBogus = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 13000,
+            vramBudgetPercent: 80,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 5000f,
+            vanillaMapBudgetMb: 3350f,
+            dxgiLocalBudgetMb: 512f,
+            dxgiDedicatedVramMb: 13000f,
+            systemRamMb: 16384,
+            isWine: true,
+            gpuVendorId: 0x1002,
+            dxgiNonLocalBudgetMb: 0f,
+            out bool lowDeckBogus,
+            out bool deckBogusRej);
+        Assert(deckBogusRej && Math.Abs(bDeckBogus - 8192f) < 1e-2f && !lowDeckBogus,
+            $"Steam Deck bogus 512 MB DXGI rejected cleanly -> 8192 MB fallback (got {bDeckBogus}, rej={deckBogusRej})");
+
+        // High #1 regressions: discrete Linux/Wine NVIDIA & AMD GPUs must NOT be capped at 50% system RAM
+        float bWineNv16 = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 16045,
+            vramBudgetPercent: 80,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 5000f,
+            vanillaMapBudgetMb: 3350f,
+            dxgiLocalBudgetMb: 15200f,
+            dxgiDedicatedVramMb: 16045f,
+            systemRamMb: 16384,
+            isWine: true,
+            gpuVendorId: MipStreamingMath.NvidiaVendorId,
+            dxgiNonLocalBudgetMb: 0f,
+            out bool lowWineNv16,
+            out bool wineNv16Rej);
+        Assert(bWineNv16 > 12000f && !lowWineNv16 && !wineNv16Rej,
+            $"Wine discrete NVIDIA 16GB on 16GB RAM keeps discrete budget (got {bWineNv16})");
+
+        float bWineNv5090 = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 32768,
+            vramBudgetPercent: 80,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 5000f,
+            vanillaMapBudgetMb: 3350f,
+            dxgiLocalBudgetMb: 0f,
+            dxgiDedicatedVramMb: 0f,
+            systemRamMb: 32768,
+            isWine: true,
+            gpuVendorId: MipStreamingMath.NvidiaVendorId,
+            dxgiNonLocalBudgetMb: 0f,
+            out bool lowWine5090,
+            out bool wine5090Rej);
+        Assert(Math.Abs(bWineNv5090 - 32768f * 0.80f) < 1e-2f && !lowWine5090 && !wine5090Rej,
+            $"Wine discrete NVIDIA 32GB on 32GB RAM (DXGI OFF) keeps 80% VRAM (got {bWineNv5090})");
+
+        float bWineAmdDisc = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 16384,
+            vramBudgetPercent: 80,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 5000f,
+            vanillaMapBudgetMb: 3350f,
+            dxgiLocalBudgetMb: 15200f,
+            dxgiDedicatedVramMb: 16384f,
+            systemRamMb: 16384,
+            isWine: true,
+            gpuVendorId: 0x1002,
+            dxgiNonLocalBudgetMb: 8192f,
+            out bool lowWineAmd,
+            out bool wineAmdRej);
+        Assert(bWineAmdDisc > 12000f && !lowWineAmd && !wineAmdRej,
+            $"Wine discrete AMD 16GB (separate 8GB non-local heap) keeps discrete budget (got {bWineAmdDisc})");
+
+        float bWineAmd24NoDxgi = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 24576,
+            vramBudgetPercent: 80,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 5000f,
+            vanillaMapBudgetMb: 3350f,
+            dxgiLocalBudgetMb: 0f,
+            dxgiDedicatedVramMb: 0f,
+            systemRamMb: 32768,
+            isWine: true,
+            gpuVendorId: 0x1002,
+            dxgiNonLocalBudgetMb: 0f,
+            out bool lowWineAmd24,
+            out bool wineAmd24Rej);
+        Assert(Math.Abs(bWineAmd24NoDxgi - 24576f * 0.80f) < 1e-2f && !lowWineAmd24 && !wineAmd24Rej,
+            $"Wine discrete AMD 24GB on 32GB RAM (DXGI OFF) keeps 80% VRAM (got {bWineAmd24NoDxgi})");
+
+        // Windows discrete 16 GB GPU on 16 GB RAM must NOT be misclassified as Wine unified memory
+        float bWinDisc16 = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 16384,
+            vramBudgetPercent: 80,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 5000f,
+            vanillaMapBudgetMb: 3350f,
+            dxgiLocalBudgetMb: 15200f,
+            dxgiDedicatedVramMb: 16384f,
+            systemRamMb: 16384,
+            isWine: false,
+            out bool lowWin16,
+            out bool win16Rej);
+        Assert(bWinDisc16 > 12000f && !lowWin16 && !win16Rej,
+            $"Windows discrete 16GB GPU keeps discrete ceiling (got {bWinDisc16})");
+
+        // Bogus low DXGI budget (<20% of >=3.5 GB physical VRAM) rejected -> 80% physical VRAM fallback
+        float bBogusDxgi = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 16384,
+            vramBudgetPercent: 55,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 5000f,
+            vanillaMapBudgetMb: 3350f,
+            dxgiLocalBudgetMb: 1024f,
+            dxgiDedicatedVramMb: 16384f,
+            systemRamMb: 32768,
+            isWine: true,
+            out bool lowBogus,
+            out bool bogusRej);
+        Assert(bogusRej && Math.Abs(bBogusDxgi - (16384f * 0.55f)) < 1e-2f && !lowBogus,
+            $"Bogus 1024 MB DXGI on 16GB GPU rejected cleanly (got {bBogusDxgi}, rej={bogusRej})");
+
+        // Medium #6 regression: real 4 GB GPU reporting 3960 MB (< 4096, >= 3584) still triggers bogus DXGI rejection
+        float bBogus4g = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 3960,
+            vramBudgetPercent: 80,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 2000f,
+            vanillaMapBudgetMb: 1024f,
+            dxgiLocalBudgetMb: 512f,
+            dxgiDedicatedVramMb: 3960f,
+            systemRamMb: 16384,
+            isWine: false,
+            out bool lowBogus4g,
+            out bool bogus4gRej);
+        Assert(bogus4gRej && Math.Abs(bBogus4g - 3960f * 0.80f) < 1e-2f && !lowBogus4g,
+            $"Bogus 512 MB DXGI on 3960 MB (4GB) GPU rejected cleanly (got {bBogus4g}, rej={bogus4gRej})");
+
+        // Legitimate 8 GB GPU under heavy desktop pressure (2500 MB >= 20% = 1638 MB) is NOT rejected
+        float bTightDxgi = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 8192,
+            vramBudgetPercent: 55,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 2000f,
+            vanillaMapBudgetMb: 1024f,
+            dxgiLocalBudgetMb: 2500f,
+            dxgiDedicatedVramMb: 8192f,
+            systemRamMb: 16384,
+            isWine: false,
+            out bool lowTight,
+            out bool tightRej);
+        Assert(!tightRej && Math.Abs(bTightDxgi - (2500f - 768f)) < 1e-2f && lowTight,
+            $"Legitimate tight 2500 MB DXGI on 8GB GPU respected (got {bTightDxgi}, rej={tightRej})");
+
+        // Negative boundary: 4 GB discrete GPU (DXGI 3600 <= 5120) stays discrete (3600 - 768 = 2832 MB ceiling)
+        float bDisc4g = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 4096,
+            vramBudgetPercent: 55,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 2500f,
+            vanillaMapBudgetMb: 1900f,
+            dxgiLocalBudgetMb: 3600f,
+            dxgiDedicatedVramMb: 4096f,
+            systemRamMb: 32768,
+            out bool lowDisc4g);
+        Assert(Math.Abs(bDisc4g - (3600f - 768f)) < 1e-2f && lowDisc4g, $"Discrete 4GB GPU stays discrete (got {bDisc4g}, low={lowDisc4g})");
+
+        // Negative boundary: 512 MB carveout with tiny 1200 MB DXGI budget (<= 1024 * 1.25 = 1280) does NOT trigger UMA
+        float bTinyNotUma = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 512,
+            vramBudgetPercent: 55,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 0f,
+            vanillaMapBudgetMb: 1024f,
+            dxgiLocalBudgetMb: 1200f,
+            dxgiDedicatedVramMb: 512f,
+            systemRamMb: 16384,
+            out _);
+        Assert(Math.Abs(bTinyNotUma - 512f) < 1e-2f, $"512MB with 1200MB DXGI (<= 1280 anchor) stays non-UMA (got {bTinyNotUma})");
+
+        // UMA with huge DXGI budget is still bounded by 50% of system RAM
+        float bUmaRamCap = MipStreamingMath.ComputeMemoryBudgetMb(
+            gpuVramMb: 512,
+            vramBudgetPercent: 80,
+            explicitBudgetMb: 0,
+            nonStreamingMb: 9000f,
+            vanillaMapBudgetMb: 1900f,
+            dxgiLocalBudgetMb: 14000f,
+            dxgiDedicatedVramMb: 512f,
+            systemRamMb: 16384,
+            out bool lowUmaRamCap);
+        Assert(Math.Abs(bUmaRamCap - 8192f) < 1e-2f && lowUmaRamCap, $"UMA capped at 50% of 16GB RAM = 8192 MB (got {bUmaRamCap}, low={lowUmaRamCap})");
+
+        // 12. Schmitt-trigger low-headroom hysteresis & 64 MB budget write deadband (EF-H2 regression)
+        Assert(!MipStreamingMath.ComputeLowHeadroomState(520f, 4000f, priorLowHeadroom: false), "520 MB does not enter low headroom");
+        Assert(MipStreamingMath.ComputeLowHeadroomState(511f, 4000f, priorLowHeadroom: false), "511 MB enters low headroom");
+        Assert(MipStreamingMath.ComputeLowHeadroomState(520f, 4000f, priorLowHeadroom: true), "520 MB stays in low headroom (hysteresis)");
+        Assert(MipStreamingMath.ComputeLowHeadroomState(703f, 4000f, priorLowHeadroom: true), "703 MB stays in low headroom");
+        Assert(!MipStreamingMath.ComputeLowHeadroomState(704f, 4000f, priorLowHeadroom: true), "704 MB exits low headroom");
+        Assert(!MipStreamingMath.ComputeLowHeadroomState(100f, 0f, priorLowHeadroom: true), "0 nonStreaming exits low headroom");
+
+        Assert(MipStreamingMath.ShouldApplyBudgetChange(0f, 4096f, hasAppliedBudget: false), "first write always applies");
+        Assert(!MipStreamingMath.ShouldApplyBudgetChange(4096f, 4159f, hasAppliedBudget: true), "63 MB delta suppressed by deadband");
+        Assert(MipStreamingMath.ShouldApplyBudgetChange(4096f, 4160f, hasAppliedBudget: true), "64 MB delta applies");
+        Assert(MipStreamingMath.ShouldApplyBudgetChange(4096f, 4100f, hasAppliedBudget: true, forceWrite: true), "forceWrite bypasses deadband");
+
+        // 13. Unity 2022.3 cleared minimumMipmapLevel sentinel == 8 (EF-C4 regression)
+        Assert(MipStreamingMath.IsMinimumMipmapLevelCleared(-1), "-1 treated as cleared");
+        Assert(MipStreamingMath.IsMinimumMipmapLevelCleared(8), "8 sentinel treated as cleared");
+        Assert(MipStreamingMath.IsMinimumMipmapLevelCleared(9), ">= 8 treated as cleared");
+        for (int m = 0; m <= 7; m++)
+            Assert(!MipStreamingMath.IsMinimumMipmapLevelCleared(m), $"mip {m} is active minimumMipmapLevel");
     }
 
     private static float SampleVanillaIncreaseBudget() => 1024f;
@@ -1669,6 +2798,32 @@ internal static class Program
         Assert(!initMatch.Value.Contains("typeof(TextureQuadTree)"), "MipStreamingFix.Init must not eagerly patch TextureQuadTree");
         Assert(!initMatch.Value.Contains("typeof(IconCreatorGraphicsSettings)"), "MipStreamingFix.Init must not eagerly patch IconCreatorGraphicsSettings");
         Assert(mipSrc.Contains("EnsureActivePatchesInstalled"), "MipStreamingFix must use lazy EnsureActivePatchesInstalled");
+
+        // 2b. Source guard: main-thread MipStreamingFix.RefreshGpuDrivenMipRequests,
+        //     CollectQuadTreeTextureIds, and Shutdown must never call blocking
+        //     Monitor.Enter(TextureQuadTree._treesLock) (vanilla WorkThread sleeps 10+ ms
+        //     per visible tree while holding _treesLock, causing 10-80+ s freezes if enabled mid-raid).
+        static string StripLineComments(string s) => Regex.Replace(s, @"//[^\r\n]*", string.Empty);
+
+        Match refreshMatch = Regex.Match(mipSrc, @"private static void RefreshGpuDrivenMipRequests\([\s\S]*?\n    \}");
+        Assert(refreshMatch.Success, "Could not locate MipStreamingFix.RefreshGpuDrivenMipRequests");
+        Assert(!StripLineComments(refreshMatch.Value).Contains("Monitor.Enter("),
+            "RefreshGpuDrivenMipRequests must not call blocking Monitor.Enter");
+
+        Match collectMatch = Regex.Match(mipSrc, @"private static void CollectQuadTreeTextureIds\([\s\S]*?\n    \}");
+        Assert(collectMatch.Success, "Could not locate MipStreamingFix.CollectQuadTreeTextureIds");
+        string collectCode = StripLineComments(collectMatch.Value);
+        Assert(!collectCode.Contains("Monitor.Enter("),
+            "CollectQuadTreeTextureIds must use non-blocking Monitor.TryEnter, not Monitor.Enter");
+        Assert(collectCode.Contains("Monitor.TryEnter("),
+            "CollectQuadTreeTextureIds must use Monitor.TryEnter");
+        Assert(collectCode.Contains("StaticDeferredDecalRenderer.Instance"),
+            "CollectQuadTreeTextureIds must fall back to lock-free StaticDeferredDecalRenderer.Instance._texturesQuadTrees");
+
+        Match shutdownMatch = Regex.Match(mipSrc, @"public static void Shutdown\([\s\S]*?\n    \}");
+        Assert(shutdownMatch.Success, "Could not locate MipStreamingFix.Shutdown");
+        Assert(!StripLineComments(shutdownMatch.Value).Contains("Monitor.Enter("),
+            "MipStreamingFix.Shutdown must not block on TextureQuadTree._treesLock");
 
 #if HAS_MONOMOD
         // 3. Verify MipStreamingIlPatcher on a real compiled async Task<int> state machine MoveNext

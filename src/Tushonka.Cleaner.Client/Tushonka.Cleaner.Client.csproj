@@ -53,6 +53,7 @@
     <Reference Include="ItemComponent.Types"><HintPath>$(Managed)\ItemComponent.Types.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.AnimationModule"><HintPath>$(Managed)\UnityEngine.AnimationModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.StreamingModule"><HintPath>$(Managed)\UnityEngine.StreamingModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.TerrainModule"><HintPath>$(Managed)\UnityEngine.TerrainModule.dll</HintPath><Private>false</Private></Reference>
     <!-- FuckThisLoadingScreen의 아이템 텍스처 스트리밍 패치가 번들 머리말을 읽을 때 씁니다(MIT). 출력 폴더로 복사해 zip에 넣습니다. -->
     <PackageReference Include="AssetsTools.NET" Version="3.0.0" GeneratePathProperty="true" />
     <Reference Include="Newtonsoft.Json"><HintPath>$(Managed)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>

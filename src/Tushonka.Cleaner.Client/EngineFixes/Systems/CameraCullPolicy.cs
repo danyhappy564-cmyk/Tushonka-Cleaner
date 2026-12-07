@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 1a728fe Client/Systems/CameraCullPolicy.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 4595b74 Client/Systems/CameraCullPolicy.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 namespace Tushonka.Cleaner.Client.EngineFixes.Systems;
 
@@ -12,6 +12,16 @@ internal enum PreCullCameraAction : byte
     EvaluatePrimary = 1,
     EvaluateExternalPrimary = 2,
     SuspendForMultiCamera = 3,
+}
+
+/// <summary>
+/// Classification of an unrecognized external camera observed during Camera.onPreCull.
+/// </summary>
+internal enum ExternalCameraKind : byte
+{
+    None = 0,
+    WorldPerspective = 1,
+    WorldOrthographic = 2,
 }
 
 /// <summary>
@@ -75,6 +85,37 @@ internal static class CameraCullPolicy
     }
 
     /// <summary>
+    /// Classifies an unrecognized camera observed during Camera.onPreCull (including disabled
+    /// manual-Render cameras, because Camera.onPreCull only fires when a camera is actively
+    /// rendering):
+    /// - WorldPerspective: perspective Game camera rendering managed layers into either the screen
+    ///   or a full color 2D viewport RT (can replace an inactive MainCamera or suspend multi-camera).
+    /// - WorldOrthographic: orthographic Game camera rendering managed layers into either the
+    ///   screen or a full color 2D viewport RT (cannot use perspective frustum/LOD math, so always
+    ///   suspends culling so orthographic map/photo/freecam views never see stale culled geometry).
+    /// - None: auxiliary cameras (non-Game cameraType, disjoint layer mask, or auxiliary
+    ///   cubemap/shadowmap/depth/tiny RT).
+    /// </summary>
+    public static ExternalCameraKind ClassifyExternalCamera(
+        bool isGameCameraType,
+        bool isOrthographic,
+        int cullingMask,
+        int managedLayerMask,
+        bool hasTargetTexture,
+        bool isAuxiliaryTargetTexture)
+    {
+        if (!isGameCameraType)
+            return ExternalCameraKind.None;
+        if ((cullingMask & managedLayerMask) == 0)
+            return ExternalCameraKind.None;
+        if (hasTargetTexture && isAuxiliaryTargetTexture)
+            return ExternalCameraKind.None;
+        return isOrthographic
+            ? ExternalCameraKind.WorldOrthographic
+            : ExternalCameraKind.WorldPerspective;
+    }
+
+    /// <summary>
     /// Decides how a culler should respond to a Camera.onPreCull callback:
     /// - Known OpticCamera is checked by identity first so unscope transitions and IE_PreWarm never
     ///   masquerade as external world cameras. When OpticCamera is actively rendering while
@@ -82,6 +123,8 @@ internal static class CameraCullPolicy
     ///   it participates as an external world camera so LODs/shadows are never stranded or torn.
     /// - Known MainCamera evaluates primary culling unless another external world camera rendered in
     ///   the same frame (suspends immediately) or a multi-camera suspend grace window is active.
+    /// - Unrecognized orthographic world cameras immediately suspend culling so they never observe
+    ///   stale perspective-culled geometry.
     /// - Unrecognized world perspective cameras replace primary culling when MainCamera is inactive
     ///   (separate freecam / Killcam / UnityExplorer camera), or immediately suspend culling when
     ///   rendering alongside an active/culling MainCamera or another external world camera.
@@ -95,7 +138,8 @@ internal static class CameraCullPolicy
         int currentFrame,
         int suspendUntilFrame,
         bool hasOtherExternalWorldCamThisFrame = false,
-        bool hasPrimaryCamThisFrame = false)
+        bool hasPrimaryCamThisFrame = false,
+        bool isCullingWorldOrthographic = false)
     {
         if (isCullingOpticCam)
         {
@@ -125,6 +169,9 @@ internal static class CameraCullPolicy
                 return PreCullCameraAction.Ignore;
             return PreCullCameraAction.EvaluatePrimary;
         }
+
+        if (isCullingWorldOrthographic)
+            return PreCullCameraAction.SuspendForMultiCamera;
 
         if (!isCullingWorldPerspective)
             return PreCullCameraAction.Ignore;

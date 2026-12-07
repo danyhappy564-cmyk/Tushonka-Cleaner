@@ -14,6 +14,12 @@ public static class RaidGcMath
     public const long BytesPerMb = 1024L * 1024L;
     public const long BytesPerGb = 1024L * 1024L * 1024L;
 
+    public const double InventoryResumeCooldownSec = 5.0;
+    public const double InventoryContinuationIntervalSec = 0.05;
+    public const int MaxInventorySlicesPerVisit = 250;
+    public const int MinInventoryContinuationFrameGap = 2;
+    public const int MaxExternalEnabledChecksBeforeRepause = 2;
+
     public static int ClampHeadroomGb(int gb)
     {
         if (gb < MinHeadroomGb)
@@ -54,5 +60,85 @@ public static class RaidGcMath
             return false;
 
         return true;
+    }
+
+    /// <summary>
+    /// Decides whether re-opening Inventory should resume a previously started incremental GC cycle
+    /// that had not finished when Inventory closed, using a short resume cooldown (capped at
+    /// InventoryResumeCooldownSec) so rapid Tab mashing stays stutter-free without blocking
+    /// cycle completion behind the full new-cycle cooldown.
+    /// </summary>
+    public static bool ShouldResumeInventoryCycle(double nowSec, double lastSliceSec, int cooldownSec)
+    {
+        if (double.IsNaN(nowSec) || double.IsInfinity(nowSec)
+            || double.IsNaN(lastSliceSec) || double.IsInfinity(lastSliceSec))
+        {
+            return false;
+        }
+
+        double configuredCooldown = cooldownSec > 0 ? (double)cooldownSec : 0.0;
+        double effectiveCooldown = configuredCooldown < InventoryResumeCooldownSec
+            ? configuredCooldown
+            : InventoryResumeCooldownSec;
+
+        double elapsed = nowSec - lastSliceSec;
+        return !double.IsNaN(elapsed) && elapsed >= effectiveCooldown;
+    }
+
+    /// <summary>
+    /// Decides whether Tick() should advance an in-progress incremental GC cycle by one small
+    /// continuation slice while the player remains on the Inventory screen, enforcing both a
+    /// wall-time interval (default 50 ms) and a minimum frame gap (default >= 2 frames) so
+    /// low-FPS PCs always render at least one completely GC-free UI/input frame between slices.
+    /// </summary>
+    public static bool ShouldStepInventoryContinuation(
+        bool cycleInProgress,
+        bool inInventoryScreen,
+        int visitSlicesRun,
+        double nowSec,
+        double lastStepSec,
+        int currentFrame,
+        int lastStepFrame,
+        int maxSlicesPerVisit = MaxInventorySlicesPerVisit,
+        double stepIntervalSec = InventoryContinuationIntervalSec,
+        int minFrameGap = MinInventoryContinuationFrameGap)
+    {
+        if (!cycleInProgress || !inInventoryScreen)
+            return false;
+
+        if (maxSlicesPerVisit <= 0 || visitSlicesRun < 0 || visitSlicesRun >= maxSlicesPerVisit)
+            return false;
+
+        if (minFrameGap > 0 && lastStepFrame >= 0 && currentFrame - lastStepFrame < minFrameGap)
+            return false;
+
+        if (double.IsNaN(nowSec) || double.IsInfinity(nowSec)
+            || double.IsNaN(lastStepSec) || double.IsInfinity(lastStepSec)
+            || double.IsNaN(stepIntervalSec) || double.IsInfinity(stepIntervalSec))
+        {
+            return false;
+        }
+
+        double minInterval = stepIntervalSec > 0.0 ? stepIntervalSec : 0.0;
+        double elapsed = nowSec - lastStepSec;
+        return !double.IsNaN(elapsed) && elapsed >= minInterval;
+    }
+
+    /// <summary>
+    /// Decides whether Tick() should re-assert GarbageCollector.Mode.Disabled after GCMode was
+    /// flipped to Enabled externally during a paused raid: immediately when a collection cycle
+    /// completes (gcCountChanged), or after consecutiveUnchangedChecks headroom polls if GCMode
+    /// stays stuck Enabled without completing a collection.
+    /// </summary>
+    public static bool ShouldRepauseAfterExternalEnable(
+        bool gcCountChanged,
+        int consecutiveUnchangedChecks,
+        int maxUnchangedChecks = MaxExternalEnabledChecksBeforeRepause)
+    {
+        if (gcCountChanged)
+            return true;
+
+        int limit = maxUnchangedChecks > 0 ? maxUnchangedChecks : 1;
+        return consecutiveUnchangedChecks >= limit;
     }
 }

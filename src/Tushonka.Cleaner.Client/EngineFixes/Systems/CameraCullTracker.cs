@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 1a728fe Client/Systems/CameraCullTracker.cs; namespace renamed for Tushonka Cleaner, logic unchanged.
+// From odt1/SPT-EngineFixes 4595b74 Client/Systems/CameraCullTracker.cs; namespace renamed for Tushonka Cleaner, logic unchanged.
 #nullable enable
 using System;
 using System.Runtime.CompilerServices;
@@ -28,6 +28,7 @@ internal sealed class CameraCullTracker
     }
 
     private static readonly AccessTools.FieldRef<UnityEngine.Object, IntPtr>? CachedPtrRef = BindCachedPtr();
+    private static readonly AccessTools.FieldRef<OpticCameraManager, Coroutine?>? WarmUpRoutineRef = BindWarmUpRoutine();
     private static int _globalMultiCamSuspendUntilFrame = -1;
 
     private readonly string _tag;
@@ -77,6 +78,24 @@ internal sealed class CameraCullTracker
         }
     }
 
+    private static AccessTools.FieldRef<OpticCameraManager, Coroutine?>? BindWarmUpRoutine()
+    {
+        try
+        {
+            return AccessTools.FieldRefAccess<OpticCameraManager, Coroutine?>("_warmUpRoutine");
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsOpticWarmingUp(OpticCameraManager ocm)
+    {
+        return WarmUpRoutineRef == null || WarmUpRoutineRef(ocm) != null;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool IsUnityAlive(UnityEngine.Object? obj)
     {
@@ -102,23 +121,24 @@ internal sealed class CameraCullTracker
         return CameraCullPolicy.IsAuxiliaryTargetTexture(isNon2D, isNonColor, rt.width, rt.height);
     }
 
-    private static bool IsWorldPerspectiveCamera(Camera cam, int managedLayerMask)
+    private static ExternalCameraKind ClassifyExternalCamera(Camera cam, int managedLayerMask)
     {
-        // Short-circuit cheap Camera properties before touching cam.targetTexture so manual-Render
-        // auxiliary cameras (AreaLight, AmbientLight, ReflectionProbe, ItemIconCreator) exit in 1 icall.
-        if (!cam.isActiveAndEnabled || cam.orthographic || cam.cameraType != CameraType.Game)
-            return false;
+        // Short-circuit cheap Camera properties before touching cam.targetTexture so non-Game and
+        // disjoint-layer cameras (ReflectionProbe, ItemIconCreator, AreaLight clear pass) exit early.
+        // Do NOT reject !cam.isActiveAndEnabled: Camera.onPreCull only fires for cameras actually
+        // rendering, including disabled manual Camera.Render() world/freecam/screenshot cameras.
+        if (cam.cameraType != CameraType.Game)
+            return ExternalCameraKind.None;
         int mask = cam.cullingMask;
         if ((mask & managedLayerMask) == 0)
-            return false;
+            return ExternalCameraKind.None;
 
         RenderTexture? rt = cam.targetTexture;
         bool hasRt = IsUnityAlive(rt);
         bool isAuxRt = hasRt && IsAuxiliaryTargetTexture(rt!);
-        return CameraCullPolicy.IsWorldPerspectiveCamera(
-            isActiveAndEnabled: true,
+        return CameraCullPolicy.ClassifyExternalCamera(
             isGameCameraType: true,
-            isOrthographic: false,
+            isOrthographic: cam.orthographic,
             cullingMask: mask,
             managedLayerMask: managedLayerMask,
             hasTargetTexture: hasRt,
@@ -141,12 +161,14 @@ internal sealed class CameraCullTracker
         OpticCameraManager? ocm = camMgr?.OpticCameraManager;
         Camera? rawOpticCam = ocm?.Camera;
         bool isOpticCam = IsUnityAlive(rawOpticCam) && ReferenceEquals(cam, rawOpticCam);
-        bool opticRendering = ocm != null && ocm.IsAnyOpticCameraRendering;
+        bool opticRendering = ocm != null
+            && (ocm.IsAnyOpticCameraRendering || (IsActiveCamera(rawOpticCam) && !IsOpticWarmingUp(ocm)));
 
         int frame = Time.frameCount;
         bool hasPrimarySameFrame = _lastPrimaryCamFrame == frame;
         bool hasOtherExternalSameFrame = false;
         bool isWorldPerspective = false;
+        bool isWorldOrthographic = false;
 
         if (isMainCam)
         {
@@ -169,8 +191,10 @@ internal sealed class CameraCullTracker
         }
         else
         {
-            isWorldPerspective = IsWorldPerspectiveCamera(cam, managedLayerMask);
-            if (isWorldPerspective)
+            ExternalCameraKind extKind = ClassifyExternalCamera(cam, managedLayerMask);
+            isWorldPerspective = extKind == ExternalCameraKind.WorldPerspective;
+            isWorldOrthographic = extKind == ExternalCameraKind.WorldOrthographic;
+            if (extKind != ExternalCameraKind.None)
             {
                 int camId = cam.GetInstanceID();
                 hasOtherExternalSameFrame = _lastExternalCamFrame == frame && _lastExternalCamId != camId;
@@ -188,7 +212,8 @@ internal sealed class CameraCullTracker
             currentFrame: frame,
             suspendUntilFrame: _suspendUntilFrame,
             hasOtherExternalWorldCamThisFrame: hasOtherExternalSameFrame,
-            hasPrimaryCamThisFrame: hasPrimarySameFrame);
+            hasPrimaryCamThisFrame: hasPrimarySameFrame,
+            isCullingWorldOrthographic: isWorldOrthographic);
 
         primaryCam = camMgrCam;
         activeOpticCam = (opticRendering && IsActiveCamera(rawOpticCam)) ? rawOpticCam : null;

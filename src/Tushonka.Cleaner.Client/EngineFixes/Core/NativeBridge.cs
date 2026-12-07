@@ -1,11 +1,12 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 1a728fe Client/Core/NativeBridge.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 4595b74 Client/Core/NativeBridge.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using BepInEx.Logging;
+using UnityEngine;
 
 namespace Tushonka.Cleaner.Client.EngineFixes.Core;
 
@@ -29,6 +30,8 @@ internal static class NativeBridge
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void MonoGcToggleDelegate();
 
+    private static ManualLogSource? _log;
+    private static IntPtr _moduleHandle;
     private static MonoGcToggleDelegate? _monoGcDisable;
     private static MonoGcToggleDelegate? _monoGcEnable;
 
@@ -60,7 +63,23 @@ internal static class NativeBridge
         float* outNear,
         byte* outFlags);
 
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int EngineFixesQueryVramInfoForAdapter(
+        uint targetVendorId,
+        uint targetDeviceId,
+        out ulong localUsageBytes,
+        out ulong localBudgetBytes,
+        out ulong nonlocalUsageBytes,
+        out ulong nonlocalBudgetBytes,
+        out ulong dedicatedVramBytes);
+
+    private static volatile bool _vramQueryUnsupported;
+    private static uint _cachedGpuVendorId;
+    private static uint _cachedGpuDeviceId;
+    private static bool _gpuIdsResolved;
+
     public static bool Available { get; private set; }
+    public static bool IsWine { get; private set; }
     public static uint CpuFeatures { get; private set; }
     public static bool HasAvx2 => (CpuFeatures & CpuFeatureAvx2) != 0;
     public static bool HasSse41 => (CpuFeatures & CpuFeatureSse41) != 0;
@@ -68,39 +87,93 @@ internal static class NativeBridge
 
     public static void Init(ManualLogSource log)
     {
+        _log = log;
+        _moduleHandle = IntPtr.Zero;
         Available = false;
+        IsWine = DetectWineRuntime();
         CpuFeatures = 0;
         _monoGcDisable = null;
         _monoGcEnable = null;
+        _vramQueryUnsupported = false;
+        _gpuIdsResolved = false;
+        _cachedGpuVendorId = 0u;
+        _cachedGpuDeviceId = 0u;
 
         try
         {
             ResolveMonoGcGuards();
 
             string? pluginDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            if (!string.IsNullOrEmpty(pluginDir))
+            if (string.IsNullOrEmpty(pluginDir))
             {
-                string fullPath = Path.Combine(pluginDir, DllName);
-                if (File.Exists(fullPath))
-                {
-                    IntPtr h = LoadLibraryW(fullPath);
-                    if (h == IntPtr.Zero)
-                    {
-                        log.LogError($"[NativeBridge] LoadLibraryW failed for '{fullPath}' (Win32 error {Marshal.GetLastWin32Error()}).");
-                        return;
-                    }
-                }
+                log.LogError($"[NativeBridge] Could not determine plugin directory for {DllName}; native bridge disabled.");
+                return;
             }
 
+            string fullPath = Path.Combine(pluginDir, DllName);
+            if (!File.Exists(fullPath))
+            {
+                log.LogError($"[NativeBridge] Expected native DLL not found at '{fullPath}'; native bridge disabled.");
+                return;
+            }
+
+            IntPtr h = LoadLibraryW(fullPath);
+            if (h == IntPtr.Zero)
+            {
+                log.LogError($"[NativeBridge] LoadLibraryW failed for '{fullPath}' (Win32 error {Marshal.GetLastWin32Error()}).");
+                return;
+            }
+
+            _moduleHandle = h;
             CpuFeatures = EngineFixesCpuFeatures();
             Available = true;
-            log.LogInfo($"[NativeBridge] Loaded {DllName}: AVX2={HasAvx2} SSE4.1={HasSse41} POPCNT={HasPopcnt}");
+            string wineSuffix = IsWine ? " Wine=True" : string.Empty;
+            log.LogInfo($"[NativeBridge] Loaded {DllName}: AVX2={HasAvx2} SSE4.1={HasSse41} POPCNT={HasPopcnt}{wineSuffix}");
         }
         catch (Exception ex)
         {
+            _moduleHandle = IntPtr.Zero;
             Available = false;
             CpuFeatures = 0;
             log.LogError($"[NativeBridge] Failed to initialize {DllName}: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Resolves a native export address from EngineFixesNative.dll via GetProcAddress so
+    /// native code-cave trampolines can call SIMD kernels directly with zero managed transitions.
+    /// </summary>
+    public static IntPtr GetExportAddress(string exportName)
+    {
+        if (!Available || _moduleHandle == IntPtr.Zero || string.IsNullOrEmpty(exportName))
+            return IntPtr.Zero;
+
+        return GetProcAddress(_moduleHandle, exportName);
+    }
+
+    public static IntPtr GetCombineMipBatchesAddress(out bool isAvx2)
+    {
+        isAvx2 = HasAvx2;
+        if (isAvx2)
+        {
+            IntPtr avx2 = GetExportAddress("EngineFixesCombineMipBatchesAvx2");
+            if (avx2 != IntPtr.Zero)
+                return avx2;
+            isAvx2 = false;
+        }
+        return GetExportAddress("EngineFixesCombineMipBatchesSse2");
+    }
+
+    private static bool DetectWineRuntime()
+    {
+        try
+        {
+            IntPtr ntdll = GetModuleHandleW("ntdll.dll");
+            return ntdll != IntPtr.Zero && GetProcAddress(ntdll, "wine_get_version") != IntPtr.Zero;
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -127,6 +200,12 @@ internal static class NativeBridge
     {
         if (!Available || target == IntPtr.Zero || bytes == null || bytes.Length == 0)
             return false;
+
+        if (!RuntimeGate.IsMainThread)
+        {
+            _log?.LogError($"[NativeBridge] PatchBytesSafe refused off main thread (target=0x{target.ToInt64():X}).");
+            return false;
+        }
 
         MonoGcToggleDelegate? gcDisable = _monoGcDisable;
         MonoGcToggleDelegate? gcEnable = _monoGcEnable;
@@ -163,7 +242,7 @@ internal static class NativeBridge
     {
         if (!Available || cellCount <= 0
             || centers == null || radii == null || planes == null || outNear == null || outFlags == null
-            || centers.Length < cellCount * 3 || radii.Length < cellCount || planes.Length < 16
+            || (long)centers.Length < (long)cellCount * 3L || radii.Length < cellCount || planes.Length < 16
             || outNear.Length < cellCount || outFlags.Length < cellCount)
             return false;
 
@@ -194,7 +273,7 @@ internal static class NativeBridge
     {
         if (!Available || cellCount <= 0
             || centers == null || radii == null || planes == null || outNear == null || outFlags == null
-            || centers.Length < cellCount * 3 || radii.Length < cellCount || planes.Length < 16
+            || (long)centers.Length < (long)cellCount * 3L || radii.Length < cellCount || planes.Length < 16
             || outNear.Length < cellCount || outFlags.Length < cellCount)
             return false;
 
@@ -211,5 +290,91 @@ internal static class NativeBridge
                 pNear, pFlags);
         }
         return true;
+    }
+
+    public static bool TryQueryVramInfo(
+        out float localUsageMb,
+        out float localBudgetMb,
+        out float nonlocalUsageMb,
+        out float dedicatedVramMb)
+    {
+        return TryQueryVramInfo(
+            out localUsageMb,
+            out localBudgetMb,
+            out nonlocalUsageMb,
+            out _,
+            out dedicatedVramMb);
+    }
+
+    public static bool TryQueryVramInfo(
+        out float localUsageMb,
+        out float localBudgetMb,
+        out float nonlocalUsageMb,
+        out float nonlocalBudgetMb,
+        out float dedicatedVramMb)
+    {
+        localUsageMb = 0f;
+        localBudgetMb = 0f;
+        nonlocalUsageMb = 0f;
+        nonlocalBudgetMb = 0f;
+        dedicatedVramMb = 0f;
+
+        if (!Available || _vramQueryUnsupported)
+            return false;
+
+        if (!_gpuIdsResolved)
+        {
+            _gpuIdsResolved = true;
+            try
+            {
+                int vid = SystemInfo.graphicsDeviceVendorID;
+                int did = SystemInfo.graphicsDeviceID;
+                _cachedGpuVendorId = vid > 0 ? (uint)vid : 0u;
+                _cachedGpuDeviceId = did > 0 ? (uint)did : 0u;
+            }
+            catch
+            {
+                _cachedGpuVendorId = 0u;
+                _cachedGpuDeviceId = 0u;
+            }
+        }
+
+        try
+        {
+            if (EngineFixesQueryVramInfoForAdapter(
+                _cachedGpuVendorId,
+                _cachedGpuDeviceId,
+                out ulong localUsage,
+                out ulong localBudget,
+                out ulong nonlocalUsage,
+                out ulong nonlocalBudget,
+                out ulong dedicatedVram) == 0)
+            {
+                return false;
+            }
+
+            const float invMb = 1f / 1048576f;
+            localUsageMb = localUsage * invMb;
+            localBudgetMb = localBudget * invMb;
+            nonlocalUsageMb = nonlocalUsage * invMb;
+            nonlocalBudgetMb = nonlocalBudget * invMb;
+            dedicatedVramMb = dedicatedVram * invMb;
+            return localBudget > 0UL;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            _vramQueryUnsupported = true;
+            _log?.LogWarning("[NativeBridge] EngineFixesQueryVramInfoForAdapter export missing in EngineFixesNative.dll; disabling DXGI VRAM queries.");
+            return false;
+        }
+        catch (DllNotFoundException)
+        {
+            _vramQueryUnsupported = true;
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
     }
 }

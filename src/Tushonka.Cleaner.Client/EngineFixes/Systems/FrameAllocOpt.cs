@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 1a728fe Client/Systems/FrameAllocOpt.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes 4595b74 Client/Systems/FrameAllocOpt.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using System.Collections;
@@ -1392,7 +1392,15 @@ internal static class FrameAllocOpt
         Vector3 camPos,
         Plane[] frustrumPlanes)
     {
-        if (!_initialized || !RuntimeGate.GateTrimVanillaFrameAllocs) return true;
+        if (!_initialized || !RuntimeGate.GateTrimVanillaFrameAllocs)
+        {
+            if (_stencilSortedSnapshot.Count > 0)
+            {
+                _stencilSortedSnapshot.Clear();
+                _stencilSortedVersion = -1;
+            }
+            return true;
+        }
         var objects = _ambientStencilObjects;
         var sorted = _ambientStencilSorted;
         var getVersion = _sortedSetVersion;
@@ -1485,6 +1493,8 @@ internal static class FrameAllocOpt
         catch (Exception ex)
         {
             if (began) cmdBuf.EndSample(_stencilShadowsMarker);
+            _stencilSortedSnapshot.Clear();
+            _stencilSortedVersion = -1;
             RuntimeGate.Fail(Settings.TrimVanillaFrameAllocs, ex, "AmbientLight.DrawStencilShadow");
             return !began;
         }

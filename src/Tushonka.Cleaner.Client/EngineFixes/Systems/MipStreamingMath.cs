@@ -15,10 +15,31 @@ internal static class MipStreamingMath
     public const float MaxBudgetMb = 32768f;
     public const float FallbackAutoBudgetMb = 4096f;
     public const float NonStreamingHeadroomMb = 1024f;
+    public const float LowHeadroomThresholdMb = 512f;
+    public const float LowHeadroomExitThresholdMb = 704f;
+    public const float BudgetWriteDeadbandMb = 64f;
     public const float MaxVramCeilingFraction = 0.80f;
+    public const float MaxDxgiVramCeilingFraction = 0.88f;
+    public const float DxgiReserveFraction = 0.12f;
+    public const float DxgiMinReserveMb = 768f;
+    public const float DxgiMinSaneFraction = 0.20f;
+    public const int DxgiSanityMinVramMb = 3584;
+    public const float UmaDedicatedThresholdMb = 4096f;
+    public const float UmaMinBudgetAnchorMb = 1024f;
+    public const float UmaBudgetMultiplier = 1.25f;
+    public const float UmaDxgiCeilingFraction = 0.85f;
+    public const float UmaSystemRamCapFraction = 0.50f;
+    public const float WineUnifiedRamFraction = 0.65f;
+    public const int NvidiaVendorId = 0x10DE;
+    public const float WineNonLocalDiscreteThresholdMb = 512f;
+    public const int WineNoDxgiUnifiedMaxRamMb = 20480;
+    public const float GpuDrivenFullDetailDistM = 60f;
+    public const float GpuDrivenImpostorDistM = 100f;
+    public const float GpuDrivenHalfDetailDistM = 180f;
+    public const int UnityClearedMinimumMipSentinel = 8;
 
     public const int MinUploadBufferMb = 16;
-    public const int MaxUploadBufferMb = 512;
+    public const int MaxUploadBufferMb = 256;
     public const int AutoUploadBufferFallbackMb = 64;
     public const int MinMaxFileIoRequests = 256;
     public const int MaxMaxFileIoRequests = 4096;
@@ -37,28 +58,233 @@ internal static class MipStreamingMath
         float nonStreamingMb,
         float vanillaMapBudgetMb)
     {
-        if (explicitBudgetMb > 0)
-            return Clamp(explicitBudgetMb, MinBudgetMb, MaxBudgetMb);
+        return ComputeMemoryBudgetMb(
+            gpuVramMb,
+            vramBudgetPercent,
+            explicitBudgetMb,
+            nonStreamingMb,
+            vanillaMapBudgetMb,
+            dxgiLocalBudgetMb: 0f,
+            out _);
+    }
 
-        float safeVanilla = float.IsNaN(vanillaMapBudgetMb) || float.IsInfinity(vanillaMapBudgetMb)
-            ? 1024f
-            : Math.Max(MinBudgetMb, vanillaMapBudgetMb);
+    /// <summary>
+    /// Computes a VRAM- and DXGI-1.4-budget-aware Unity Texture2D streaming budget in MB.
+    /// When dxgiLocalBudgetMb &gt; 0 (live WDDM OS budget minus DWM/background apps), caps the ceiling
+    /// against both dxgiLocalBudgetMb - max(768 MB, 12%) and 88% of physical VRAM so 6-8 GB GPUs
+    /// tighten automatically under external VRAM pressure while avoiding false starvation on clean desktops.
+    /// Detects integrated/UMA adapters (dedicated VRAM &lt;= 4096 MB while WDDM budget &gt; 1.25x) so APUs
+    /// and handhelds with 512 MB - 4 GB BIOS carve-outs scale from their real WDDM shared budget (capped by system RAM).
+    /// Sets isLowHeadroom when nonStreamingMb leaves less than 512 MB inside the final budget.
+    /// </summary>
+    public static float ComputeMemoryBudgetMb(
+        int gpuVramMb,
+        int vramBudgetPercent,
+        int explicitBudgetMb,
+        float nonStreamingMb,
+        float vanillaMapBudgetMb,
+        float dxgiLocalBudgetMb,
+        out bool isLowHeadroom)
+    {
+        return ComputeMemoryBudgetMb(
+            gpuVramMb,
+            vramBudgetPercent,
+            explicitBudgetMb,
+            nonStreamingMb,
+            vanillaMapBudgetMb,
+            dxgiLocalBudgetMb,
+            dxgiDedicatedVramMb: 0f,
+            systemRamMb: 0,
+            out isLowHeadroom);
+    }
+
+    public static float ComputeMemoryBudgetMb(
+        int gpuVramMb,
+        int vramBudgetPercent,
+        int explicitBudgetMb,
+        float nonStreamingMb,
+        float vanillaMapBudgetMb,
+        float dxgiLocalBudgetMb,
+        float dxgiDedicatedVramMb,
+        int systemRamMb,
+        out bool isLowHeadroom)
+    {
+        return ComputeMemoryBudgetMb(
+            gpuVramMb,
+            vramBudgetPercent,
+            explicitBudgetMb,
+            nonStreamingMb,
+            vanillaMapBudgetMb,
+            dxgiLocalBudgetMb,
+            dxgiDedicatedVramMb,
+            systemRamMb,
+            isWine: false,
+            out isLowHeadroom,
+            out _);
+    }
+
+    public static float ComputeMemoryBudgetMb(
+        int gpuVramMb,
+        int vramBudgetPercent,
+        int explicitBudgetMb,
+        float nonStreamingMb,
+        float vanillaMapBudgetMb,
+        float dxgiLocalBudgetMb,
+        float dxgiDedicatedVramMb,
+        int systemRamMb,
+        bool isWine,
+        out bool isLowHeadroom,
+        out bool dxgiBudgetRejected)
+    {
+        return ComputeMemoryBudgetMb(
+            gpuVramMb,
+            vramBudgetPercent,
+            explicitBudgetMb,
+            nonStreamingMb,
+            vanillaMapBudgetMb,
+            dxgiLocalBudgetMb,
+            dxgiDedicatedVramMb,
+            systemRamMb,
+            isWine,
+            gpuVendorId: 0,
+            dxgiNonLocalBudgetMb: 0f,
+            out isLowHeadroom,
+            out dxgiBudgetRejected);
+    }
+
+    public static float ComputeMemoryBudgetMb(
+        int gpuVramMb,
+        int vramBudgetPercent,
+        int explicitBudgetMb,
+        float nonStreamingMb,
+        float vanillaMapBudgetMb,
+        float dxgiLocalBudgetMb,
+        float dxgiDedicatedVramMb,
+        int systemRamMb,
+        bool isWine,
+        int gpuVendorId,
+        float dxgiNonLocalBudgetMb,
+        out bool isLowHeadroom,
+        out bool dxgiBudgetRejected)
+    {
+        dxgiBudgetRejected = false;
 
         float safeNonStream = float.IsNaN(nonStreamingMb) || float.IsInfinity(nonStreamingMb) || nonStreamingMb < 0f
             ? 0f
             : nonStreamingMb;
 
-        if (gpuVramMb <= 0)
+        if (explicitBudgetMb > 0)
+        {
+            float manual = Clamp(explicitBudgetMb, MinBudgetMb, MaxBudgetMb);
+            isLowHeadroom = safeNonStream > 0f && (manual - safeNonStream) < LowHeadroomThresholdMb;
+            return manual;
+        }
+
+        float safeVanilla = float.IsNaN(vanillaMapBudgetMb) || float.IsInfinity(vanillaMapBudgetMb)
+            ? 1024f
+            : Math.Max(MinBudgetMb, vanillaMapBudgetMb);
+
+        float safeDxgiBudget = float.IsNaN(dxgiLocalBudgetMb) || float.IsInfinity(dxgiLocalBudgetMb) || dxgiLocalBudgetMb <= 0f
+            ? 0f
+            : dxgiLocalBudgetMb;
+
+        float safeDedicated = float.IsNaN(dxgiDedicatedVramMb) || float.IsInfinity(dxgiDedicatedVramMb) || dxgiDedicatedVramMb <= 0f
+            ? 0f
+            : dxgiDedicatedVramMb;
+
+        float safeNonLocalBudget = float.IsNaN(dxgiNonLocalBudgetMb) || float.IsInfinity(dxgiNonLocalBudgetMb) || dxgiNonLocalBudgetMb <= 0f
+            ? 0f
+            : dxgiNonLocalBudgetMb;
+
+        if (gpuVramMb <= 0 && safeDxgiBudget <= 0f)
         {
             float fallback = Math.Max(FallbackAutoBudgetMb, safeVanilla);
             if (safeNonStream > 0f)
                 fallback = Math.Max(fallback, safeNonStream + NonStreamingHeadroomMb);
-            return Clamp(fallback, MinBudgetMb, MaxBudgetMb);
+            fallback = Clamp(fallback, MinBudgetMb, MaxBudgetMb);
+            isLowHeadroom = safeNonStream > 0f && (fallback - safeNonStream) < LowHeadroomThresholdMb;
+            return fallback;
+        }
+
+        // Detect UMA / integrated APUs:
+        // 1. Windows WDDM carveouts (512 MB - 4 GB dedicated VRAM with WDDM local budget > 1.25x).
+        //    Discrete WDDM GPUs never report local budget above dedicated VRAM.
+        // 2. Linux / Wine / Proton DXVK RADV APUs (e.g. Steam Deck), which expose unified
+        //    DEVICE_LOCAL RAM (~12-14 GB on 16 GB handhelds) directly as DedicatedVideoMemory with
+        //    no separate host non-local segment. Exclude NVIDIA (never an x86 unified APU) and any
+        //    discrete AMD/Intel GPU reporting a separate host non-local memory segment (> 512 MB).
+        float refDedicatedMb = safeDedicated > 0f ? safeDedicated : (gpuVramMb > 0 ? gpuVramMb : 0f);
+        bool isUma = safeDxgiBudget > 0f
+            && refDedicatedMb > 0f
+            && refDedicatedMb <= UmaDedicatedThresholdMb
+            && safeDxgiBudget > Math.Max(refDedicatedMb, UmaMinBudgetAnchorMb) * UmaBudgetMultiplier;
+        bool isWineUnified = !isUma
+            && isWine
+            && gpuVendorId != NvidiaVendorId
+            && systemRamMb > 0
+            && refDedicatedMb >= systemRamMb * WineUnifiedRamFraction
+            && safeNonLocalBudget <= WineNonLocalDiscreteThresholdMb
+            && (safeDxgiBudget > 0f || systemRamMb <= WineNoDxgiUnifiedMaxRamMb);
+
+        // Sanity guard against broken WDDM/DXVK wrappers reporting an implausibly tiny Budget
+        // (e.g. <20% of physical/unified VRAM on a >=3.5 GB GPU), which would crush textures blurry.
+        float sanityRefMb = isWineUnified ? Math.Min(refDedicatedMb, systemRamMb) : gpuVramMb;
+        if (!isUma && sanityRefMb >= DxgiSanityMinVramMb
+            && safeDxgiBudget > 0f && safeDxgiBudget < sanityRefMb * DxgiMinSaneFraction)
+        {
+            safeDxgiBudget = 0f;
+            dxgiBudgetRejected = true;
         }
 
         float pct = Clamp(vramBudgetPercent, 25, 80) / 100f;
-        float ceiling = Math.Max(MinBudgetMb, gpuVramMb * MaxVramCeilingFraction);
-        float target = gpuVramMb * pct;
+        float ceiling;
+        float baseVram;
+        if (isUma)
+        {
+            float reserve = Math.Max(DxgiMinReserveMb, safeDxgiBudget * DxgiReserveFraction);
+            float dxgiSafeCeiling = Math.Max(
+                MinBudgetMb,
+                Math.Min(safeDxgiBudget - reserve, safeDxgiBudget * UmaDxgiCeilingFraction));
+            ceiling = systemRamMb > 0
+                ? Math.Min(dxgiSafeCeiling, Math.Max(MinBudgetMb, systemRamMb * UmaSystemRamCapFraction))
+                : dxgiSafeCeiling;
+            baseVram = safeDxgiBudget;
+        }
+        else if (isWineUnified)
+        {
+            float ramCeiling = Math.Max(MinBudgetMb, systemRamMb * UmaSystemRamCapFraction);
+            if (safeDxgiBudget > 0f)
+            {
+                float reserve = Math.Max(DxgiMinReserveMb, safeDxgiBudget * DxgiReserveFraction);
+                float dxgiSafeCeiling = Math.Max(
+                    MinBudgetMb,
+                    Math.Min(safeDxgiBudget - reserve, safeDxgiBudget * UmaDxgiCeilingFraction));
+                ceiling = Math.Min(dxgiSafeCeiling, ramCeiling);
+                baseVram = Math.Min(safeDxgiBudget, systemRamMb);
+            }
+            else
+            {
+                float vramCeiling = Math.Max(MinBudgetMb, refDedicatedMb * MaxVramCeilingFraction);
+                ceiling = Math.Min(vramCeiling, ramCeiling);
+                baseVram = Math.Min(refDedicatedMb, systemRamMb);
+            }
+        }
+        else if (safeDxgiBudget > 0f)
+        {
+            float reserve = Math.Max(DxgiMinReserveMb, safeDxgiBudget * DxgiReserveFraction);
+            float dxgiSafeCeiling = Math.Max(MinBudgetMb, safeDxgiBudget - reserve);
+            ceiling = gpuVramMb > 0
+                ? Math.Min(Math.Max(MinBudgetMb, gpuVramMb * MaxDxgiVramCeilingFraction), dxgiSafeCeiling)
+                : dxgiSafeCeiling;
+            baseVram = gpuVramMb > 0 ? gpuVramMb : safeDxgiBudget;
+        }
+        else
+        {
+            ceiling = Math.Max(MinBudgetMb, gpuVramMb * MaxVramCeilingFraction);
+            baseVram = gpuVramMb;
+        }
+
+        float target = baseVram * pct;
 
         // Never drop below the map's own authored budget (up to the safe VRAM ceiling).
         if (safeVanilla > target)
@@ -76,7 +302,130 @@ internal static class MipStreamingMath
         if (target > ceiling)
             target = ceiling;
 
-        return Clamp(target, MinBudgetMb, MaxBudgetMb);
+        float finalBudget = Clamp(target, MinBudgetMb, MaxBudgetMb);
+        isLowHeadroom = safeNonStream > 0f && (finalBudget - safeNonStream) < LowHeadroomThresholdMb;
+        return finalBudget;
+    }
+
+    /// <summary>
+    /// Schmitt-trigger hysteresis for low-headroom classification (enter below 512 MB, exit at &gt;= 704 MB)
+    /// so borderline VRAM pressure never oscillates GPU-driven mip levels at 1 Hz.
+    /// </summary>
+    public static bool ComputeLowHeadroomState(float headroomMb, float nonStreamingMb, bool priorLowHeadroom)
+    {
+        if (nonStreamingMb <= 0f || float.IsNaN(headroomMb) || float.IsInfinity(headroomMb))
+            return false;
+
+        return priorLowHeadroom
+            ? headroomMb < LowHeadroomExitThresholdMb
+            : headroomMb < LowHeadroomThresholdMb;
+    }
+
+    /// <summary>
+    /// Deadband gate (&gt;= 64 MB) before writing QualitySettings.streamingMipmapsMemoryBudget on 1 Hz ticks,
+    /// preventing Unity QualitySettings dirtying and WDDM eviction/upload oscillation loops.
+    /// </summary>
+    public static bool ShouldApplyBudgetChange(
+        float currentAppliedMb,
+        float targetMb,
+        bool hasAppliedBudget,
+        bool forceWrite = false)
+    {
+        if (forceWrite || !hasAppliedBudget)
+            return true;
+
+        return Math.Abs(targetMb - currentAppliedMb) >= BudgetWriteDeadbandMb;
+    }
+
+    /// <summary>
+    /// Unity 2022.3 stores 8 (not -1) as the cleared sentinel for Texture2D.minimumMipmapLevel
+    /// (verified in UnityPlayer.dll TextureStreamingData::AddTexture 0x670590 &amp; ClearMinimumMipmapLevel 0x0E0E40).
+    /// </summary>
+    public static bool IsMinimumMipmapLevelCleared(int minimumMipmapLevel)
+    {
+        return minimumMipmapLevel < 0 || minimumMipmapLevel >= UnityClearedMinimumMipSentinel;
+    }
+
+    /// <summary>
+    /// Computes the target minimumMipmapLevel floor for streaming Texture2Ds driven by custom
+    /// GPU-driven draw paths (GPUInstancer, WindowsManager, Impostors) that bypass Unity's Renderer
+    /// registration. Using minimumMipmapLevel (while keeping requestedMipmapLevel == -1) allows
+    /// TextureStreamingCombineDesiredMipLevels to compute min(calculatedMip, minimumMipmapLevel),
+    /// so shared standard MeshRenderers close to the camera always stay sharp at Mip 0 while
+    /// blind GPU-driven textures sharpen cleanly and still respect Unity's VRAM budget reduction.
+    /// </summary>
+    public static int ComputeGpuDrivenTargetMip(
+        int textureQuality,
+        bool applySdMode,
+        float minDistToBoundsM,
+        float fullDetailDistM,
+        float halfDetailDistM,
+        int mipmapCount,
+        bool isLowHeadroom,
+        out bool shouldClearRequest)
+    {
+        return ComputeGpuDrivenTargetMip(
+            textureQuality,
+            applySdMode,
+            minDistToBoundsM,
+            fullDetailDistM,
+            halfDetailDistM,
+            mipmapCount,
+            isLowHeadroom,
+            maxLevelReduction: int.MaxValue,
+            activeMipmapLimit: 0,
+            out shouldClearRequest);
+    }
+
+    /// <summary>
+    /// Overload that accounts for Unity 2022.3's Texture2D_Set_Custom_PropMinimumMipmapLevel clamp
+    /// against streamingMipmapsMaxLevelReduction - activeMipmapLimit. Any target mip &gt;= that
+    /// effective reduction floor cannot sharpen beyond Unity's default reduction and sets
+    /// shouldClearRequest = true to avoid futile 0.5 Hz setter retries.
+    /// </summary>
+    public static int ComputeGpuDrivenTargetMip(
+        int textureQuality,
+        bool applySdMode,
+        float minDistToBoundsM,
+        float fullDetailDistM,
+        float halfDetailDistM,
+        int mipmapCount,
+        bool isLowHeadroom,
+        int maxLevelReduction,
+        int activeMipmapLimit,
+        out bool shouldClearRequest)
+    {
+        if (mipmapCount <= 1 || float.IsNaN(minDistToBoundsM) || float.IsInfinity(minDistToBoundsM) || minDistToBoundsM > halfDetailDistM)
+        {
+            shouldClearRequest = true;
+            return 0;
+        }
+
+        int rawQualityBias = 2 - textureQuality + (applySdMode ? 1 : 0);
+        int qualityBias = rawQualityBias < 0 ? 0 : (rawQualityBias > 2 ? 2 : rawQualityBias);
+        int distStep = minDistToBoundsM <= fullDetailDistM ? 0 : 1;
+        int headroomStep = isLowHeadroom ? 1 : 0;
+
+        int maxMip = mipmapCount - 1;
+        int mip = qualityBias + distStep + headroomStep;
+        if (mip < 0)
+            mip = 0;
+        else if (mip > maxMip)
+            mip = maxMip;
+
+        if (maxLevelReduction != int.MaxValue)
+        {
+            int safeLimit = activeMipmapLimit > 0 ? activeMipmapLimit : 0;
+            int effectiveMaxReduction = maxLevelReduction > safeLimit ? maxLevelReduction - safeLimit : 0;
+            if (effectiveMaxReduction <= 0 || mip >= effectiveMaxReduction)
+            {
+                shouldClearRequest = true;
+                return 0;
+            }
+        }
+
+        shouldClearRequest = false;
+        return mip;
     }
 
     /// <summary>

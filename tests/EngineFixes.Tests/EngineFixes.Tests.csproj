@@ -18,6 +18,7 @@
     <Compile Include="..\..\src\Tushonka.Cleaner.Client\EngineFixes\Systems\VolumetricLightMath.cs" Link="Shared\VolumetricLightMath.cs" />
     <Compile Include="..\..\src\Tushonka.Cleaner.Client\EngineFixes\Systems\MipStreamingMath.cs" Link="Shared\MipStreamingMath.cs" />
     <Compile Include="..\..\src\Tushonka.Cleaner.Client\EngineFixes\Systems\PhysicsTriggerPolicy.cs" Link="Shared\PhysicsTriggerPolicy.cs" />
+    <Compile Include="..\..\src\Tushonka.Cleaner.Client\EngineFixes\Systems\CullerBuildPolicy.cs" Link="Shared\CullerBuildPolicy.cs" />
   </ItemGroup>
 
   <!-- 원작 0.21.4와 같게: BepInEx의 Mono.Cecil·MonoMod.Utils가 있으면 밉 스트리밍 IL 조작 시험도 컴파일 -->

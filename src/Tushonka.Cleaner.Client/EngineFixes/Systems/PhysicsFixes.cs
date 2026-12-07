@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 1a728fe Client/Systems/PhysicsFixes.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged
+// From odt1/SPT-EngineFixes 4595b74 Client/Systems/PhysicsFixes.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged
 // (Tushonka addition: the finer broadphase grid steps aside on the Icebreaker map scene only).
 #nullable enable
 using System;
@@ -100,6 +100,7 @@ internal static class PhysicsFixes
 
     // 60 Hz SmoothSimulate accumulator state
     private static float _owedPhysicsTime;
+    private static bool _loggedFikaPhysicsYield;
 
     public static bool UncheckedTriggerListenerDetected => Volatile.Read(ref _uncheckedListenerDetected) != 0;
     public static string? DetectedTriggerListener => _detectedListenerDescription;
@@ -110,6 +111,7 @@ internal static class PhysicsFixes
             return;
         _log = log;
         _owedPhysicsTime = 0f;
+        _loggedFikaPhysicsYield = false;
         _flippedLayerMask = 0;
         _hitTriggersApplied = false;
 
@@ -121,7 +123,13 @@ internal static class PhysicsFixes
         _assemblyLoadSubscribed = true;
 
         ScanLoadedAssembliesForTriggers();
+        ScanHarmonyTriggerPatches();
         ReconcileTriggerListenerGuard();
+
+        if (RuntimeGate.IsFikaInstalled && Settings.CapRaidPhysics60Hz != null)
+        {
+            RuntimeGate.MarkUnavailable(Settings.CapRaidPhysics60Hz, "disabled: FIKA multiplayer");
+        }
 
         try
         {
@@ -169,31 +177,40 @@ internal static class PhysicsFixes
     {
         _owedPhysicsTime = 0f;
         // All BepInEx plugins have completed Awake() by raid start: drain any newly loaded
-        // assemblies and retry any that previously hit ReflectionTypeLoadException before pruning.
+        // assemblies, retry any that previously hit ReflectionTypeLoadException, and inspect
+        // Harmony patches on vanilla OnTrigger* targets before pruning.
         DrainPendingAssemblies();
         RetryDeferredAssembliesForRaidStart();
+        ScanHarmonyTriggerPatches();
         Apply();
     }
 
-    public static void OnRaidEnd()
+    public static void OnRaidEnd(bool preserveActiveSceneConfig = false)
     {
         _owedPhysicsTime = 0f;
-        RestoreBroadphaseRegionsIfApplied();
-        _regionsOwner = null;
-        _hasRegionState = false;
-        _appliedFinerRegions = false;
-        _skipSceneRegions = false;
+        // On a back-to-back raid fallback (missed Dispose), LevelPhysicsSettings.ApplySettings()
+        // for the newly loaded map has already run before GameWorld.OnGameStarted(); preserve
+        // that live owner so FinerPhysicsBroadphase stays active in the new raid.
+        if (!preserveActiveSceneConfig || _regionsOwner == null)
+        {
+            RestoreBroadphaseRegionsIfApplied();
+            _regionsOwner = null;
+            _hasRegionState = false;
+            _appliedFinerRegions = false;
+            _skipSceneRegions = false; // [Tushonka 1.3.1] 새 맵 설정을 지킬 때는 쇄빙선 판정도 그 맵 것을 유지
+        }
         RestoreHitColliderMatrix();
     }
 
     public static void Apply()
     {
         DrainPendingAssemblies();
+        ScanHarmonyTriggerPatches();
         ReconcileTriggerListenerGuard();
         ApplyBroadphaseRegions();
         ApplyHitColliderMatrix();
 
-        if (!RuntimeGate.InRaid || !RuntimeGate.IsRaidToggleOn(Settings.CapRaidPhysics60Hz))
+        if (!RuntimeGate.InRaid || RuntimeGate.IsFikaInstalled || !RuntimeGate.IsRaidToggleOn(Settings.CapRaidPhysics60Hz))
             _owedPhysicsTime = 0f;
     }
 
@@ -212,6 +229,7 @@ internal static class PhysicsFixes
         RetryOnRaidStartAssemblies.Clear();
 
         _owedPhysicsTime = 0f;
+        _loggedFikaPhysicsYield = false;
         RestoreBroadphaseRegionsIfApplied();
 
         _regionsOwner = null;
@@ -429,10 +447,17 @@ internal static class PhysicsFixes
             types = rtle.Types;
             hadPartialLoad = true;
         }
-        catch
+        catch (Exception ex)
         {
             if (!isRetry)
+            {
                 RetryOnRaidStartAssemblies.Add(asm);
+            }
+            else if (Settings.DetailedPatchLogging.Value)
+            {
+                string failedAsmName = asm.GetName().Name ?? "unknown";
+                _log?.LogWarning($"[PhysicsFixes] Trigger scan retry failed for '{failedAsmName}': {ex.GetType().Name}: {ex.Message}");
+            }
             return;
         }
 
@@ -445,13 +470,99 @@ internal static class PhysicsFixes
 
         if (listener == null)
         {
-            if (!isRetry && (hadPartialLoad || hadInspectionFailure))
-                RetryOnRaidStartAssemblies.Add(asm);
+            if (hadPartialLoad || hadInspectionFailure)
+            {
+                if (!isRetry)
+                {
+                    RetryOnRaidStartAssemblies.Add(asm);
+                }
+                else if (Settings.DetailedPatchLogging.Value)
+                {
+                    string partialAsmName = asm.GetName().Name ?? "unknown";
+                    _log?.LogWarning(
+                        $"[PhysicsFixes] Trigger scan retry still incomplete for '{partialAsmName}' " +
+                        $"(partialLoad={hadPartialLoad}, inspectionFailure={hadInspectionFailure}); some types could not be inspected.");
+                }
+            }
             return;
         }
 
         string asmName = asm.GetName().Name ?? "unknown";
         string desc = $"{asmName} ({listener.FullName ?? listener.Name})";
+        RecordDetectedTriggerListener(desc);
+    }
+
+    private static void ScanHarmonyTriggerPatches()
+    {
+        if (Volatile.Read(ref _uncheckedListenerDetected) != 0)
+            return;
+
+        try
+        {
+            IEnumerable<MethodBase>? patchedMethods = Harmony.GetAllPatchedMethods();
+            if (patchedMethods == null)
+                return;
+
+            foreach (MethodBase target in patchedMethods)
+            {
+                if (Volatile.Read(ref _uncheckedListenerDetected) != 0)
+                    return;
+
+                if (!PhysicsTriggerPolicy.IsUnityTriggerCallbackMethod(target, typeof(MonoBehaviour), typeof(Collider)))
+                    continue;
+
+                Patches? info = Harmony.GetPatchInfo(target);
+                if (info == null)
+                    continue;
+
+                if (CheckHarmonyPatchBucket(target, info.Prefixes)
+                    || CheckHarmonyPatchBucket(target, info.Postfixes)
+                    || CheckHarmonyPatchBucket(target, info.Transpilers)
+                    || CheckHarmonyPatchBucket(target, info.Finalizers)
+                    || CheckHarmonyPatchBucket(target, info.ILManipulators))
+                {
+                    return;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            if (Settings.DetailedPatchLogging.Value)
+                _log?.LogWarning($"[PhysicsFixes] Harmony trigger patch scan warning: {ex.Message}");
+        }
+    }
+
+    private static bool CheckHarmonyPatchBucket(MethodBase target, IReadOnlyList<Patch>? patches)
+    {
+        if (patches == null || patches.Count == 0)
+            return false;
+
+        string? targetTypeName = target.DeclaringType?.FullName ?? target.DeclaringType?.Name;
+        for (int i = 0; i < patches.Count; i++)
+        {
+            Patch p = patches[i];
+            MethodInfo? pm = p.PatchMethod;
+            Assembly? patchAsm = pm?.DeclaringType?.Assembly;
+            if (patchAsm != null && ShouldSkipAssembly(patchAsm))
+                continue;
+
+            string? patchTypeName = pm?.DeclaringType?.FullName;
+            if (PhysicsTriggerPolicy.IsKnownSafeHarmonyTriggerPatch(targetTypeName, target.Name, p.owner, patchTypeName))
+                continue;
+
+            string owner = !string.IsNullOrEmpty(p.owner)
+                ? p.owner
+                : (patchAsm?.GetName().Name ?? "unknown");
+            string desc = $"Harmony patch by {owner} on {targetTypeName}.{target.Name}";
+            RecordDetectedTriggerListener(desc);
+            return true;
+        }
+
+        return false;
+    }
+
+    private static void RecordDetectedTriggerListener(string desc)
+    {
         // Publish description BEFORE flipping atomic detection latch so main-thread readers see desc.
         Interlocked.CompareExchange(ref _detectedListenerDescription, desc, null);
         if (Interlocked.Exchange(ref _uncheckedListenerDetected, 1) == 0)
@@ -601,6 +712,18 @@ internal static class PhysicsFixes
         if (!RuntimeGate.InRaid || !RuntimeGate.IsRaidToggleOn(Settings.CapRaidPhysics60Hz))
             return true;
 
+        if (RuntimeGate.IsFikaInstalled)
+        {
+            _owedPhysicsTime = 0f;
+            if (!_loggedFikaPhysicsYield)
+            {
+                _loggedFikaPhysicsYield = true;
+                if (Settings.DetailedPatchLogging.Value)
+                    _log?.LogInfo("[PhysicsFixes] Yielding CapRaidPhysics60Hz under FIKA multiplayer to preserve peer physics timing.");
+            }
+            return true;
+        }
+
         try
         {
             if (deltaTime <= 0f || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime))
@@ -617,21 +740,23 @@ internal static class PhysicsFixes
                 return false;
             }
 
-            float maxStep = EFTHardSettings.Instance != null
+            float rawMaxStep = EFTHardSettings.Instance != null
                 ? EFTHardSettings.Instance.MaxSmoothPhysicsDeltaTime
                 : FallbackMaxSmoothPhysicsDt;
+            float maxStep = (!float.IsNaN(rawMaxStep) && !float.IsInfinity(rawMaxStep) && rawMaxStep > 0f)
+                ? rawMaxStep
+                : FallbackMaxSmoothPhysicsDt;
 
-            if (deltaTime >= PhysicsRateMath.TargetStep && _owedPhysicsTime <= 0f)
-            {
-                float avg = (float)PhysicsExtensions.Simulation._simulationDeltaTimes.Average;
-                if (avg > maxStep)
-                    avg = maxStep;
-                Physics.Simulate(avg);
-                return false;
-            }
-
+            // Always step directly with TryConsumeStep's simDt (clamped to maxStep) instead of
+            // switching to vanilla's 600-sample MovingAverage, which stays poisoned with sub-16ms
+            // high-FPS samples for ~12 seconds after a sudden drop below 60 fps.
             if (PhysicsRateMath.TryConsumeStep(ref _owedPhysicsTime, deltaTime, maxStep, out float simDt))
-                Physics.Simulate(simDt);
+            {
+                if (simDt > maxStep)
+                    simDt = maxStep;
+                if (simDt > 0f)
+                    Physics.Simulate(simDt);
+            }
 
             return false;
         }
