@@ -58,4 +58,28 @@ public class SettingsCatalogFileTests
         Assert.DoesNotContain(ids, id => id.StartsWith("2. Working set", StringComparison.Ordinal));
         Assert.DoesNotContain("4. Assets|Auto in raid", ids);
     }
+
+    // 12-07: 기능별 판정으로 Settings.cs 기본값을 바꾼 뒤 이 파일을 다시 복사하지 않아, 배포 zip의 설정 페이지가
+    // 판정 전 값(7개 끔·"(실험)")을 보였다. E1~E7 켬/끔 기본값은 Settings.cs 원본과 같아야 하고, "(실험)"은 실험 목록에 남은 것만.
+    [Fact]
+    public void Enginefixes_bool_defaults_match_settings_source()
+    {
+        string src = File.ReadAllText(Path.Combine(Repo, "src", "Tushonka.Cleaner.Client", "EngineFixes", "Config", "Settings.cs"));
+        int compared = 0;
+        var experimental = new List<string>();
+        foreach (var e in Read().GetProperty("entries").EnumerateArray())
+        {
+            string key = e.GetProperty("key").GetString()!;
+            if (key.Length < 3 || key[0] != 'E' || !char.IsDigit(key[1])) continue;
+            if (e.GetProperty("nameKo").GetString()!.EndsWith("(실험)", StringComparison.Ordinal)) experimental.Add(key);
+            if (e.GetProperty("type").GetString() != "bool") continue;
+            string name = key.Substring(key.IndexOf('|') + 1);
+            var m = Regex.Match(src, Regex.Escape("\"" + name + "\"") + @",\s*(true|false)\b");
+            if (!m.Success) continue;
+            Assert.True(m.Groups[1].Value == e.GetProperty("def").GetString(), $"{key}: Settings.cs {m.Groups[1].Value}, catalog {e.GetProperty("def").GetString()}");
+            compared++;
+        }
+        Assert.True(compared >= 40, $"compared {compared}");
+        Assert.Equal(new[] { "E5 Memory|Keep GC paused during raids (high-RAM PCs)" }, experimental);
+    }
 }

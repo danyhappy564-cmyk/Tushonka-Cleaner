@@ -423,11 +423,11 @@ internal static class Settings
             100);
 
         CapRaidPhysics60Hz = BindStandard(config, SectionPhysics,
-            "Cap raid physics simulation at 60 Hz", true /* Tushonka 1.3.0: on — passed 12-07 per-feature check (no map worse than -1%, 42-min bot raid clean); original default false */,
+            "Cap raid physics simulation at 60 Hz", false /* Tushonka 1.3.0: off like the original — 12-07 measurements showed no gain beyond noise (user decision 12-07) */,
             "Vanilla runs raid movement and physics steps on every single rendered frame (so at 150 FPS, physics steps 150 times per second instead of 60). Turning this ON caps raid physics to a steady 60 steps per second whenever FPS is above 60, and passes straight through below 60 FPS.\n"
             + "Impact: CPU (meaningful FPS boost if you play above 90-100+ FPS).\n"
-            + "What to know: The original EngineFixes leaves it OFF because players on high-refresh monitors can sometimes perceive subtle differences in physics feel when stepping at 60 Hz vs frame rate. Tushonka 1.3.0 turns it ON after its automated raid tests; turn it OFF if physics feels different to you.\n"
-            + "Safety: Medium-High (live-switchable, no slow-motion or hitch exploits). Default: ON (Tushonka 1.3.0; original OFF). Recommended: keep ON if you play above 90 FPS.",
+            + "What to know: Left OFF by default (as in the original EngineFixes) because players on high-refresh monitors can sometimes perceive subtle differences in physics feel when stepping at 60 Hz vs frame rate. In Tushonka 1.3.0 automated raids without bots the gain stayed within measurement noise.\n"
+            + "Safety: Medium-High (live-switchable, no slow-motion or hitch exploits). Default: OFF. Recommended: Try ON if you play above 90 FPS and want extra CPU headroom.",
             90);
 
         FinerPhysicsBroadphase = BindAdvanced(config, SectionPhysics,

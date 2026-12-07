@@ -69,8 +69,8 @@ namespace Tushonka.Cleaner.Client.Darkarchon
                 new AcceptableValueRange<int>(1, 100), "F2");
             Fx.Plugin.DistantShadowsEnabled = b.Bind(ko, en, "F3 DistantShadows", "Enabled", false, 40,
                 "F3 먼 그림자 해상도 고치기", "F3 Distant shadow resolution fix",
-                "먼 그림자 마스크를 아래 해상도로 그리고 거르기 표본 수를 아래 값으로 씁니다. 먼 그림자 가장자리를 다듬는 화질 수정이라 켜면 프레임이 1~2% 줄어 기본은 끔입니다(세관 측정). 끄면 게임의 원래 먼 그림자입니다. TraceSix가 깔려 있으면 끄고 잠급니다(TraceSix는 원래 크기의 먼 그림자 마스크에 자기 그림자를 합칩니다)." + FxCredit,
-                "Draws the distant shadow mask at the resolution below and uses the filter sample counts below. It refines distant shadow edges, a quality fix that costs 1-2% FPS when on, so it is off by default (measured on Customs). Off keeps the game's original distant shadows. Off and locked while TraceSix is installed (TraceSix merges its own shadows into the full-size distant shadow mask)." + FxCreditEn,
+                "먼 그림자 마스크를 아래 해상도로 그리고 거르기 표본 수를 아래 값으로 씁니다. 먼 그림자 가장자리를 다듬는 화질 수정이라 켜면 프레임이 맵에 따라 0~6% 줄어 기본은 끔입니다(1.3.0 측정: 스트리트 −6%, 세관 −3%, 공장 0). 끄면 게임의 원래 먼 그림자입니다. TraceSix가 깔려 있으면 끄고 잠급니다(TraceSix는 원래 크기의 먼 그림자 마스크에 자기 그림자를 합칩니다)." + FxCredit,
+                "Draws the distant shadow mask at the resolution below and uses the filter sample counts below. It refines distant shadow edges, a quality fix that costs 0-6% FPS when on depending on the map (1.3.0: Streets −6%, Customs −3%, Factory 0), so it is off by default. Off keeps the game's original distant shadows. Off and locked while TraceSix is installed (TraceSix merges its own shadows into the full-size distant shadow mask)." + FxCreditEn,
                 null, "F3");
             Fx.Plugin.DistantShadowResolution = b.Bind(ko, en, "F3 DistantShadows", "Resolution", Fx.Source.DistantShadows.DistantShadowMaskResolution.Half, 39,
                 "F3 먼 그림자 해상도", "F3 Distant shadow resolution",

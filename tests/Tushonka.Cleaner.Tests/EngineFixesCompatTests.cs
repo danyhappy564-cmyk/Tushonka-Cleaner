@@ -101,13 +101,13 @@ public class EngineFixesCompatTests
     public void Risk_A_features_are_marked_experimental(string id, bool experimental)
         => Assert.Equal(experimental, EngineFixesCompat.IsExperimental(id));
 
-    // 12-07: 통과한 7개는 기본 켬, GC 멈춤은 기본 끔(설정 원본을 읽어 고정 — 기본값을 실수로 되돌리지 않게).
+    // 12-07: 통과한 6개는 기본 켬, 60Hz 제한(사용자 결정 12-07, 이득이 오차 안)·GC 멈춤은 기본 끔(설정 원본을 읽어 고정 — 기본값을 실수로 되돌리지 않게).
     [Theory]
     [InlineData("Enable core engine speedups", true)]
     [InlineData("Skip detail updates for distant and off-screen objects", true)]
     [InlineData("Speed up visibility and light range checks", true)]
     [InlineData("Skip out-of-range hidden shadow meshes", true)]
-    [InlineData("Cap raid physics simulation at 60 Hz", true)]
+    [InlineData("Cap raid physics simulation at 60 Hz", false)]
     [InlineData("Use finer map collision grid", true)]
     [InlineData("Skip unused collision trigger checks", true)]
     [InlineData("Keep GC paused during raids (high-RAM PCs)", false)]
