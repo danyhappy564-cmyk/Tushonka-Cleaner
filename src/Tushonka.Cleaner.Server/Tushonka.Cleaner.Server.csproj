@@ -43,6 +43,12 @@
     <Copy SourceFiles="$(MSBuildProjectDirectory)\config.json" DestinationFiles="$(PackageServerDir)config.default.json" />
     <Copy SourceFiles="$(PackageRoot)LICENSE;$(PackageRoot)NOTICE.md" DestinationFolder="$(PackageStageDir)" />
     <MakeDir Directories="$(PackageRoot)release" />
+    <!-- 이미 태그(v버전)로 공개한 버전의 zip은 덮지 않습니다. 1.3.1 작업 중 버전을 올리기 전 빌드가 공개된 1.3.0 zip을 덮은 일이 있었습니다.
+         정말 다시 만들려면 release 폴더의 그 zip을 먼저 옮기십시오. -->
+    <Exec Command="git tag -l v$(Version)" WorkingDirectory="$(PackageRoot)" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_PublishedTag" />
+    </Exec>
+    <Error Condition="'$(_PublishedTag)' != '' AND Exists('$(PackageZipPath)')" Text="v$(Version)은 이미 공개한 버전입니다. $(PackageZipPath)를 덮지 않습니다(Directory.Build.props 버전을 올리십시오)." />
     <ZipDirectory SourceDirectory="$(PackageStageDir)" DestinationFile="$(PackageZipPath)" Overwrite="true" />
     <Message Text="패키지 생성: $(PackageZipPath)" Importance="high" />
   </Target>
