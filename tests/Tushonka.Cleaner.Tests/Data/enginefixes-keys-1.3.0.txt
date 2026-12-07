@@ -1,0 +1,65 @@
+E1 EngineCore|Enable core engine speedups
+E1 EngineCore|Job worker threads (0 for game default)
+E1 EngineCore|Speed up script memory tracking
+E1 EngineCore|Skip unused script thread checks
+E1 EngineCore|Speed up engine visibility and AI obstacle loops
+E1 EngineCore|Speed up object detail distance math
+E1 EngineCore|Speed up material and shader lookups
+E1 EngineCore|Speed up active light scanning
+E1 EngineCore|Stop unnecessary HUD layout rebuilds
+E1 EngineCore|Cache engine thread wait timer
+E1 EngineCore|Thread wait spin time in microseconds (negative for default)
+E2 Visibility|Enable visibility, lighting, and shadow optimizations
+E2 Visibility|Skip detail updates for distant and off-screen objects
+E2 Visibility|Speed up visibility and light range checks
+E2 Visibility|Speed up map light and lamp updates
+E2 Visibility|Skip out-of-range hidden shadow meshes
+E2 Visibility|Skip tiny shadow helper meshes below (meters)
+E2 Visibility|Pause distant terrain shadow redraws when still
+E2 Visibility|Distant shadow redraw travel distance (meters)
+E2 Visibility|Distant shadow redraw sun movement (degrees)
+E3 GraphicsRaid|Enable graphics and raid bug fixes
+E3 GraphicsRaid|Pause hidden main-menu background videos in raid
+E3 GraphicsRaid|Skip off-screen ambient lighting and fix raid leaks
+E3 GraphicsRaid|Skip inactive screen effects and finished shadow blends
+E3 GraphicsRaid|Skip unused light beams and fix scope lighting textures
+E3 GraphicsRaid|Fix and modernize Texture MipStreaming
+E3 GraphicsRaid|MipStreaming GPU memory share (percent)
+E3 GraphicsRaid|MipStreaming manual GPU memory budget (MB, 0 for auto)
+E3 GraphicsRaid|MipStreaming objects checked per frame
+E3 GraphicsRaid|MipStreaming texture upload time per frame (ms)
+E3 GraphicsRaid|MipStreaming RAM staging buffer (MB, 0 for auto)
+E3 GraphicsRaid|MipStreaming max concurrent disk reads (0 for auto)
+E3 GraphicsRaid|Keep held weapon, attachments, and hands sharp
+E3 GraphicsRaid|Scope view texture sharpness offset
+E3 GraphicsRaid|Group solid world geometry by material
+E3 GraphicsRaid|Disable shadows on other characters muzzle flashes
+E3 GraphicsRaid|Cache sky cloud drawing commands
+E4 Physics|Enable physics and movement fixes
+E4 Physics|Cap raid physics simulation at 60 Hz
+E4 Physics|Use finer map collision grid
+E4 Physics|Skip unused collision trigger checks
+E4 Physics|Fix excessive vaulting obstacle scans
+E4 Physics|Auto-vault scan rate (checks per second)
+E4 Physics|Fix dead bot colliders, laser spam, and BTR physics
+E4 Physics|Spent shell casing bounce distance (meters, 0 for default)
+E5 Memory|Enable memory and stutter reductions
+E5 Memory|Keep GC paused during raids (high-RAM PCs)
+E5 Memory|Force raid memory cleanup after RAM growth (GB)
+E5 Memory|Run small memory cleanups when opening inventory
+E5 Memory|Inventory cleanup minimum RAM growth (MB)
+E5 Memory|Inventory cleanup cooldown (seconds)
+E5 Memory|Reuse encrypted network connection buffers
+E5 Memory|Reuse empty mod overlay layout memory
+E5 Memory|Remove redundant per-frame memory allocations
+E6 MenuUi|Enable menu, stash, and trader speedups
+E6 MenuUi|Speed up item ID parsing and trader category checks
+E6 MenuUi|Speed up loading item data from server
+E6 MenuUi|Fix wishlist slowdown when browsing many items
+E6 MenuUi|Speed up item category and handbook lookups
+E6 MenuUi|Speed up stash, flea, and trader filter tabs
+E6 MenuUi|Skip redundant trader and wishlist icon redraws
+E6 MenuUi|Speed up bag and rig size calculations
+E6 MenuUi|Speed up UI event listeners in menus
+E7 Troubleshooting|Disable all fixes (A/B test)
+E7 Troubleshooting|Write detailed startup diagnostics to log
