@@ -197,4 +197,29 @@ public class EngineFixesCompatTests
     [InlineData("E2.StaticLodCull", false)]
     public void Native_features_are_the_E1_section(string id, bool native)
         => Assert.Equal(native, EngineFixesCompat.IsNative(id));
+
+    // 12-07 공장 −2% 원인 측정(ef-130p·ef-130q): 4d 중 낱개 그림자 그리기(DrawStencilShadow 4개 인자) 패치만 빼면 +0.1%,
+    // 전체 그리기 패치만 빼면 −3.9%. 배포 빌드는 낱개 그리기 패치를 설치하지 않고, 전체 그리기 패치는 빠른 경로를 직접 부른다.
+    [Fact]
+    public void Release_build_skips_the_stencil_unit_patch_but_keeps_the_draw_all_patch()
+    {
+        string? path = null;
+        for (var d = new System.IO.DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+        {
+            string c = System.IO.Path.Combine(d.FullName, "src", "Tushonka.Cleaner.Client", "EngineFixes", "Systems", "FrameAllocOpt.cs");
+            if (System.IO.File.Exists(c)) { path = c; break; }
+        }
+        Assert.NotNull(path);
+        string src = System.IO.File.ReadAllText(path!).Replace("\r\n", "\n");
+        int start = src.IndexOf("private static void EnableAmbientLightStencilTrim(", StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        int end = src.IndexOf("private static bool AmbientDrawStencilAllPrefix(", start, StringComparison.Ordinal);
+        string body = src.Substring(start, end - start);
+        int els = body.IndexOf("#else", StringComparison.Ordinal);
+        int endif = body.IndexOf("#endif", els, StringComparison.Ordinal);
+        Assert.True(els >= 0 && endif > els, "bench #if/#else block");
+        string release = body.Substring(els, endif - els);
+        Assert.Contains("harmony.Patch(mDrawAll", release);
+        Assert.DoesNotContain("harmony.Patch(mDrawUnit", release);
+    }
 }

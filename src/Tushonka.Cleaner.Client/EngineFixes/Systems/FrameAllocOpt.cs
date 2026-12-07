@@ -53,6 +53,8 @@ namespace Tushonka.Cleaner.Client.EngineFixes.Systems;
 //       at least one improvement actually finished, and iterates the concrete Dictionary struct
 //       enumerator instead of calling .Any().
 //    d. AmbientLight.DrawStencilShadow (both overloads): precomputes marker + "_unit", early-outs
+//       [Tushonka 1.3.0: only the draw-all overload is patched in release builds — patching the
+//       per-shadow overload cost ~2% on Factory, see EnableAmbientLightStencilTrim]
 //       on empty stencil sets, uses concrete HashSet struct enumeration when unsorted, and uses a
 //       version-tracked snapshot List<StencilShadow> when sorted.
 //    e. GameWorld.PlayerTick / GameWorld.AfterPlayerTick / GameWorld.DoOtherWorldTick:
@@ -1372,8 +1374,10 @@ internal static class FrameAllocOpt
             if (!_benchSkip.Contains("4w")) harmony.Patch(mDrawAll, prefix: new HarmonyMethod(pDrawAll));
             if (!_benchSkip.Contains("4u")) harmony.Patch(mDrawUnit, prefix: new HarmonyMethod(pDrawUnit));
 #else
+            // [Tushonka 1.3.0] 낱개 그리기(DrawStencilShadow 4개 인자) 패치는 설치하지 않는다. 12-07 공장 측정(ef-130p·ef-130q):
+            // 이 패치만 빼면 −2.0% → +0.1%, 전체 그리기 패치만 빼면 −3.9%. 원본 반복문과 분석 광원이 그림자마다 이 메서드를 부르는데,
+            // 패치를 거치는 비용이 아낀 문자열 할당보다 컸다. 전체 그리기 패치는 빠른 경로(DrawStencilShadowUnitFast)를 직접 부르므로 그대로 둔다.
             harmony.Patch(mDrawAll, prefix: new HarmonyMethod(pDrawAll));
-            harmony.Patch(mDrawUnit, prefix: new HarmonyMethod(pDrawUnit));
 #endif
         }
         catch (Exception ex)
