@@ -70,6 +70,16 @@ namespace Tushonka.Cleaner.Client.Darkarchon
             if (TakenByEngineFixes.Count > 0)
                 log.LogInfo("[darkarchon] original EngineFixes handles the same work, Tushonka steps aside for: " + string.Join(" ", TakenByEngineFixes));
 
+            // 1.3.1: 텍스처 스트리밍은 기본으로 투숀카 안의 E3(원작 EngineFixes 코드)이 맡고 L2는 통째로 쉽니다(사용자 결정 12-08).
+            bool smoothie = Chainloader.PluginInfos.ContainsKey(EngineFixesCompat.SmoothieGuid);
+            if (Owners.TryGetValue("L2", out var l2Owner) && l2Owner == FeatureOwner.Tushonka
+                && EngineFixesCompat.L2YieldsToE3(EngineFixesCompat.MipChoice, efLoaded, smoothie))
+            {
+                Owners["L2"] = FeatureOwner.Disabled;
+                TakenByE3 = true;
+                log.LogInfo("[darkarchon] L2 texture streaming is off: E3 (EngineFixes texture streaming inside Tushonka) handles it. Turn 'E3 GraphicsRaid / Use EngineFixes texture streaming' OFF for the 1.3.0 behavior.");
+            }
+
             var parts = new List<string>();
             foreach (var f in DarkarchonCompat.Features) parts.Add(f.Id + "=" + Owners[f.Id]);
             log.LogInfo("[darkarchon] feature owners: " + string.Join(" ", parts) + (BlockedBy.Count > 0 ? " (off for overlapping graphics mods: " + string.Join(", ", BlockedBy) + ")" : ""));
@@ -83,6 +93,9 @@ namespace Tushonka.Cleaner.Client.Darkarchon
 
         /// <summary>원작 EngineFixes에 넘긴 기능 id입니다(안내 문구를 원작 EngineFixes 이름으로).</summary>
         private static readonly HashSet<string> TakenByEngineFixes = new HashSet<string>();
+
+        /// <summary>1.3.1: L2를 투숀카 안의 E3 텍스처 스트리밍에 넘겼는지.</summary>
+        internal static bool TakenByE3 { get; private set; }
 
         /// <summary>원작 설정 한 줄의 켜짐 값. 원작이 없거나 그 줄이 없으면 null.</summary>
         private static bool? ReadBool(ConfigFile config, string section, string key)
@@ -109,6 +122,9 @@ namespace Tushonka.Cleaner.Client.Darkarchon
                     return korean ? "원작 EngineFixes가 같은 일을 맡는 중(그쪽 설정을 따름)" : "Handled by the original EngineFixes (its own settings apply)";
                 case FeatureOwner.Original:
                     return korean ? $"{f.OriginalName}가 맡는 중(그쪽 설정을 따름)" : $"Handled by {f.OriginalName} (its own settings apply)";
+                case FeatureOwner.Disabled when id == "L2" && TakenByE3:
+                    return korean ? "E3 텍스처 스트리밍(EngineFixes 방식)이 맡는 중 — 'E3 텍스처 스트리밍을 EngineFixes 방식으로'를 끄면 다시 L2가 맡음(재시작)"
+                                  : "Handled by E3 texture streaming (EngineFixes) — turn 'Use EngineFixes texture streaming' OFF to use L2 again (restart)";
                 case FeatureOwner.Disabled:
                     BlockedBy.TryGetValue(id, out var by);
                     by = by ?? "?";

@@ -101,7 +101,7 @@ namespace Tushonka.Cleaner.Client.Darkarchon.Loading
                 LogDebug("Armed; native comparison modes retained. Options are frozen per attempt. " + ReadOptions());
                 TryStart("Texture-worker teardown fix", StartTextureWorkerFix, StopTextureWorkerFix);
                 if (!l2)
-                    Log.LogInfo("Texture streaming fixes (L2) left to the original EngineFixes.");
+                    Log.LogInfo(DarkarchonGate.TakenByE3 ? "Texture streaming fixes (L2) off: E3 EngineFixes texture streaming handles it." : "Texture streaming fixes (L2) left to the original EngineFixes.");
                 if (l2 && Settings.Enabled.Value && fixDecalResults)
                     TryStart("Decal result synchronization", StartDecalResultsFix, StopDecalResultsFix);
                 if (l2 && Settings.Enabled.Value && fixDecalArrays)

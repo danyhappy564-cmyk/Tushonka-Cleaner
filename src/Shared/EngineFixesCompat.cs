@@ -7,6 +7,9 @@ namespace Tushonka.Cleaner;
 /// <summary>EngineFixes(E1~E7) 기능 하나가 투숀카에서 설치되지 않는 이유입니다.</summary>
 public enum EfBlock { None, Smoothie, OtherMod, TushonkaExisting, FikaHeadless, EngineBuild }
 
+/// <summary>1.3.1 텍스처 스트리밍을 누가 맡는지(설정 'E3 GraphicsRaid / Texture streaming owner'). 기본(0) = 원작 EngineFixes 코드.</summary>
+public enum TextureStreamingOwner { EngineFixes = 0, TushonkaL2 = 1 }
+
 /// <summary>
 /// odt1 SPT-EngineFixes(MIT, 0.21.4 = 1a728fe, 12-07 갱신. 처음 가져온 판 0.21.1 = 4da876a)에서 가져온 기능의 담당을 정하는 순수 로직입니다(1.3.0).
 /// 기능 id는 <c>E&lt;n&gt;.&lt;원작 키&gt;</c>, 원작 한 키 안의 일부는 <c>.Laser</c>·<c>.Extrusion</c>·<c>.Airdrop</c>처럼 하위 id.
@@ -19,6 +22,31 @@ public static class EngineFixesCompat
     public const string FikaHeadlessGuid = "com.fika.headless";
 
     private static readonly string[] None = new string[0];
+
+    /// <summary>
+    /// 1.3.1 텍스처 스트리밍 담당(사용자 결정 12-08). 기본은 원작 코드(E3 Mip + E1 네이티브 텍스처 패치)가 맡고 L2는 통째로 물러납니다.
+    /// <see cref="TextureStreamingOwner.TushonkaL2"/>를 고르면 1.3.0과 같습니다. 시작 때 한 번 정합니다(재시작 필요).
+    /// </summary>
+    public static TextureStreamingOwner MipChoice = TextureStreamingOwner.EngineFixes;
+
+    /// <summary>텍스처 스트리밍 한 덩어리로 담당이 같이 움직이는 기능 id(원작 0.26.0 새 키 포함).</summary>
+    private static readonly HashSet<string> MipIds = new HashSet<string>
+    {
+        "E1.FastUnityMipStreaming",
+        "E3.FixMipStreaming", "E3.MipStreamingVramBudgetPercent", "E3.MipStreamingMemoryBudgetMb", "E3.MipStreamingRenderersPerFrame",
+        "E3.MipStreamingUploadTimeSliceMs", "E3.MipStreamingUploadBufferMb", "E3.MipStreamingMaxIoRequests",
+        "E3.ProtectFirstPersonWeaponMips", "E3.OpticCameraMipBiasOffset",
+        "E3.MipStreamingUseDxgiBudget", "E3.MipStreamingRetainUnusedMips", "E3.FixGpuDrivenMipStreaming", "E3.MainCameraMipBiasOffset",
+    };
+
+    /// <summary>원작 FuckThisLoadingScreen이 있으면 그 모드가 텍스처 스트리밍을 맡으므로 E3 Mip을 설치하지 않습니다(같은 함수 이중 패치 방지).</summary>
+    private static readonly string[] MipBlockers = { DarkarchonCompat.LoadingGuid };
+
+    public static bool IsMipFeature(string id) => id != null && MipIds.Contains(id);
+
+    /// <summary>L2(투숀카의 텍스처 스트리밍)가 물러나고 E3 Mip이 맡는지. 원작 EngineFixes가 있으면 1.3.0 규칙(OriginalOverlaps), Smoothie면 E가 전부 꺼지므로 L2 유지.</summary>
+    public static bool L2YieldsToE3(TextureStreamingOwner choice, bool originalEfLoaded, bool smoothieLoaded)
+        => choice == TextureStreamingOwner.EngineFixes && !originalEfLoaded && !smoothieLoaded;
 
     /// <summary>이 모드가 깔려 있으면 그 기능을 설치하지 않습니다(같은 게임 코드를 그 모드가 고치거나 결과에 기댑니다).</summary>
     private static readonly Dictionary<string, string[]> ModBlockers = new Dictionary<string, string[]>
@@ -34,15 +62,6 @@ public static class EngineFixesCompat
         ["E3.PauseHiddenMenuVideos"] = "C1",
         ["E3.FixAmbientAndSpawnLeaks.Airdrop"] = "C2",
         ["E4.OptimizeCombatPhysics.Extrusion"] = "P4",
-        ["E3.FixMipStreaming"] = "L2",
-        ["E3.MipStreamingVramBudgetPercent"] = "L2",
-        ["E3.MipStreamingMemoryBudgetMb"] = "L2",
-        ["E3.MipStreamingRenderersPerFrame"] = "L2",
-        ["E3.MipStreamingUploadTimeSliceMs"] = "L2",
-        ["E3.MipStreamingUploadBufferMb"] = "L2",
-        ["E3.MipStreamingMaxIoRequests"] = "L2",
-        ["E3.ProtectFirstPersonWeaponMips"] = "L2",
-        ["E3.OpticCameraMipBiasOffset"] = "L2",
         ["E2.PauseIdleDistantShadows"] = "F3",
         ["E3.TrimIdleGpuPasses"] = "F5",
         ["E3.DisableOtherMuzzleShadows"] = "G",
@@ -112,10 +131,16 @@ public static class EngineFixesCompat
         => !string.IsNullOrEmpty(sceneName) && sceneName.StartsWith("Icebreaker", StringComparison.OrdinalIgnoreCase);
 
     public static IReadOnlyList<string> BlockersOf(string id)
-        => id != null && ModBlockers.TryGetValue(id, out var g) ? g : None;
+        => IsMipFeature(id) ? MipBlockers : id != null && ModBlockers.TryGetValue(id, out var g) ? g : None;
 
-    public static string TushonkaOwnerOf(string id)
-        => id != null && TushonkaOwned.TryGetValue(id, out var o) ? o : null;
+    /// <summary>투숀카 기존 기능이 맡는 E 기능이면 그 기능 이름, 아니면 null. 텍스처 스트리밍은 시작 때 정한 <see cref="MipChoice"/>를 따릅니다.</summary>
+    public static string TushonkaOwnerOf(string id) => TushonkaOwnerOf(id, MipChoice);
+
+    public static string TushonkaOwnerOf(string id, TextureStreamingOwner mipChoice)
+    {
+        if (IsMipFeature(id)) return mipChoice == TextureStreamingOwner.TushonkaL2 ? "L2" : null;
+        return id != null && TushonkaOwned.TryGetValue(id, out var o) ? o : null;
+    }
 
     /// <summary>위험 등급 A — 인게임 시험을 통과하기 전까지 기본 끔 + "실험" 표시. 통과한 것은 여기서 뺍니다.
     /// 12-07 기능별 판정(어느 맵도 −1%p보다 나쁘지 않음 + 봇 스트리트 42분 오류·멈춤 0)으로 나머지 7개는 통과해 뺐고,

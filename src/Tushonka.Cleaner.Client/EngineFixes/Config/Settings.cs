@@ -7,7 +7,7 @@ using Unity.Jobs.LowLevel.Unsafe;
 
 namespace Tushonka.Cleaner.Client.EngineFixes.Config;
 
-internal static class Settings
+internal static partial class Settings
 {
     public const string SectionNative = "E1 EngineCore"; // original section: "1. Engine Core Optimizations"
     public const string SectionCulling = "E2 Visibility"; // original section: "2. Visibility, Lighting, and Shadows"

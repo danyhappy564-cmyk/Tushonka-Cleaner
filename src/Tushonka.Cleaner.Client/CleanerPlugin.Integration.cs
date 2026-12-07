@@ -76,6 +76,9 @@ namespace Tushonka.Cleaner.Client
         private void PrepareIntegration()
         {
             _conflicts = LegacyConflicts.Detect(Chainloader.PluginInfos.Keys);
+            // 1.3.1: 텍스처 스트리밍 담당(L2 ↔ E3)을 두 게이트가 판정하기 전에 읽습니다.
+            try { EngineFixes.Config.Settings.BindTushonka(Config); }
+            catch (Exception ex) { Logger.LogWarning("[EngineFixes] texture streaming owner setting unavailable, using L2 (1.3.0 behavior): " + ex.Message); EngineFixesCompat.MipChoice = TextureStreamingOwner.TushonkaL2; }
             Darkarchon.DarkarchonGate.Decide(Logger);
             _ramEnabled = !_conflicts.Memory;
             if (_conflicts.Any)

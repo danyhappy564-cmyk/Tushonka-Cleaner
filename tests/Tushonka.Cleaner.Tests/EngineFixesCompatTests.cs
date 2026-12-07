@@ -68,8 +68,6 @@ public class EngineFixesCompatTests
     [InlineData("E3.PauseHiddenMenuVideos", "C1")]
     [InlineData("E3.FixAmbientAndSpawnLeaks.Airdrop", "C2")]
     [InlineData("E4.OptimizeCombatPhysics.Extrusion", "P4")]
-    [InlineData("E3.FixMipStreaming", "L2")]
-    [InlineData("E3.MipStreamingVramBudgetPercent", "L2")]
     [InlineData("E2.PauseIdleDistantShadows", "F3")]
     [InlineData("E3.TrimIdleGpuPasses", "F5")]
     [InlineData("E3.DisableOtherMuzzleShadows", "G")]
@@ -156,7 +154,7 @@ public class EngineFixesCompatTests
 
     // 12-07 Fuck 시리즈 제작자 공지(원작 EngineFixes와 같이 쓸 때 끌 것) — 투숀카에서는 이 셋을 우리 기존 기능이 늘 맡아 E판을 설치하지 않는다.
     [Theory]
-    [InlineData("E3.FixMipStreaming", "L2")]        // FuckThisLoadingScreen과 텍스처 스트리밍 이중 관리(VRAM 예산 과다·두 번 흐려짐)
+    // 텍스처 스트리밍(FuckThisLoadingScreen과 이중 관리 → VRAM 예산 과다·두 번 흐려짐)은 1.3.1부터 담당 선택으로 둘 중 하나만: MipOwnerTests.
     [InlineData("E3.TrimIdleGpuPasses", "F5")]      // FuckTheseFX와 흑백 효과가 꺼진 채 멈춤
     [InlineData("E2.PauseIdleDistantShadows", "F3")] // FuckTheseFX와 움직이기 시작할 때 먼 그림자 튐
     public void Darkarchon_author_conflicts_stay_with_tushonka_features(string id, string owner)
