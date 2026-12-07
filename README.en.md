@@ -57,7 +57,7 @@
 
 ## Changelog
 
-The full changelog (15 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-002.md`](changelog/CHANGELOG-002.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (16 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-002.md`](changelog/CHANGELOG-002.md)). Per-release summaries: [Releases](../../releases).
 
 ## Features
 
@@ -76,7 +76,7 @@ The full changelog (15 entries) is in the [`changelog/`](changelog/) folder, 10 
   - **Other graphics mods work alongside.** The code of Amands's Graphics, CloudSix, FogSix, POMSix, AOSix, ReflectSix, TraceSix and Project Refresh was checked. The only overlap is TraceSix with the distant shadow fix, so only that feature turns off. Streets glass culling also recognises the window shader Project Refresh swaps in. The **Other mods detected** box in the web settings (Quick setup, Server and Graphics tabs) lists the installed originals and graphics mods and which features they turn off or take over.
 - **ODT's (odt1) SPT-EngineFixes 0.21.4 is included (1.3.0, MIT).** The original code is brought over with only the namespace changed, and the native DLL is rebuilt from the unchanged original C code. It lives in the E1-E7 sections of F12 and the web page (sections 20-26).
   - E1 engine core (native), E2 visibility, lighting and shadows, E3 graphics and raid bug fixes, E4 physics and movement, E5 memory and stutter, E6 menu, stash and traders, E7 troubleshooting.
-  - The 8 settings marked **(experimental)** are off by default. Everything else follows the original defaults.
+  - The 8 settings that touch the engine or the whole map were measured one by one. 7 of them made no map more than 1% slower and showed no errors or stalls in a 42-minute automated bot raid, so they are on by default (the 60 Hz physics cap is off in the original — turn it off if movement feels different). Only **Keep GC paused during raids** depends on how much RAM you have, so it stays **(experimental)** and off. Everything else follows the original defaults.
   - **You can keep the original EngineFixes installed.** When it is installed, no E feature is installed here; the original handles them and the F12 and web switches are locked. Where the original has the same work switched on (airdrop physics, disabled colliders, texture streaming, idle distant shadows, effect skipping), the matching older Tushonka feature steps aside too, so nothing is patched twice.
   - Where Tushonka already has the same feature (menu video pause, airdrop physics, disabled colliders, texture streaming, idle distant shadows, effect skipping, GC handling and so on), the existing Tushonka feature handles it and the E switch is locked.
   - When another mod patches the same game code, only that part turns off: tarkin's Ladders → vaulting scan fix, Bright Lasers → the laser part. With Manimal Icebreaker installed, the finer collision grid only steps aside on the Icebreaker map (that mod lays out its own grid there) and stays on everywhere else. The reason is shown next to the F12 and web switches and in the **Other mods detected** box.
