@@ -61,7 +61,7 @@ public class EngineFixesCompatTests
     [InlineData("Shopping_Mall_Terrain", false)]
     [InlineData("", false)]
     [InlineData(null, false)]
-    public void Finer_broadphase_skips_only_icebreaker_scenes(string scene, bool skip)
+    public void Finer_broadphase_skips_only_icebreaker_scenes(string? scene, bool skip)
         => Assert.Equal(skip, EngineFixesCompat.SkipsFinerBroadphaseOnScene(scene));
 
     [Theory]
@@ -85,20 +85,47 @@ public class EngineFixesCompatTests
         Assert.Null(EngineFixesCompat.TushonkaOwnerOf("E6.FastMongoIdParse"));
     }
 
-    // 위험 등급 A: 인게임 시험(Task 7) 통과 전까지 웹·F12에 "실험" 표시
+    // 위험 등급 A: 인게임 시험 통과 전까지 웹·F12에 "실험" 표시.
+    // 12-07 판정(기능별 ① 어느 맵도 −1%p보다 나쁘지 않음 ② 봇 스트리트 42분 오류·멈춤 0, simef-ON1p2p3p4p5p6p7): 1~7번 통과 → 표시 뗌. GC 멈춤만 남음.
     [Theory]
-    [InlineData("E1.EnableNativePatches", true)]
-    [InlineData("E2.StaticLodCull", true)]
-    [InlineData("E2.CullShadowProxies", true)]
-    [InlineData("E2.OptimizeCullingManager", true)]
-    [InlineData("E4.FinerPhysicsBroadphase", true)]
-    [InlineData("E4.SkipUnusedHitTriggers", true)]
+    [InlineData("E1.EnableNativePatches", false)]
+    [InlineData("E2.StaticLodCull", false)]
+    [InlineData("E2.CullShadowProxies", false)]
+    [InlineData("E2.OptimizeCullingManager", false)]
+    [InlineData("E4.FinerPhysicsBroadphase", false)]
+    [InlineData("E4.SkipUnusedHitTriggers", false)]
     [InlineData("E5.PauseRaidGc", true)]
-    [InlineData("E4.CapRaidPhysics60Hz", true)]
+    [InlineData("E4.CapRaidPhysics60Hz", false)]
     [InlineData("E6.FastMongoIdParse", false)]
     [InlineData("E1.FastUnityCoreLoops", false)]
     public void Risk_A_features_are_marked_experimental(string id, bool experimental)
         => Assert.Equal(experimental, EngineFixesCompat.IsExperimental(id));
+
+    // 12-07: 통과한 7개는 기본 켬, GC 멈춤은 기본 끔(설정 원본을 읽어 고정 — 기본값을 실수로 되돌리지 않게).
+    [Theory]
+    [InlineData("Enable core engine speedups", true)]
+    [InlineData("Skip detail updates for distant and off-screen objects", true)]
+    [InlineData("Speed up visibility and light range checks", true)]
+    [InlineData("Skip out-of-range hidden shadow meshes", true)]
+    [InlineData("Cap raid physics simulation at 60 Hz", true)]
+    [InlineData("Use finer map collision grid", true)]
+    [InlineData("Skip unused collision trigger checks", true)]
+    [InlineData("Keep GC paused during raids (high-RAM PCs)", false)]
+    public void Judged_features_have_decided_defaults(string key, bool expected)
+    {
+        string dir = AppContext.BaseDirectory;
+        string? path = null;
+        for (var d = new System.IO.DirectoryInfo(dir); d != null; d = d.Parent)
+        {
+            string c = System.IO.Path.Combine(d.FullName, "src", "Tushonka.Cleaner.Client", "EngineFixes", "Config", "Settings.cs");
+            if (System.IO.File.Exists(c)) { path = c; break; }
+        }
+        Assert.NotNull(path);
+        string src = System.IO.File.ReadAllText(path!);
+        var m = System.Text.RegularExpressions.Regex.Match(src, System.Text.RegularExpressions.Regex.Escape("\"" + key + "\"") + @",\s*(true|false)\b");
+        Assert.True(m.Success, key);
+        Assert.Equal(expected ? "true" : "false", m.Groups[1].Value);
+    }
 
     // 12-06 Task 7 ⑦: 원작 EngineFixes를 같이 깔면 원작이 같은 함수를 고치는 투숀카 기존 기능(darkarchon 쪽)과 이중으로 설치됐음.
     // 원작에서 그 기능(과 분류 큰 스위치)이 켜져 있으면 투숀카 쪽이 양보합니다.

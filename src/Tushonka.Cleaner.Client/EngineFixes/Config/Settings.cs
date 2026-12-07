@@ -113,7 +113,7 @@ internal static class Settings
         // =====================================================================
 
         EnableNativePatches = BindStandard(config, SectionNative,
-            "Enable core engine speedups", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Enable core engine speedups", true /* Tushonka 1.3.0: on — passed 12-07 per-feature check (no map worse than -1%, 42-min bot raid clean); original default true */,
             "Master switch for low-level CPU speedups inside the game's core engine files (UnityPlayer and Mono). These replace slow, repetitive engine loops with fast modern CPU instructions (AVX2/SSE2) and remove wasted checks.\n"
             + "Impact: CPU (big FPS gain in raids and menus, especially on Streets and Lighthouse).\n"
             + "Safety: Very high. Exact game build and bytes are verified before applying, and patches are skipped safely if anything does not match. Zero visual or gameplay changes.\n"
@@ -213,7 +213,7 @@ internal static class Settings
             100);
 
         StaticLodCull = BindAdvanced(config, SectionCulling,
-            "Skip detail updates for distant and off-screen objects", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Skip detail updates for distant and off-screen objects", true /* Tushonka 1.3.0: on — passed 12-07 per-feature check (no map worse than -1%, 42-min bot raid clean); original default true */,
             "Organizes static map objects (buildings, cars, furniture) into a map grid and tells Unity to skip per-frame detail checks for objects behind you or far past your view/shadow range.\n"
             + "What it changes: Only updates detail levels for objects that can actually be seen on screen, cast visible shadows, or appear inside a zoomed scope.\n"
             + "Impact: CPU (major FPS boost on large maps, especially while scoped).\n"
@@ -221,7 +221,7 @@ internal static class Settings
             90);
 
         OptimizeCullingManager = BindAdvanced(config, SectionCulling,
-            "Speed up visibility and light range checks", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Speed up visibility and light range checks", true /* Tushonka 1.3.0: on — passed 12-07 per-feature check (no map worse than -1%, 42-min bot raid clean); original default true */,
             "Rewrites the game's internal visibility manager so it only processes objects that actually changed state instead of scanning the full list every frame, and spreads distant light range checks cleanly across frames.\n"
             + "Impact: CPU (reduces frame spikes when turning the camera or moving between indoor and outdoor areas).\n"
             + "Safety: High (no visual loss; nearby objects update immediately). Default: ON. Recommended: Keep ON.",
@@ -235,7 +235,7 @@ internal static class Settings
             70);
 
         CullShadowProxies = BindAdvanced(config, SectionCulling,
-            "Skip out-of-range hidden shadow meshes", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Skip out-of-range hidden shadow meshes", true /* Tushonka 1.3.0: on — passed 12-07 per-feature check (no map worse than -1%, 42-min bot raid clean); original default true */,
             "Maps contain over 160,000 invisible helper meshes whose only job is casting shadows. Vanilla checks almost all of them every frame, even ones hundreds of meters beyond your Shadows Visibility distance or on unused layers.\n"
             + "What it changes: Disables shadow-only helper meshes while they are outside your shadow distance (or on unused layers) and re-enables them smoothly before you get close.\n"
             + "Impact: CPU + GPU (big drop in shadow draw work, especially on High/Ultra shadows and while scoped).\n"
@@ -416,22 +416,22 @@ internal static class Settings
 
         EnablePhysicsAndMovement = BindStandard(config, SectionPhysics,
             "Enable physics and movement fixes", true,
-            "Master switch for collision grid improvements, dead bot collider cleanup, vaulting scan fixes, and distant shell physics culling (Cap raid physics simulation at 60 Hz below is an independent opt-in toggle).\n"
+            "Master switch for collision grid improvements, dead bot collider cleanup, vaulting scan fixes, and distant shell physics culling (Cap raid physics simulation at 60 Hz below is an independent toggle).\n"
             + "Impact: CPU (noticeable savings in heavy bot raids and high-FPS movement).\n"
             + "Safety: High (strictly preserves gameplay feel; auto-disables individual sub-fixes if incompatible mods are detected).\n"
             + "Default: ON. Recommended: Keep ON.",
             100);
 
         CapRaidPhysics60Hz = BindStandard(config, SectionPhysics,
-            "Cap raid physics simulation at 60 Hz", false /* Tushonka 1.3.0: off until in-game tests pass (original default false) */,
-            "Opt-in: Vanilla runs raid movement and physics steps on every single rendered frame (so at 150 FPS, physics steps 150 times per second instead of 60). Turning this ON caps raid physics to a steady 60 steps per second whenever FPS is above 60, and passes straight through below 60 FPS.\n"
+            "Cap raid physics simulation at 60 Hz", true /* Tushonka 1.3.0: on — passed 12-07 per-feature check (no map worse than -1%, 42-min bot raid clean); original default false */,
+            "Vanilla runs raid movement and physics steps on every single rendered frame (so at 150 FPS, physics steps 150 times per second instead of 60). Turning this ON caps raid physics to a steady 60 steps per second whenever FPS is above 60, and passes straight through below 60 FPS.\n"
             + "Impact: CPU (meaningful FPS boost if you play above 90-100+ FPS).\n"
-            + "What to know: Left OFF by default because players on high-refresh monitors can sometimes perceive subtle differences in physics feel when stepping at 60 Hz vs frame rate.\n"
-            + "Safety: Medium-High (live-switchable, no slow-motion or hitch exploits). Default: OFF. Recommended: Try ON if you play above 90 FPS and want extra CPU headroom.",
+            + "What to know: The original EngineFixes leaves it OFF because players on high-refresh monitors can sometimes perceive subtle differences in physics feel when stepping at 60 Hz vs frame rate. Tushonka 1.3.0 turns it ON after its automated raid tests; turn it OFF if physics feels different to you.\n"
+            + "Safety: Medium-High (live-switchable, no slow-motion or hitch exploits). Default: ON (Tushonka 1.3.0; original OFF). Recommended: keep ON if you play above 90 FPS.",
             90);
 
         FinerPhysicsBroadphase = BindAdvanced(config, SectionPhysics,
-            "Use finer map collision grid", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Use finer map collision grid", true /* Tushonka 1.3.0: on — passed 12-07 per-feature check (no map worse than -1%, 42-min bot raid clean); original default true */,
             "Divides the map's physics collision search area into a finer 16x16 grid on raid load instead of vanilla's coarser layout.\n"
             + "Why it was patched: Smaller grid cells mean bullets, bots, and movement checks test far fewer unrelated nearby collision shapes.\n"
             + "Impact: CPU (faster physics queries in dense indoor areas and multi-bot raids).\n"
@@ -439,7 +439,7 @@ internal static class Settings
             80);
 
         SkipUnusedHitTriggers = BindAdvanced(config, SectionPhysics,
-            "Skip unused collision trigger checks", false /* Tushonka 1.3.0: off until in-game tests pass (original default true) */,
+            "Skip unused collision trigger checks", true /* Tushonka 1.3.0: on — passed 12-07 per-feature check (no map worse than -1%, 42-min bot raid clean); original default true */,
             "Turns off Unity physics overlap checks between character hit-collider layers that vanilla never listens to.\n"
             + "What to know: Automatically detects if any installed mod (such as DoorDash or custom trigger-based mods) listens to physics triggers and safely disables itself to avoid breaking mod interactions.\n"
             + "Impact: CPU (fewer wasted physics overlap checks around bots and players).\n"

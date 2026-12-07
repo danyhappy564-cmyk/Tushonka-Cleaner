@@ -281,6 +281,8 @@ internal static class PhysicsFixes
             _appliedFinerRegions = false;
 
             ApplyBroadphaseRegions();
+            // [Tushonka 1.3.0] 12-07: 게임은 격자 칸 수를 로그에 남기지 않아(Debug.LogFormat이 꺼져 있음) 6번이 이 맵에서 실제로 격자를 바꿨는지 알 길이 없었다 → 레이드마다 한 줄.
+            _log?.LogInfo($"[PhysicsFixes] Collision grid on '{sceneName}': map {origSubdivisions}x{origSubdivisions}, finer {(_appliedFinerRegions ? $"applied {TargetBroadphaseSubdivisions}x{TargetBroadphaseSubdivisions}" : _skipSceneRegions ? "skipped (Icebreaker map)" : origSubdivisions >= TargetBroadphaseSubdivisions ? "not needed (map already fine)" : "off")}.");
         }
         catch (Exception ex)
         {

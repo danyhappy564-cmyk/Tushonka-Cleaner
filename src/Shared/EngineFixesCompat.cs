@@ -117,11 +117,12 @@ public static class EngineFixesCompat
     public static string TushonkaOwnerOf(string id)
         => id != null && TushonkaOwned.TryGetValue(id, out var o) ? o : null;
 
-    /// <summary>위험 등급 A — 인게임 시험(PLAN-1.3.0 Task 7)을 통과하기 전까지 기본 끔 + "실험" 표시. 통과한 것은 여기서 뺍니다.</summary>
+    /// <summary>위험 등급 A — 인게임 시험을 통과하기 전까지 기본 끔 + "실험" 표시. 통과한 것은 여기서 뺍니다.
+    /// 12-07 기능별 판정(어느 맵도 −1%p보다 나쁘지 않음 + 봇 스트리트 42분 오류·멈춤 0)으로 나머지 7개는 통과해 뺐고,
+    /// GC 멈춤은 RAM 크기에 따라 결과가 갈려 짧은 측정으로 정하지 않아 남깁니다.</summary>
     private static readonly HashSet<string> Experimental = new HashSet<string>
     {
-        "E1.EnableNativePatches", "E2.StaticLodCull", "E2.CullShadowProxies", "E2.OptimizeCullingManager",
-        "E4.FinerPhysicsBroadphase", "E4.SkipUnusedHitTriggers", "E5.PauseRaidGc", "E4.CapRaidPhysics60Hz",
+        "E5.PauseRaidGc",
     };
 
     public static bool IsExperimental(string id) => id != null && Experimental.Contains(id);
