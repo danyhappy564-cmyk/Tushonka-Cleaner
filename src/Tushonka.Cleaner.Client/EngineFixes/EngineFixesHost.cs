@@ -14,8 +14,8 @@ namespace Tushonka.Cleaner.Client.EngineFixes
         internal const string Guid = "com.tushonka.cleaner.enginefixes";
         internal const string Name = "EngineFixes";
         internal const string Author = "ODT";
-        internal const string Version = "0.21.4";
-        internal const string DisplayVersion = "0.21.4 (in Tushonka Cleaner)";
+        internal const string Version = "0.26.0";
+        internal const string DisplayVersion = "0.26.0 (in Tushonka Cleaner)";
     }
 
     /// <summary>
