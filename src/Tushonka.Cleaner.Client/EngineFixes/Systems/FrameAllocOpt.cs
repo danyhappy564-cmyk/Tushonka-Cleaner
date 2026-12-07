@@ -167,12 +167,25 @@ internal static class FrameAllocOpt
             EnableEmptyGuiLayoutReuse(harmony);
         if (!RuntimeGate.IsHeadless)
             EnableCloudCommandBufferCache(harmony);
+#if TUSHONKA_BENCH_TRIMSKIP
+        // [Tushonka 1.3.0] 측정 전용 판(BenchTrim 구성, 배포 안 함): 적힌 항목만 설치하지 않아 공장 −1.9%가 어느 항목 몫인지 가린다.
+        string skip = string.Empty;
+        try { skip = System.IO.File.ReadAllText(System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "tushonka-trimskip.txt")); } catch { }
+        log.LogWarning($"[FrameAllocOpt] BENCH trimskip build: skipping [{skip.Trim()}] (measurement only).");
+        if (!skip.Contains("4a")) EnableWeaponUnderbarrelFastPath(harmony);
+        if (!skip.Contains("4b")) EnableStringIsNullOrEmptyFastPath(harmony);
+        if (!skip.Contains("4c")) EnableImprovementControllerTrim(harmony);
+        if (!RuntimeGate.IsHeadless && !skip.Contains("4d"))
+            EnableAmbientLightStencilTrim(harmony);
+        if (!skip.Contains("4e")) EnableGameWorldPlayerTickTrim(harmony);
+#else
         EnableWeaponUnderbarrelFastPath(harmony);
         EnableStringIsNullOrEmptyFastPath(harmony);
         EnableImprovementControllerTrim(harmony);
         if (!RuntimeGate.IsHeadless)
             EnableAmbientLightStencilTrim(harmony);
         EnableGameWorldPlayerTickTrim(harmony);
+#endif
 
         _initialized = true;
     }
