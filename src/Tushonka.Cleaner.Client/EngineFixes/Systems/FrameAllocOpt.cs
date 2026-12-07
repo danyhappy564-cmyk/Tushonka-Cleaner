@@ -125,6 +125,9 @@ internal static class FrameAllocOpt
     private static int _stencilAmbientColorId;
     private static int _stencilFogAttenuationId;
     private static readonly List<StencilShadow> _stencilSortedSnapshot = new();
+#if TUSHONKA_BENCH_TRIMSKIP
+    private static string _benchSkip = string.Empty;
+#endif
     private static int _stencilSortedVersion = -1;
 
     // 4e. GameWorld player ticks
@@ -171,6 +174,7 @@ internal static class FrameAllocOpt
         // [Tushonka 1.3.0] 측정 전용 판(BenchTrim 구성, 배포 안 함): 적힌 항목만 설치하지 않아 공장 −1.9%가 어느 항목 몫인지 가린다.
         string skip = string.Empty;
         try { skip = System.IO.File.ReadAllText(System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "tushonka-trimskip.txt")); } catch { }
+        _benchSkip = skip;
         log.LogWarning($"[FrameAllocOpt] BENCH trimskip build: skipping [{skip.Trim()}] (measurement only).");
         if (!skip.Contains("4a")) EnableWeaponUnderbarrelFastPath(harmony);
         if (!skip.Contains("4b")) EnableStringIsNullOrEmptyFastPath(harmony);
@@ -1363,8 +1367,14 @@ internal static class FrameAllocOpt
             var pDrawUnit = AccessTools.Method(typeof(FrameAllocOpt), nameof(AmbientDrawStencilUnitPrefix));
             if (pDrawAll == null || pDrawUnit == null) return;
 
+#if TUSHONKA_BENCH_TRIMSKIP
+            // 측정 전용: 4w = 전체 그리기(목록 순회) 패치만 뺌, 4u = 낱개 그리기(분석 광원이 부르는 쪽) 패치만 뺌.
+            if (!_benchSkip.Contains("4w")) harmony.Patch(mDrawAll, prefix: new HarmonyMethod(pDrawAll));
+            if (!_benchSkip.Contains("4u")) harmony.Patch(mDrawUnit, prefix: new HarmonyMethod(pDrawUnit));
+#else
             harmony.Patch(mDrawAll, prefix: new HarmonyMethod(pDrawAll));
             harmony.Patch(mDrawUnit, prefix: new HarmonyMethod(pDrawUnit));
+#endif
         }
         catch (Exception ex)
         {
