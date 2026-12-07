@@ -48,6 +48,10 @@ internal static class FrameAllocProbe
             ("4eAfterTick", AccessTools.Method(typeof(GameWorld), nameof(GameWorld.AfterPlayerTick), floatArg)),
             ("4eOtherTick", AccessTools.Method(typeof(GameWorld), nameof(GameWorld.DoOtherWorldTick), floatArg)),
             ("4aUnderbarrel", AccessTools.Method(typeof(Weapon), nameof(Weapon.GetUnderbarrelWeapon), Type.EmptyTypes)),
+            // 12-07 2차: 1차(ef-130m)에서 4d는 대체가 더 빠르고(11.5 대 19us/f) 4e는 같아 −1.9%를 설명 못 함 → 나머지 항목도 잰다.
+            ("4aLauncherSlot", AccessTools.Method(typeof(Weapon), nameof(Weapon.GetLauncherSlot), Type.EmptyTypes)),
+            ("4bIsNullOrEmptyChar", FindIsNullOrEmptyChar()),
+            ("4cImprovement", AccessTools.Method(typeof(EFT.Hideout.ImprovementController), nameof(EFT.Hideout.ImprovementController.Update), floatArg)),
         };
         _targets = new MethodBase?[list.Length];
         _names = new string[list.Length];
@@ -75,6 +79,17 @@ internal static class FrameAllocProbe
                 log.LogWarning($"[FrameAllocProbe] patch failed {list[i].name}: {ex.Message}");
             }
         }
+    }
+
+    private static MethodBase? FindIsNullOrEmptyChar()
+    {
+        foreach (var m in typeof(MyExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static))
+        {
+            if (m.Name == nameof(MyExtensions.IsNullOrEmpty) && m.IsGenericMethodDefinition
+                && m.GetGenericArguments().Length == 1 && m.GetParameters().Length == 1)
+                return m.MakeGenericMethod(typeof(char));
+        }
+        return null;
     }
 
     private static void Begin(out long __state)
