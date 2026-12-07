@@ -35,8 +35,8 @@ namespace Tushonka.Cleaner.Client.Darkarchon.Loading
             ["L2 MipStreaming|Apply Texture Quality With Streaming"] = ("스트리밍 중에도 텍스처 품질 적용", "텍스처 스트리밍을 켜면 게임이 텍스처 품질 제한을 0으로 바꿔 스트리밍 안 되는 텍스처가 원본 크기로 올라옵니다. 이 설정은 품질 제한(중간은 한 단계, 낮음은 두 단계)을 유지합니다. 높음 품질에서는 효과가 없습니다." + Restart),
             ["L2 MipStreaming|Mark Item Textures Streamable"] = ("아이템 텍스처를 스트리밍되게", "아이템·무기 번들을 불러올 때 조건이 맞는 텍스처를 스트리밍 가능으로 보이게 해 원본 크기로 올리지 않습니다. 디스크에는 작은 위치 색인만 한 번 만듭니다. 게임 설정에서 텍스처 스트리밍이 꺼져 있거나 Fika 헤드리스면 하지 않습니다." + Restart),
             ["L2 MipStreaming|Streaming Budget Override"] = ("스트리밍 예산 직접 정하기(MiB)", "이 그래픽카드에서 스트리밍 텍스처가 쓸 상한(MiB)을 모든 맵에 씁니다. 0이면 게임 값 그대로입니다. 가장 무거운 스트리트에서 아래 버튼으로 재 보는 것을 권합니다. '스트리밍 안 되는 텍스처 메모리 계산에 넣기'가 켜져 있어야 동작합니다. 0.5초 안에 적용됩니다."),
-            ["L2 MipStreaming|Measure Streaming Budget"] = ("스트리밍 예산 재기", "게임 그래픽 설정에서 텍스처 스트리밍을 켜고 스트리트에서 버튼을 누른 뒤 60초 동안 둘러보고(조준경 포함) 적용을 누릅니다. 결과는 BepInEx/config/Tushonka-Cleaner-Loading/dumps/streaming-budget에 남습니다."),
-            ["L2 MipStreaming|Apply Measured Budget"] = ("잰 예산 적용", "마지막으로 잰 권장값을 스트리밍 예산에 넣습니다."),
+            ["L2 MipStreaming|Measure Streaming Budget"] = ("스트리밍 예산 재기", "게임 그래픽 설정에서 텍스처 스트리밍을 켜고 스트리트에서 버튼을 누른 뒤 60초 동안 둘러보고(조준경 포함) 적용을 누릅니다. 결과는 BepInEx/config/Tushonka-Cleaner-Loading/dumps/streaming-budget와 BepInEx/LogOutput.log에 남습니다. 웹 화면에서는 켜면 측정이 시작되고 저절로 다시 꺼집니다(레이드 안에서)."),
+            ["L2 MipStreaming|Apply Measured Budget"] = ("잰 예산 적용", "마지막으로 잰 권장값을 '스트리밍 예산 직접 정하기'에 넣습니다. 웹 화면에서는 켜면 적용되고 저절로 다시 꺼집니다. 바뀐 값은 위 칸에서 보입니다."),
         };
     }
 }

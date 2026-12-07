@@ -360,7 +360,9 @@ namespace Tushonka.Cleaner.Client.Darkarchon.Loading
                 if (Settings.MeasureRequested)
                 {
                     Settings.MeasureRequested = false;
-                    measurement.Start();
+                    // 1.3.1(#154): 웹에서 누르면 F12 안내 글이 안 보이므로 시작·거절 이유를 일반 로그에 남깁니다.
+                    if (measurement.Start()) Log.LogInfo("Streaming budget measurement started (60 s). Look and move around.");
+                    else Log.LogInfo("Streaming budget measurement not started: " + measurement.Message);
                 }
                 finished = measurement.Pump();
             }
@@ -379,7 +381,7 @@ namespace Tushonka.Cleaner.Client.Darkarchon.Loading
                 string header = PluginInfo.Name + " " + PluginInfo.Version + " | EFT MVID=" + SupportedModuleId + " | " + SystemInfo.graphicsDeviceName +
                     " | graphicsMemorySize=" + SystemInfo.graphicsMemorySize + " MiB | override=" + Settings.StreamingBudgetOverride.Value + " MiB";
                 File.WriteAllText(Path.Combine(directory, name), finished.Report(header));
-                LogDebug("Streaming budget measured: " + finished.Summary.Replace("\n", " | ") + " | file " + name);
+                Log.LogInfo("Streaming budget measured: " + finished.Summary.Replace("\n", " | ") + " | file " + name);
             }
             catch (Exception error) { Log.LogError("Streaming budget result export failed: " + error.Message); }
         }

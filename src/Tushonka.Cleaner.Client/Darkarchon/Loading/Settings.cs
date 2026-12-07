@@ -153,16 +153,19 @@ namespace Tushonka.Cleaner.Client.Darkarchon.Loading
                     "0 keeps EFT's value. Measure on Streets so it fits the heaviest map, or use the two buttons below. " +
                     "Requires Account For Nonstreaming Textures: without it this does nothing. Applies within 500 ms, no restart needed.",
                     new AcceptableValueRange<int>(0, 65536)));
-            // Persisted keys of the two buttons; their values are unused.
+            // Persisted keys of the two buttons. F12 draws them as buttons; the web page shows them as switches that act once and turn themselves off (WireWebButtons).
             MeasureStreamingBudget = config.Bind("L2 MipStreaming", "Measure Streaming Budget", false,
                 Describe(MipStreamingCategory, "Measure streaming budget", 30,
                     MeasureInstructions + " Needs a raid with mip streaming on and the GPU video-memory query available. Samples every 250 ms for 60 s " +
-                    "and writes the result to BepInEx/config/FuckThisLoadingScreen/dumps/streaming-budget.",
+                    "and writes the result to BepInEx/config/FuckThisLoadingScreen/dumps/streaming-budget and BepInEx/LogOutput.log. " +
+                    "On the web settings page, switching this on starts the measurement and it turns itself back off.",
                     drawer: DrawMeasureButton));
             ApplyMeasuredBudget = config.Bind("L2 MipStreaming", "Apply Measured Budget", false,
                 Describe(MipStreamingCategory, "Apply measured budget", 20,
-                    "Sets Streaming budget override to the recommendation of the last finished measurement. Needs a finished measurement.",
+                    "Sets Streaming budget override to the recommendation of the last finished measurement. Needs a finished measurement. " +
+                    "On the web settings page, switching this on applies it and it turns itself back off.",
                     drawer: DrawApplyButton));
+            WireWebButtons();
 
             DebugLogging = config.Bind("Darkarchon.LoadingDebug", "Logging", false,
                 Describe(DebugCategory, "Debug logging", 100,
@@ -242,6 +245,43 @@ namespace Tushonka.Cleaner.Client.Darkarchon.Loading
             }
 
             GUILayout.EndVertical();
+        }
+
+        /// <summary>
+        /// 투숀카 1.3.1(#154): 웹 설정 화면은 F12 버튼 그리기(CustomDrawer)를 못 써서 두 줄을 켬/끔으로 보여 줍니다.
+        /// 그래서 켜지면 버튼을 누른 것으로 받고 곧바로 다시 끕니다. 게임이 꺼진 동안 웹에서 켜 저장된 값은 시작 때 조용히 끕니다.
+        /// </summary>
+        private static void WireWebButtons()
+        {
+            if (MeasureStreamingBudget.Value) MeasureStreamingBudget.Value = false;
+            if (ApplyMeasuredBudget.Value) ApplyMeasuredBudget.Value = false;
+            MeasureStreamingBudget.SettingChanged += (_, __) =>
+            {
+                if (!MeasureStreamingBudget.Value) return;
+                MeasureStreamingBudget.Value = false;
+                MeasureRequested = true;
+                Plugin.Log?.LogInfo("Streaming budget measurement requested from settings (web or config).");
+            };
+            ApplyMeasuredBudget.SettingChanged += (_, __) =>
+            {
+                if (!ApplyMeasuredBudget.Value) return;
+                ApplyMeasuredBudget.Value = false;
+                ApplyMeasuredResult();
+            };
+        }
+
+        /// <summary>마지막으로 끝난 측정의 권장값을 '스트리밍 예산 직접 정하기'에 넣습니다(F12 버튼과 같은 동작). 결과가 없으면 로그만 남깁니다.</summary>
+        internal static bool ApplyMeasuredResult()
+        {
+            StreamingBudgetResult result = StreamingBudgetMeasurement.Active?.Result;
+            if (result == null)
+            {
+                Plugin.Log?.LogInfo("Apply measured budget: no finished measurement yet. Run Measure streaming budget in a raid first.");
+                return false;
+            }
+            StreamingBudgetOverride.Value = result.RecommendedMiB;
+            Plugin.Log?.LogInfo("Apply measured budget: Streaming budget override = " + result.RecommendedMiB + " MiB.");
+            return true;
         }
 
         private static void DrawApplyButton(ConfigEntryBase entry)
