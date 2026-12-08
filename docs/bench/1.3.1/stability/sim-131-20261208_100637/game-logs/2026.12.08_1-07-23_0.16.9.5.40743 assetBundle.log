@@ -1,0 +1,5 @@
+2026-12-08 10:07:29.490 +09:00|0.16.9.5.40743|Error|assetBundle|Bundle "mods/ak/Pic_Adapter_for_AK.bundle" has dependency "cab-1dc8d26be8722a766953ce9d8a444e8c" that was not found in manifest 
+2026-12-08 10:07:29.490 +09:00|0.16.9.5.40743|Error|assetBundle|Bundle "mods/ak/Pic_Adapter_for_AK.bundle" has dependency "cab-bbf13a8cb4c78fcb606eec94701adda6" that was not found in manifest 
+2026-12-08 10:07:29.490 +09:00|0.16.9.5.40743|Error|assetBundle|Bundle "mods/ak/Pic_Adapter_for_AK.bundle" has dependency "cab-92f737866f97db787c6e7d22c895a41e" that was not found in manifest 
+2026-12-08 10:07:29.490 +09:00|0.16.9.5.40743|Error|assetBundle|Bundle "Bodywear/armoredRigs/item_equipment_armor_spiritus_lv119_tiger.bundle" has dependency "cab-c09ed39971c57bc856544d3a6527e406" that was not found in manifest 
+2026-12-08 10:07:29.495 +09:00|0.16.9.5.40743|Error|assetBundle|Bundle "Headwear/helmets/opscore_xp/fast_xp_untar.bundle" has dependency "cab-88b282c366bc5818213d6c384e1fd55c" that was not found in manifest 

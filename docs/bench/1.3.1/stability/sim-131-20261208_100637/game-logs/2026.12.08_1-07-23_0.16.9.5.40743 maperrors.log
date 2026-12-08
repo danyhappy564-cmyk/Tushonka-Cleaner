@@ -1,0 +1,10 @@
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:6670b804-5f1a-45f1-a462-585cb8619d09 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:a5465833-c434-44d5-9bba-1ce6d8488884 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:2dcddca6-9bd7-4d57-b57d-4c013342190d fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:f6276290-95d6-4d35-9b1a-53e1db1c08ec fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:d2bb26d4-959f-478f-92ad-6adedf2dc512 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:c151498d-5939-4451-a992-c3998d62061a fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:bbb167e6-da45-42ff-a113-20f605521b02 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarkers fixes:7 
+2026-12-08 10:20:40.285 +09:00|0.16.9.5.40743|Error|maperrors|Warning!!! 137 SpawnPointMarker will be deleted. They are exists on the location(scene), but not exists on backend. 
+2026-12-08 10:20:40.363 +09:00|0.16.9.5.40743|Error|maperrors|Warning!!! 158 SpawnPointMarker will be added. They are exists on the backend, but not exists on location(scene). 

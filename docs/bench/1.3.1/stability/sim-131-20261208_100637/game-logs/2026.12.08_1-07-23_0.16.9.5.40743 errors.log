@@ -1,0 +1,1255 @@
+2026-12-08 10:07:29.490 +09:00|0.16.9.5.40743|Error|assetBundle|Bundle "mods/ak/Pic_Adapter_for_AK.bundle" has dependency "cab-1dc8d26be8722a766953ce9d8a444e8c" that was not found in manifest 
+2026-12-08 10:07:29.490 +09:00|0.16.9.5.40743|Error|assetBundle|Bundle "mods/ak/Pic_Adapter_for_AK.bundle" has dependency "cab-bbf13a8cb4c78fcb606eec94701adda6" that was not found in manifest 
+2026-12-08 10:07:29.490 +09:00|0.16.9.5.40743|Error|assetBundle|Bundle "mods/ak/Pic_Adapter_for_AK.bundle" has dependency "cab-92f737866f97db787c6e7d22c895a41e" that was not found in manifest 
+2026-12-08 10:07:29.490 +09:00|0.16.9.5.40743|Error|assetBundle|Bundle "Bodywear/armoredRigs/item_equipment_armor_spiritus_lv119_tiger.bundle" has dependency "cab-c09ed39971c57bc856544d3a6527e406" that was not found in manifest 
+2026-12-08 10:07:29.495 +09:00|0.16.9.5.40743|Error|assetBundle|Bundle "Headwear/helmets/opscore_xp/fast_xp_untar.bundle" has dependency "cab-88b282c366bc5818213d6c384e1fd55c" that was not found in manifest 
+2026-12-08 10:07:48.368 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value Head at armorColliders[1], fallback to EBodyPartColliderType.HeadCommon 
+2026-12-08 10:07:48.368 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value Head at armorColliders[1], fallback to EBodyPartColliderType.HeadCommon 
+2026-12-08 10:07:49.809 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:07:49.819 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_eyes found in 65711b706d197c216005b31c Name for item 6750ddab1240bc5086eed8af 
+2026-12-08 10:07:49.819 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_jaw found in 65711bc79eb8c145180dbba1 Name for item 6750ddabc5decc7ed1390ec3 
+2026-12-08 10:07:49.819 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_eyes found in 65711b706d197c216005b31c Name for item 6750ddb2b986fbec94a31896 
+2026-12-08 10:07:49.819 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_jaw found in 65711bc79eb8c145180dbba1 Name for item 6750ddb32e0d58542ce3285f 
+2026-12-08 10:07:49.819 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Soft_armor_left found in 6570e5674cc0d2ab1e05edbb Name for item 6750dc09c24a3b9d5427e055 
+2026-12-08 10:07:49.819 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id soft_armor_right found in 6570e59b0b57c03ec90b970e Name for item 6750dc0b76c4612d5aaea756 
+2026-12-08 10:07:49.868 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No parent with id 6939ef19e539c37b200e1b0e found for item 6939f7b9e539c37b200ff478 
+2026-12-08 10:07:49.868 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No parent with id 6ab6fb59225360f8e9578f34 found for item 6ab95479aa0ed5ba2ab76444 
+2026-12-08 10:07:49.932 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 68b4b52f1a1ff2a6c49ac5be 
+2026-12-08 10:07:49.932 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 68b4b52f1a1ff2a6c49ac5be 
+2026-12-08 10:07:49.932 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6928b6bf523e7af9a6ed2cec 
+2026-12-08 10:07:49.932 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6930cde327aa0ba2c16d3d01 
+2026-12-08 10:07:49.932 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6ac04ca8ef6feb35406a2b6c 
+2026-12-08 10:07:51.956 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175867293a81d77d00096f([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:07:53.079 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175868293a81d77d001e13([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:07:55.629 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b17586a293a81d77d003333([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:07:56.788 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b17586c293a81d77d0047b6([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:07:57.730 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b17586d293a81d77d005c65([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:08:05.233 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value  at bodyPart[0], fallback to EBodyPart.Head 
+2026-12-08 10:08:06.136 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:08:06.136 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:08:06.309 +09:00|0.16.9.5.40743|Error|Default|Found parent from build is null: 6a8462325494d3719f000824, name: Ronin 
+2026-12-08 10:08:06.309 +09:00|0.16.9.5.40743|Error|Default|Node from build is null 
+2026-12-08 10:08:06.926 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:08:06.938 +09:00|0.16.9.5.40743|Error|objectPool|679|bone mod_flashlight not found in GameObject tactical_uni_rail_cover 
+2026-12-08 10:08:06.938 +09:00|0.16.9.5.40743|Error|objectPool|679|bone mod_flashlight not found in GameObject tactical_uni_rail_cover 
+2026-12-08 10:08:07.350 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:08:32.479 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:08:32.479 +09:00|0.16.9.5.40743|Error|objectPool|4169|bone mod_flashlight not found in GameObject tactical_uni_rail_cover 
+2026-12-08 10:08:32.479 +09:00|0.16.9.5.40743|Error|objectPool|4169|bone mod_flashlight not found in GameObject tactical_uni_rail_cover 
+2026-12-08 10:08:45.695 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:6670b804-5f1a-45f1-a462-585cb8619d09 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:6670b804-5f1a-45f1-a462-585cb8619d09 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:a5465833-c434-44d5-9bba-1ce6d8488884 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:a5465833-c434-44d5-9bba-1ce6d8488884 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:2dcddca6-9bd7-4d57-b57d-4c013342190d fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:2dcddca6-9bd7-4d57-b57d-4c013342190d fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:f6276290-95d6-4d35-9b1a-53e1db1c08ec fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:f6276290-95d6-4d35-9b1a-53e1db1c08ec fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:d2bb26d4-959f-478f-92ad-6adedf2dc512 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:d2bb26d4-959f-478f-92ad-6adedf2dc512 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:c151498d-5939-4451-a992-c3998d62061a fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:c151498d-5939-4451-a992-c3998d62061a fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:bbb167e6-da45-42ff-a113-20f605521b02 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarker Id:bbb167e6-da45-42ff-a113-20f605521b02 fix message:Categories marker:Bot params:Bot, Boss, BotPmc 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarkers fixes:7 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|maperrors|SpawnPointMarkers fixes:7 
+2026-12-08 10:08:46.782 +09:00|0.16.9.5.40743|Error|Default|[Transit] Flag:None, RaidId:6b17589eebce886a606e7560, Count:0, Locations:factory4_day ->  
+2026-12-08 10:08:47.486 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:08:47.486 +09:00|0.16.9.5.40743|Error|objectPool|6207|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:08:47.486 +09:00|0.16.9.5.40743|Error|objectPool|6207|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:08:52.454 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:24.392 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:24.408 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:24.437 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:24.462 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:24.462 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:24.525 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:24.553 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:24.618 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:24.749 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:24.859 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:24.983 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:25.000 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:41.190 +09:00|0.16.9.5.40743|Error|objectPool|9781|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:09:41.190 +09:00|0.16.9.5.40743|Error|objectPool|9781|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:09:45.878 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:45.878 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:09:54.167 +09:00|0.16.9.5.40743|Error|Default|node for item id: 55d7217a4bdc2d86028b456d is null 
+2026-12-08 10:09:54.167 +09:00|0.16.9.5.40743|Error|Default|node for item id: 5c0a794586f77461c458f892 is null 
+2026-12-08 10:09:54.167 +09:00|0.16.9.5.40743|Error|Default|node for item id: 65e080be269cbd5c5005e529 is null 
+2026-12-08 10:10:04.964 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:10:04.998 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:10:05.747 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:10:16.501 +09:00|0.16.9.5.40743|Error|Default|node for item id: 557ffd194bdc2d28148b457f is null 
+2026-12-08 10:10:19.067 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:10:45.021 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:10:45.068 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:11:35.094 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:11:35.101 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:12:49.293 +09:00|0.16.9.5.40743|Error|objectPool|45199|bone mod_nvg not found in GameObject helmet_6b47_mobilisation(Clone) 
+2026-12-08 10:12:49.293 +09:00|0.16.9.5.40743|Error|objectPool|45199|bone mod_equipment not found in GameObject helmet_6b47_mobilisation(Clone) 
+2026-12-08 10:13:36.080 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:13:52.401 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:13:55.050 +09:00|0.16.9.5.40743|Error|Default|FATAL There is no handler for hash:<b>-1722266122</b> 
+2026-12-08 10:14:04.743 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.743 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.743 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.743 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.743 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.743 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.743 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.743 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.743 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.743 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.743 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.758 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.758 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.758 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.758 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:04.758 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:14:17.364 +09:00|0.16.9.5.40743|Error|objectPool|60893|bone mod_nvg not found in GameObject helmet_6b47_mobilisation(Clone) 
+2026-12-08 10:14:17.364 +09:00|0.16.9.5.40743|Error|objectPool|60893|bone mod_equipment not found in GameObject helmet_6b47_mobilisation(Clone) 
+2026-12-08 10:14:18.244 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:14:35.950 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:16:11.501 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:16:11.542 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:16:19.623 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:17:13.724 +09:00|0.16.9.5.40743|Error|Default|Unknown custom item type: 0 
+2026-12-08 10:17:17.603 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:17:17.642 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:17:18.420 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.806 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:17:42.820 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:17:42.820 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:18:00.633 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value Head at armorColliders[1], fallback to EBodyPartColliderType.HeadCommon 
+2026-12-08 10:18:00.633 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value Head at armorColliders[1], fallback to EBodyPartColliderType.HeadCommon 
+2026-12-08 10:18:01.029 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:18:01.038 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_eyes found in 하이브리드 복합 소재 for item 6750ddab1240bc5086eed8af 
+2026-12-08 10:18:01.038 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_jaw found in 하이브리드 복합 소재 for item 6750ddabc5decc7ed1390ec3 
+2026-12-08 10:18:01.038 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_eyes found in 하이브리드 복합 소재 for item 6750ddb2b986fbec94a31896 
+2026-12-08 10:18:01.038 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_jaw found in 하이브리드 복합 소재 for item 6750ddb32e0d58542ce3285f 
+2026-12-08 10:18:01.038 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Soft_armor_left found in 아라미드 내장재 for item 6750dc09c24a3b9d5427e055 
+2026-12-08 10:18:01.038 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id soft_armor_right found in 아라미드 내장재 for item 6750dc0b76c4612d5aaea756 
+2026-12-08 10:18:01.090 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No parent with id 6939ef19e539c37b200e1b0e found for item 6939f7b9e539c37b200ff478 
+2026-12-08 10:18:01.090 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No parent with id 6ab6fb59225360f8e9578f34 found for item 6ab95479aa0ed5ba2ab76444 
+2026-12-08 10:18:01.113 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 68b4b52f1a1ff2a6c49ac5be 
+2026-12-08 10:18:01.113 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 68b4b52f1a1ff2a6c49ac5be 
+2026-12-08 10:18:01.113 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6928b6bf523e7af9a6ed2cec 
+2026-12-08 10:18:01.113 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6930cde327aa0ba2c16d3d01 
+2026-12-08 10:18:01.113 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6ac04ca8ef6feb35406a2b6c 
+2026-12-08 10:18:02.317 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:18:02.451 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175ac9293a81d77d0077d3([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:18:03.472 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175aca293a81d77d008c17([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:18:04.800 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175acc293a81d77d00a073([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:18:06.293 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175acd293a81d77d00b4d5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:18:07.337 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175ace293a81d77d00c909([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:18:16.139 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value  at bodyPart[0], fallback to EBodyPart.Head 
+2026-12-08 10:18:16.721 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:18:16.721 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:18:17.099 +09:00|0.16.9.5.40743|Error|Default|Found parent from build is null: 6a8462325494d3719f000824, name: Ronin 
+2026-12-08 10:18:17.099 +09:00|0.16.9.5.40743|Error|Default|Node from build is null 
+2026-12-08 10:18:17.355 +09:00|0.16.9.5.40743|Error|objectPool|103492|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:18:17.355 +09:00|0.16.9.5.40743|Error|objectPool|103492|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:18:19.360 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:18.421 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:18.421 +09:00|0.16.9.5.40743|Error|objectPool|120386|bone mod_flashlight not found in GameObject tactical_uni_rail_cover 
+2026-12-08 10:20:18.421 +09:00|0.16.9.5.40743|Error|objectPool|120386|bone mod_flashlight not found in GameObject tactical_uni_rail_cover 
+2026-12-08 10:20:38.678 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:40.285 +09:00|0.16.9.5.40743|Error|maperrors|Warning!!! 137 SpawnPointMarker will be deleted. They are exists on the location(scene), but not exists on backend. 
+2026-12-08 10:20:40.285 +09:00|0.16.9.5.40743|Error|maperrors|Warning!!! 137 SpawnPointMarker will be deleted. They are exists on the location(scene), but not exists on backend. 
+2026-12-08 10:20:40.363 +09:00|0.16.9.5.40743|Error|maperrors|Warning!!! 158 SpawnPointMarker will be added. They are exists on the backend, but not exists on location(scene). 
+2026-12-08 10:20:40.363 +09:00|0.16.9.5.40743|Error|maperrors|Warning!!! 158 SpawnPointMarker will be added. They are exists on the backend, but not exists on location(scene). 
+2026-12-08 10:20:40.460 +09:00|0.16.9.5.40743|Error|Default|[Transit] Flag:None, RaidId:6b175b67ebce886a606fa1bc, Count:0, Locations:bigmap ->  
+2026-12-08 10:20:41.694 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:41.698 +09:00|0.16.9.5.40743|Error|objectPool|122359|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:20:41.698 +09:00|0.16.9.5.40743|Error|objectPool|122359|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:20:47.982 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.086 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.256 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.272 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.322 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.348 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.353 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.385 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.483 +09:00|0.16.9.5.40743|Error|Default|No colliders found on item: RIS II 12_25 Upper FDE(Clone) 
+2026-12-08 10:20:48.781 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.951 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.951 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.978 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.978 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.978 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:48.978 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:20:49.028 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.225 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.225 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.225 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.254 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.284 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.332 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.391 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.468 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.517 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.575 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.625 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:05.672 +09:00|0.16.9.5.40743|Error|Default|MaterialPropertyBlock index 28790 is out of range
+ 
+2026-12-08 10:21:05.672 +09:00|0.16.9.5.40743|Error|Default|MaterialPropertyBlock index 31052 is out of range
+ 
+2026-12-08 10:21:05.688 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:24.569 +09:00|0.16.9.5.40743|Error|objectPool|125028|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:21:24.569 +09:00|0.16.9.5.40743|Error|objectPool|125028|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:21:28.065 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:28.130 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:28.988 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:21:30.538 +09:00|0.16.9.5.40743|Error|Default|FATAL There is no handler for hash:<b>-1722266122</b> 
+2026-12-08 10:21:34.730 +09:00|0.16.9.5.40743|Error|Default|Unknown custom item type: 0 
+2026-12-08 10:22:14.780 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:22:19.789 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:23:01.010 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:23:28.078 +09:00|0.16.9.5.40743|Error|Default|node for item id: 686665484c6f39163e076c3d is null 
+2026-12-08 10:23:33.144 +09:00|0.16.9.5.40743|Error|Default|node for item id: 686665484c6f39163e076c3d is null 
+2026-12-08 10:23:46.237 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:23:46.269 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:23:47.108 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:23:47.108 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:23:47.118 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:23:52.936 +09:00|0.16.9.5.40743|Error|Default|Unknown custom item type: 0 
+2026-12-08 10:24:19.306 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:24:19.306 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:24:24.080 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:24:24.586 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:24:25.088 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:24:32.374 +09:00|0.16.9.5.40743|Error|Default|Unknown custom item type: 0 
+2026-12-08 10:24:33.151 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:24:33.182 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:24:33.212 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:24:33.212 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:24:38.264 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:24:38.492 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:24:56.458 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:25:07.504 +09:00|0.16.9.5.40743|Error|Default|node for item id: 686665484c6f39163e076c3d is null 
+2026-12-08 10:25:09.077 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:25:56.858 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.858 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.858 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.858 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.867 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.867 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.867 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.867 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.867 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.867 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.867 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.867 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.867 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.867 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:25:56.883 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:26:05.295 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:26:05.295 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:26:19.988 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:26:50.490 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:26:51.232 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:26:51.232 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:26:51.242 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:26:51.242 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:26:51.242 +09:00|0.16.9.5.40743|Error|Default|node for item id: 55d7217a4bdc2d86028b456d is null 
+2026-12-08 10:26:51.242 +09:00|0.16.9.5.40743|Error|Default|node for item id: 5c0a794586f77461c458f892 is null 
+2026-12-08 10:26:51.242 +09:00|0.16.9.5.40743|Error|Default|node for item id: 65e080be269cbd5c5005e529 is null 
+2026-12-08 10:27:02.284 +09:00|0.16.9.5.40743|Error|Default|node for item id: 557ffd194bdc2d28148b457f is null 
+2026-12-08 10:27:08.208 +09:00|0.16.9.5.40743|Error|objectPool|193648|bone mod_nvg not found in GameObject helmet_6b47_mobilisation(Clone) 
+2026-12-08 10:27:08.208 +09:00|0.16.9.5.40743|Error|objectPool|193648|bone mod_equipment not found in GameObject helmet_6b47_mobilisation(Clone) 
+2026-12-08 10:28:14.389 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:29:09.494 +09:00|0.16.9.5.40743|Error|inventory|[6b175b72ebce886a606fe74a|Corpse|Profile][215762][Corpse] 6b175b72ebce886a606fe74a - No parent inventory EFT.InventoryLogic.DrainItemEventArgs activity from item:item item_meds_automedkit (id: 6b175b72ebce886a606fe71a) 
+2026-12-08 10:29:09.494 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException: Object reference not set to an instance of an object
+  at BotFirstAid+CG_ApplyToSelf.method_1 (Comfort.Common.Result`1[T] applyResult) [0x00026] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at EFT.Player+MedsController+MedsInHandsOperation.Finish () [0x000e3] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at (wrapper dynamic-method) EFT.Player+MedsController+MedsInHandsOperation.DMD<EFT.Player+MedsController+MedsInHandsOperation::OnEffectRemoved>(EFT.Player/MedsController/MedsInHandsOperation,EFT.HealthSystem.IHealthEffect)
+  at (wrapper delegate-invoke) System.Action`1[EFT.HealthSystem.IHealthEffect].invoke_void_T(EFT.HealthSystem.IHealthEffect)
+  at EFT.HealthSystem.ActiveHealthController+Effect.NextState () [0x00177] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at EFT.HealthSystem.ActiveHealthController+Effect.NextState () [0x00127] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at EFT.HealthSystem.ActiveHealthController+Effect.ForceResidue () [0x0001f] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at EFT.HealthSystem.ActiveHealthController+MedEffect.ForceResidue () [0x00007] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at EFT.HealthSystem.ActiveHealthController.ResidueEffectsWhere (EBodyPart bodyPart, System.Func`2[T,TResult] predicate) [0x00045] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at EFT.HealthSystem.ActiveHealthController.RemoveMedEffect () [0x00000] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at EFT.Player+MedsController+MedsInHandsOperation.HideWeapon (System.Action onHiddenCallback) [0x00014] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at EFT.Player+MedsController.DropWithDelay (System.Action callback) [0x0007a] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.122 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.132 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.132 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.132 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.132 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.132 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.132 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.132 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.132 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.132 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.148 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.148 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:26.148 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:29:26.148 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:29:48.602 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value Head at armorColliders[1], fallback to EBodyPartColliderType.HeadCommon 
+2026-12-08 10:29:48.602 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value Head at armorColliders[1], fallback to EBodyPartColliderType.HeadCommon 
+2026-12-08 10:29:49.042 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:29:49.042 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_eyes found in 하이브리드 복합 소재 for item 6750ddab1240bc5086eed8af 
+2026-12-08 10:29:49.042 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_jaw found in 하이브리드 복합 소재 for item 6750ddabc5decc7ed1390ec3 
+2026-12-08 10:29:49.042 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_eyes found in 하이브리드 복합 소재 for item 6750ddb2b986fbec94a31896 
+2026-12-08 10:29:49.054 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_jaw found in 하이브리드 복합 소재 for item 6750ddb32e0d58542ce3285f 
+2026-12-08 10:29:49.054 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Soft_armor_left found in 아라미드 내장재 for item 6750dc09c24a3b9d5427e055 
+2026-12-08 10:29:49.054 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id soft_armor_right found in 아라미드 내장재 for item 6750dc0b76c4612d5aaea756 
+2026-12-08 10:29:49.107 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No parent with id 6939ef19e539c37b200e1b0e found for item 6939f7b9e539c37b200ff478 
+2026-12-08 10:29:49.118 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No parent with id 6ab6fb59225360f8e9578f34 found for item 6ab95479aa0ed5ba2ab76444 
+2026-12-08 10:29:49.132 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 68b4b52f1a1ff2a6c49ac5be 
+2026-12-08 10:29:49.132 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 68b4b52f1a1ff2a6c49ac5be 
+2026-12-08 10:29:49.132 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6928b6bf523e7af9a6ed2cec 
+2026-12-08 10:29:49.132 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6930cde327aa0ba2c16d3d01 
+2026-12-08 10:29:49.132 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6ac04ca8ef6feb35406a2b6c 
+2026-12-08 10:29:50.413 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175d8d293a81d77d00e6a1([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:29:51.809 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175d8f293a81d77d00fae5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:29:52.877 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175d90293a81d77d010f29([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:29:53.818 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175d91293a81d77d012393([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:29:54.851 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b175d92293a81d77d0137d7([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:29:56.286 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:30:05.322 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value  at bodyPart[0], fallback to EBodyPart.Head 
+2026-12-08 10:30:05.773 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:30:05.773 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:30:05.952 +09:00|0.16.9.5.40743|Error|Default|Found parent from build is null: 6a8462325494d3719f000824, name: Ronin 
+2026-12-08 10:30:05.952 +09:00|0.16.9.5.40743|Error|Default|Node from build is null 
+2026-12-08 10:30:09.539 +09:00|0.16.9.5.40743|Error|objectPool|229151|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:30:09.539 +09:00|0.16.9.5.40743|Error|objectPool|229151|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:30:11.006 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:07.703 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:07.703 +09:00|0.16.9.5.40743|Error|objectPool|245735|bone mod_flashlight not found in GameObject tactical_uni_rail_cover 
+2026-12-08 10:32:07.703 +09:00|0.16.9.5.40743|Error|objectPool|245735|bone mod_flashlight not found in GameObject tactical_uni_rail_cover 
+2026-12-08 10:32:12.191 +09:00|0.16.9.5.40743|Error|Default|LocationScene Laboratory_Office_Above_Boiler_Room_floor_1_MX has null WorldInteractiveObject:
+4: isRealNull:True isUnityNull:False
+5: isRealNull:True isUnityNull:False
+ 
+2026-12-08 10:32:15.715 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException: Object reference not set to an instance of an object
+  at Koenigz.PerfectCulling.EFT.CrossSceneCullingGroupPreProcess.PrepareRuntimeContent () [0x0002d] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.PrepareGroups () [0x0000f] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.InitializeRuntime () [0x00000] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.Start () [0x00000] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:32:15.715 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException: Object reference not set to an instance of an object
+Koenigz.PerfectCulling.EFT.CrossSceneCullingGroupPreProcess.PrepareRuntimeContent () (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.PrepareGroups () (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.InitializeRuntime () (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.Start () (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:CallOverridenDebugHandler(Exception, Object)
+ 
+2026-12-08 10:32:15.715 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException: Object reference not set to an instance of an object
+  at Koenigz.PerfectCulling.EFT.PerfectCullingDoorPreProcess.GetDoorBakeGroups () [0x0001e] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at Koenigz.PerfectCulling.EFT.PerfectCullingDoorPreProcess.PrepareRuntimeContent () [0x00000] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.PrepareGroups () [0x0000f] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.InitializeRuntime () [0x00000] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+  at Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.Start () [0x00000] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:32:15.715 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException: Object reference not set to an instance of an object
+Koenigz.PerfectCulling.EFT.PerfectCullingDoorPreProcess.GetDoorBakeGroups () (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+Koenigz.PerfectCulling.EFT.PerfectCullingDoorPreProcess.PrepareRuntimeContent () (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.PrepareGroups () (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.InitializeRuntime () (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+Koenigz.PerfectCulling.EFT.PerfectCullingCrossSceneGroup.Start () (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:CallOverridenDebugHandler(Exception, Object)
+ 
+2026-12-08 10:32:17.740 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:18.751 +09:00|0.16.9.5.40743|Error|Default|[Transit] Flag:None, RaidId:6b175e22ebce886a607145fa, Count:0, Locations:laboratory ->  
+2026-12-08 10:32:18.836 +09:00|0.16.9.5.40743|Error|Default|WeatherObstacle.Instance is null 
+2026-12-08 10:32:19.532 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:19.532 +09:00|0.16.9.5.40743|Error|objectPool|246452|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:32:19.538 +09:00|0.16.9.5.40743|Error|objectPool|246452|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:32:23.952 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:24.083 +09:00|0.16.9.5.40743|Error|Default|CollisionMeshData couldn't be created because the mesh has been marked as non-accessible. Mesh asset path "" Mesh name "item_keycard_lab_LOD0"
+ 
+2026-12-08 10:32:28.351 +09:00|0.16.9.5.40743|Error|Default|node for item id: 6a33c17933cff6b88c08902e is null 
+2026-12-08 10:32:35.135 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:35.154 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.032 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.060 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.086 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.086 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.349 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.391 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.402 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.402 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.486 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.640 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.674 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.736 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:37.779 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:32:40.413 +09:00|0.16.9.5.40743|Error|Default| - Index was outside the bounds of the array. 
+2026-12-08 10:32:40.413 +09:00|0.16.9.5.40743|Error|Default| - Index was outside the bounds of the array. 
+2026-12-08 10:32:40.476 +09:00|0.16.9.5.40743|Error|Default| - Index was outside the bounds of the array. 
+2026-12-08 10:32:40.476 +09:00|0.16.9.5.40743|Error|Default| - Index was outside the bounds of the array. 
+2026-12-08 10:32:54.779 +09:00|0.16.9.5.40743|Error|objectPool|249151|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:32:54.779 +09:00|0.16.9.5.40743|Error|objectPool|249151|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:32:55.464 +09:00|0.16.9.5.40743|Error|Default| - Index was outside the bounds of the array. 
+2026-12-08 10:32:55.464 +09:00|0.16.9.5.40743|Error|Default| - Index was outside the bounds of the array. 
+2026-12-08 10:32:59.386 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:33:31.210 +09:00|0.16.9.5.40743|Error|Default|FATAL There is no handler for hash:<b>603332706</b> 
+2026-12-08 10:33:41.606 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:33:42.103 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:33:42.604 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:33:43.108 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:33:46.457 +09:00|0.16.9.5.40743|Error|Default|error null take to hands 
+2026-12-08 10:33:46.920 +09:00|0.16.9.5.40743|Error|Default|LayersDefaultStates.Length 1 != _animator.layerCount 3 : weapon_grenade_m8230_container_manimal.bundle 
+2026-12-08 10:35:25.730 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:35:30.053 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:35:55.649 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:36:00.096 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:36:44.883 +09:00|0.16.9.5.40743|Error|Default|FATAL There is no handler for hash:<b>603332706</b> 
+2026-12-08 10:37:26.347 +09:00|0.16.9.5.40743|Error|Default|node for item id: 686665484c6f39163e076c3d is null 
+2026-12-08 10:37:29.922 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.922 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.922 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.922 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.929 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.929 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.929 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.929 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.929 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.929 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.929 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.929 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.929 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:29.929 +09:00|0.16.9.5.40743|Error|Default|PlayerBody destroyed without being disposed. Please call Dispose before destroying. 
+2026-12-08 10:37:38.918 +09:00|0.16.9.5.40743|Error|Default|Unknown custom item type: 0 
+2026-12-08 10:37:54.706 +09:00|0.16.9.5.40743|Error|Default|node for item id: 55d7217a4bdc2d86028b456d is null 
+2026-12-08 10:37:54.706 +09:00|0.16.9.5.40743|Error|Default|node for item id: 5c0a794586f77461c458f892 is null 
+2026-12-08 10:37:54.706 +09:00|0.16.9.5.40743|Error|Default|node for item id: 557ffd194bdc2d28148b457f is null 
+2026-12-08 10:38:17.743 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:38:17.743 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:38:17.767 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:38:21.392 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:39:32.688 +09:00|0.16.9.5.40743|Error|Default|FATAL There is no handler for hash:<b>0</b> 
+2026-12-08 10:40:14.133 +09:00|0.16.9.5.40743|Error|Default|node for item id: 65e080be269cbd5c5005e529 is null 
+2026-12-08 10:40:42.091 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:40:42.091 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default| 
+EXCEPTION: System.NullReferenceException
+  at (wrapper managed-to-native) UnityEngine.Component.get_gameObject(UnityEngine.Component)
+  at EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) [0x0001c] in <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0 
+2026-12-08 10:40:56.446 +09:00|0.16.9.5.40743|Error|Default|NullReferenceException
+EFT.BaseLocalGame`1[TPlayerOwner].CleanUp (System.Collections.Generic.IDictionary`2[TKey,TValue] players) (at <cc2d80b06d5b4cb1a5816d2cc901d4c7>:0)
+UnityEngine.DebugLogHandler:LogException(Exception, Object)
+LogHandler:UnityEngine.ILogHandler.LogException(Exception, Object)
+UnityEngine.Debug:LogException(Exception)
+EFT.BaseLocalGame`1:CleanUp(IDictionary`2)
+EFT.LocalGame:CleanUp()
+EFT.CG_GameEnd:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(CG_GameEnd&)
+EFT.BaseLocalGame`1:GameEnd(String, ExitStatus, String, Single)
+EFT.CG_Stop:method_0()
+EFT.UI.CG_Co_ShowBlackImage:MoveNext()
+UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
+ 
+2026-12-08 10:41:17.432 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value Head at armorColliders[1], fallback to EBodyPartColliderType.HeadCommon 
+2026-12-08 10:41:17.432 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value Head at armorColliders[1], fallback to EBodyPartColliderType.HeadCommon 
+2026-12-08 10:41:17.812 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:41:17.821 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_eyes found in 하이브리드 복합 소재 for item 6750ddab1240bc5086eed8af 
+2026-12-08 10:41:17.821 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_jaw found in 하이브리드 복합 소재 for item 6750ddabc5decc7ed1390ec3 
+2026-12-08 10:41:17.821 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_eyes found in 하이브리드 복합 소재 for item 6750ddb2b986fbec94a31896 
+2026-12-08 10:41:17.821 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Helmet_jaw found in 하이브리드 복합 소재 for item 6750ddb32e0d58542ce3285f 
+2026-12-08 10:41:17.821 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id Soft_armor_left found in 아라미드 내장재 for item 6750dc09c24a3b9d5427e055 
+2026-12-08 10:41:17.821 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No slot with id soft_armor_right found in 아라미드 내장재 for item 6750dc0b76c4612d5aaea756 
+2026-12-08 10:41:17.874 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No parent with id 6939ef19e539c37b200e1b0e found for item 6939f7b9e539c37b200ff478 
+2026-12-08 10:41:17.884 +09:00|0.16.9.5.40743|Error|Default|Item deserialization error: No parent with id 6ab6fb59225360f8e9578f34 found for item 6ab95479aa0ed5ba2ab76444 
+2026-12-08 10:41:17.898 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 68b4b52f1a1ff2a6c49ac5be 
+2026-12-08 10:41:17.898 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 68b4b52f1a1ff2a6c49ac5be 
+2026-12-08 10:41:17.898 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6928b6bf523e7af9a6ed2cec 
+2026-12-08 10:41:17.898 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6930cde327aa0ba2c16d3d01 
+2026-12-08 10:41:17.898 +09:00|0.16.9.5.40743|Error|Default|Item presets is already contains key: 6ac04ca8ef6feb35406a2b6c 
+2026-12-08 10:41:18.990 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b17603e293a81d77d01556c([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:41:19.971 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b17603f293a81d77d0169b0([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:41:21.190 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b176040293a81d77d017df4([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:41:22.552 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b176041293a81d77d01925e([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:41:24.163 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6b176043293a81d77d01a6a2([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:41:27.658 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 
+2026-12-08 10:41:37.850 +09:00|0.16.9.5.40743|Error|Default|Incorrect Enum value  at bodyPart[0], fallback to EBodyPart.Head 
+2026-12-08 10:41:38.291 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:41:38.291 +09:00|0.16.9.5.40743|Error|Default|Slot with id mod_stock has not been found on 6a3ebd52b7646595bcf50fb5([c11-tn-4]_(B&T USW-A1 9x19 pistol)) 
+2026-12-08 10:41:38.466 +09:00|0.16.9.5.40743|Error|Default|Found parent from build is null: 6a8462325494d3719f000824, name: Ronin 
+2026-12-08 10:41:38.466 +09:00|0.16.9.5.40743|Error|Default|Node from build is null 
+2026-12-08 10:41:38.497 +09:00|0.16.9.5.40743|Error|objectPool|326963|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:41:38.497 +09:00|0.16.9.5.40743|Error|objectPool|326963|bone mod_flashlight not found in GameObject tactical_uni_rail_cover(Clone) 
+2026-12-08 10:41:38.879 +09:00|0.16.9.5.40743|Error|Default|JetMaterial == null 

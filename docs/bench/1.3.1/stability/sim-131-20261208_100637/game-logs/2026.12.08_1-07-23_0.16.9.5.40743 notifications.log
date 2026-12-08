@@ -1,0 +1,16 @@
+2026-12-08 10:07:58.823 +09:00|Info|push-notifications|NotificationManager: new params received url:  ws:wss://127.0.0.1:6969/notifierServer/getwebsocket/6ad3491b0133805748a711f3
+2026-12-08 10:08:45.791 +09:00|Info|push-notifications|LongPollingWebSocketRequest canceled
+2026-12-08 10:08:45.791 +09:00|Info|push-notifications|LongPollingWebSocketRequest webSocket disposed
+2026-12-08 10:18:08.351 +09:00|Info|push-notifications|LongPollingWebSocketRequest canceled
+2026-12-08 10:18:08.351 +09:00|Info|push-notifications|LongPollingWebSocketRequest webSocket disposed
+2026-12-08 10:18:08.387 +09:00|Info|push-notifications|NotificationManager: new params received url:  ws:wss://127.0.0.1:6969/notifierServer/getwebsocket/6ad3491b0133805748a711f3
+2026-12-08 10:20:38.763 +09:00|Info|push-notifications|LongPollingWebSocketRequest canceled
+2026-12-08 10:20:38.763 +09:00|Info|push-notifications|LongPollingWebSocketRequest webSocket disposed
+2026-12-08 10:29:56.013 +09:00|Info|push-notifications|LongPollingWebSocketRequest canceled
+2026-12-08 10:29:56.013 +09:00|Info|push-notifications|LongPollingWebSocketRequest webSocket disposed
+2026-12-08 10:29:56.047 +09:00|Info|push-notifications|NotificationManager: new params received url:  ws:wss://127.0.0.1:6969/notifierServer/getwebsocket/6ad3491b0133805748a711f3
+2026-12-08 10:32:17.820 +09:00|Info|push-notifications|LongPollingWebSocketRequest canceled
+2026-12-08 10:32:17.820 +09:00|Info|push-notifications|LongPollingWebSocketRequest webSocket disposed
+2026-12-08 10:41:25.045 +09:00|Info|push-notifications|LongPollingWebSocketRequest canceled
+2026-12-08 10:41:25.045 +09:00|Info|push-notifications|LongPollingWebSocketRequest webSocket disposed
+2026-12-08 10:41:25.101 +09:00|Info|push-notifications|NotificationManager: new params received url:  ws:wss://127.0.0.1:6969/notifierServer/getwebsocket/6ad3491b0133805748a711f3

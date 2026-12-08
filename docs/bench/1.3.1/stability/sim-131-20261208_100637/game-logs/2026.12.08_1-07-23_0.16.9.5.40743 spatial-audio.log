@@ -1,0 +1,25 @@
+2026-12-08 10:08:32.602 +09:00|0.16.9.5.40743|Info|spatial-audio|Success initialize BetterAudio 
+2026-12-08 10:08:45.599 +09:00|0.16.9.5.40743|Info|spatial-audio|Target audio quality = high 16 
+2026-12-08 10:08:45.599 +09:00|0.16.9.5.40743|Info|spatial-audio|SpatialAudioSystem Initialized 
+2026-12-08 10:09:30.962 +09:00|0.16.9.5.40743|Info|spatial-audio|Current DSP buffer length: 1024, buffers num: 4 
+2026-12-08 10:09:31.056 +09:00|0.16.9.5.40743|Info|spatial-audio|ReverbPluginChecker enabled: True, check cooldown: 0.3 
+2026-12-08 10:09:31.056 +09:00|0.16.9.5.40743|Info|spatial-audio|Ambient Audio System successful init 
+2026-12-08 10:17:45.827 +09:00|0.16.9.5.40743|Info|spatial-audio|Current DSP buffer length: 1024, buffers num: 4 
+2026-12-08 10:17:45.879 +09:00|0.16.9.5.40743|Info|spatial-audio|ReverbPluginChecker enabled: False, check cooldown: 0.3 
+2026-12-08 10:20:18.486 +09:00|0.16.9.5.40743|Info|spatial-audio|Success initialize BetterAudio 
+2026-12-08 10:20:38.583 +09:00|0.16.9.5.40743|Info|spatial-audio|Target audio quality = high 16 
+2026-12-08 10:20:38.583 +09:00|0.16.9.5.40743|Info|spatial-audio|SpatialAudioSystem Initialized 
+2026-12-08 10:21:13.645 +09:00|0.16.9.5.40743|Info|spatial-audio|Current DSP buffer length: 1024, buffers num: 4 
+2026-12-08 10:21:13.860 +09:00|0.16.9.5.40743|Info|spatial-audio|ReverbPluginChecker enabled: True, check cooldown: 0.3 
+2026-12-08 10:21:13.860 +09:00|0.16.9.5.40743|Info|spatial-audio|Ambient Audio System successful init 
+2026-12-08 10:29:29.779 +09:00|0.16.9.5.40743|Info|spatial-audio|Current DSP buffer length: 1024, buffers num: 4 
+2026-12-08 10:29:29.843 +09:00|0.16.9.5.40743|Info|spatial-audio|ReverbPluginChecker enabled: False, check cooldown: 0.3 
+2026-12-08 10:32:07.775 +09:00|0.16.9.5.40743|Info|spatial-audio|Success initialize BetterAudio 
+2026-12-08 10:32:17.648 +09:00|0.16.9.5.40743|Info|spatial-audio|Target audio quality = high 16 
+2026-12-08 10:32:17.648 +09:00|0.16.9.5.40743|Info|spatial-audio|SpatialAudioSystem Initialized 
+2026-12-08 10:32:44.759 +09:00|0.16.9.5.40743|Info|spatial-audio|Current DSP buffer length: 1024, buffers num: 4 
+2026-12-08 10:32:44.784 +09:00|0.16.9.5.40743|Info|spatial-audio|AmbientSplineEmitterControllers not found on location 
+2026-12-08 10:32:44.784 +09:00|0.16.9.5.40743|Info|spatial-audio|ReverbPluginChecker enabled: True, check cooldown: 0.3 
+2026-12-08 10:32:44.784 +09:00|0.16.9.5.40743|Info|spatial-audio|Ambient Audio System successful init 
+2026-12-08 10:40:59.338 +09:00|0.16.9.5.40743|Info|spatial-audio|Current DSP buffer length: 1024, buffers num: 4 
+2026-12-08 10:40:59.387 +09:00|0.16.9.5.40743|Info|spatial-audio|ReverbPluginChecker enabled: False, check cooldown: 0.3 

@@ -1,0 +1,639 @@
+2026-12-08 10:07:36.175 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [1]: URL: https://127.0.0.1:6969/client/menu/locale/kr, crc: .  
+2026-12-08 10:07:36.242 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [1]: URL: https://127.0.0.1:6969/client/menu/locale/kr, crc: , responseText: . 
+2026-12-08 10:07:36.521 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [2]: URL: https://127.0.0.1:6969/client/game/mode, crc: .  
+2026-12-08 10:07:36.577 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [2]: URL: https://127.0.0.1:6969/client/game/mode, crc: , responseText: . 
+2026-12-08 10:07:36.577 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [3]: URL: https://127.0.0.1:6969/client/game/start, crc: .  
+2026-12-08 10:07:36.660 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [3]: URL: https://127.0.0.1:6969/client/game/start, crc: , responseText: . 
+2026-12-08 10:07:36.710 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [4]: URL: https://127.0.0.1:6969/client/game/version/validate, crc: .  
+2026-12-08 10:07:36.760 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [4]: URL: https://127.0.0.1:6969/client/game/version/validate, crc: , responseText: . 
+2026-12-08 10:07:36.760 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [5]: URL: https://127.0.0.1:6969/client/languages, crc: .  
+2026-12-08 10:07:36.794 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [5]: URL: https://127.0.0.1:6969/client/languages, crc: , responseText: . 
+2026-12-08 10:07:36.794 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [6]: URL: https://127.0.0.1:6969/client/game/config, crc: .  
+2026-12-08 10:07:36.860 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [6]: URL: https://127.0.0.1:6969/client/game/config, crc: , responseText: . 
+2026-12-08 10:07:36.872 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [7]: URL: https://127.0.0.1:6969/client/items, crc: .  
+2026-12-08 10:07:48.399 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [7]: URL: https://127.0.0.1:6969/client/items, crc: , responseText: . 
+2026-12-08 10:07:48.683 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [8]: URL: https://127.0.0.1:6969/client/customization, crc: .  
+2026-12-08 10:07:48.991 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [9]: URL: https://127.0.0.1:6969/client/globals, crc: .  
+2026-12-08 10:07:48.991 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [10]: URL: https://127.0.0.1:6969/client/trading/api/traderSettings, crc: .  
+2026-12-08 10:07:48.991 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [11]: URL: https://127.0.0.1:6969/client/prestige/list, crc: .  
+2026-12-08 10:07:48.991 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [12]: URL: https://127.0.0.1:6969/client/settings, crc: .  
+2026-12-08 10:07:49.179 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [10]: URL: https://127.0.0.1:6969/client/trading/api/traderSettings, crc: , responseText: . 
+2026-12-08 10:07:49.179 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [8]: URL: https://127.0.0.1:6969/client/customization, crc: , responseText: . 
+2026-12-08 10:07:49.201 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [11]: URL: https://127.0.0.1:6969/client/prestige/list, crc: , responseText: . 
+2026-12-08 10:07:49.305 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [12]: URL: https://127.0.0.1:6969/client/settings, crc: , responseText: . 
+2026-12-08 10:07:49.305 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [13]: URL: https://127.0.0.1:6969/client/customization/storage, crc: .  
+2026-12-08 10:07:49.606 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [13]: URL: https://127.0.0.1:6969/client/customization/storage, crc: , responseText: . 
+2026-12-08 10:07:49.906 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [9]: URL: https://127.0.0.1:6969/client/globals, crc: , responseText: . 
+2026-12-08 10:07:49.945 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [14]: URL: https://127.0.0.1:6969/client/dialogue, crc: .  
+2026-12-08 10:07:49.945 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [15]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: .  
+2026-12-08 10:07:50.471 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [15]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: , responseText: . 
+2026-12-08 10:07:50.713 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [16]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: .  
+2026-12-08 10:07:50.745 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [16]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: , responseText: . 
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [17]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [18]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [19]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [20]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [21]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [22]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [23]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [24]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [25]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [26]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [27]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [28]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [29]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [30]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [31]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [32]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [33]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [34]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [35]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: .  
+2026-12-08 10:07:50.768 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [36]: URL: https://127.0.0.1:6969/client/profile/status, crc: .  
+2026-12-08 10:07:51.026 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [36]: URL: https://127.0.0.1:6969/client/profile/status, crc: , responseText: . 
+2026-12-08 10:07:51.173 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [17]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: , responseText: . 
+2026-12-08 10:07:51.223 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [18]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: , responseText: . 
+2026-12-08 10:07:51.256 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [19]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: , responseText: . 
+2026-12-08 10:07:51.289 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [20]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: , responseText: . 
+2026-12-08 10:07:51.322 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [21]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: , responseText: . 
+2026-12-08 10:07:51.340 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [22]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: , responseText: . 
+2026-12-08 10:07:51.372 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [23]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: , responseText: . 
+2026-12-08 10:07:51.389 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [24]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: , responseText: . 
+2026-12-08 10:07:51.422 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [25]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: , responseText: . 
+2026-12-08 10:07:51.439 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [26]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: , responseText: . 
+2026-12-08 10:07:51.473 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [27]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: , responseText: . 
+2026-12-08 10:07:51.489 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [28]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: , responseText: . 
+2026-12-08 10:07:51.522 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [29]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: , responseText: . 
+2026-12-08 10:07:51.539 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [30]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: , responseText: . 
+2026-12-08 10:07:51.573 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [31]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: , responseText: . 
+2026-12-08 10:07:51.589 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [32]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: , responseText: . 
+2026-12-08 10:07:51.623 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [33]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: , responseText: . 
+2026-12-08 10:07:51.656 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [34]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: , responseText: . 
+2026-12-08 10:07:51.673 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [35]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: , responseText: . 
+2026-12-08 10:07:51.673 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [37]: URL: https://127.0.0.1:6969/client/handbook/templates, crc: .  
+2026-12-08 10:07:51.840 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [37]: URL: https://127.0.0.1:6969/client/handbook/templates, crc: , responseText: . 
+2026-12-08 10:07:53.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [38]: URL: https://127.0.0.1:6969/client/builds/list, crc: .  
+2026-12-08 10:07:54.030 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [38]: URL: https://127.0.0.1:6969/client/builds/list, crc: , responseText: . 
+2026-12-08 10:07:58.759 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [39]: URL: https://127.0.0.1:6969/client/notifier/channel/create, crc: .  
+2026-12-08 10:07:58.759 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [40]: URL: https://127.0.0.1:6969/client/profile/status, crc: .  
+2026-12-08 10:07:58.759 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [41]: URL: https://127.0.0.1:6969/client/weather, crc: .  
+2026-12-08 10:07:58.759 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [42]: URL: https://127.0.0.1:6969/client/locale/kr, crc: .  
+2026-12-08 10:07:58.759 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [43]: URL: https://127.0.0.1:6969/client/locations, crc: .  
+2026-12-08 10:07:58.823 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [39]: URL: https://127.0.0.1:6969/client/notifier/channel/create, crc: , responseText: . 
+2026-12-08 10:07:58.838 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [40]: URL: https://127.0.0.1:6969/client/profile/status, crc: , responseText: . 
+2026-12-08 10:07:58.868 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [41]: URL: https://127.0.0.1:6969/client/weather, crc: , responseText: . 
+2026-12-08 10:08:00.032 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [43]: URL: https://127.0.0.1:6969/client/locations, crc: , responseText: . 
+2026-12-08 10:08:00.245 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [42]: URL: https://127.0.0.1:6969/client/locale/kr, crc: , responseText: . 
+2026-12-08 10:08:03.515 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [44]: URL: https://127.0.0.1:6969/client/server/list, crc: .  
+2026-12-08 10:08:03.515 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [45]: URL: https://127.0.0.1:6969/client/match/group/current, crc: .  
+2026-12-08 10:08:03.515 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [46]: URL: https://127.0.0.1:6969/client/mail/dialog/list, crc: .  
+2026-12-08 10:08:03.515 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [47]: URL: https://127.0.0.1:6969/client/friend/list, crc: .  
+2026-12-08 10:08:03.515 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [48]: URL: https://127.0.0.1:6969/client/friend/request/list/inbox, crc: .  
+2026-12-08 10:08:03.515 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [49]: URL: https://127.0.0.1:6969/client/friend/request/list/outbox, crc: .  
+2026-12-08 10:08:03.515 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [50]: URL: https://127.0.0.1:6969/client/quest/list, crc: .  
+2026-12-08 10:08:03.864 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [44]: URL: https://127.0.0.1:6969/client/server/list, crc: , responseText: . 
+2026-12-08 10:08:03.864 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [45]: URL: https://127.0.0.1:6969/client/match/group/current, crc: , responseText: . 
+2026-12-08 10:08:03.881 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [46]: URL: https://127.0.0.1:6969/client/mail/dialog/list, crc: , responseText: . 
+2026-12-08 10:08:03.885 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [47]: URL: https://127.0.0.1:6969/client/friend/list, crc: , responseText: . 
+2026-12-08 10:08:03.885 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [48]: URL: https://127.0.0.1:6969/client/friend/request/list/inbox, crc: , responseText: . 
+2026-12-08 10:08:03.885 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [49]: URL: https://127.0.0.1:6969/client/friend/request/list/outbox, crc: , responseText: . 
+2026-12-08 10:08:05.337 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [50]: URL: https://127.0.0.1:6969/client/quest/list, crc: , responseText: . 
+2026-12-08 10:08:05.367 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [51]: URL: https://127.0.0.1:6969/client/hideout/areas, crc: .  
+2026-12-08 10:08:05.367 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [52]: URL: https://127.0.0.1:6969/client/hideout/qte/list, crc: .  
+2026-12-08 10:08:05.367 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [53]: URL: https://127.0.0.1:6969/client/hideout/settings, crc: .  
+2026-12-08 10:08:05.367 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [54]: URL: https://127.0.0.1:6969/client/hideout/production/recipes, crc: .  
+2026-12-08 10:08:05.367 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [55]: URL: https://127.0.0.1:6969/client/hideout/customization/offer/list, crc: .  
+2026-12-08 10:08:05.367 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [56]: URL: https://127.0.0.1:6969/client/achievement/statistic, crc: .  
+2026-12-08 10:08:05.439 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [51]: URL: https://127.0.0.1:6969/client/hideout/areas, crc: , responseText: . 
+2026-12-08 10:08:05.472 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [52]: URL: https://127.0.0.1:6969/client/hideout/qte/list, crc: , responseText: . 
+2026-12-08 10:08:05.472 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [53]: URL: https://127.0.0.1:6969/client/hideout/settings, crc: , responseText: . 
+2026-12-08 10:08:05.508 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [54]: URL: https://127.0.0.1:6969/client/hideout/production/recipes, crc: , responseText: . 
+2026-12-08 10:08:05.524 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [55]: URL: https://127.0.0.1:6969/client/hideout/customization/offer/list, crc: , responseText: . 
+2026-12-08 10:08:05.524 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [56]: URL: https://127.0.0.1:6969/client/achievement/statistic, crc: , responseText: . 
+2026-12-08 10:08:05.524 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [57]: URL: https://127.0.0.1:6969/client/achievement/list, crc: .  
+2026-12-08 10:08:05.657 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [57]: URL: https://127.0.0.1:6969/client/achievement/list, crc: , responseText: . 
+2026-12-08 10:08:05.693 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [58]: URL: https://127.0.0.1:6969/client/repeatalbeQuests/activityPeriods, crc: .  
+2026-12-08 10:08:05.928 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [58]: URL: https://127.0.0.1:6969/client/repeatalbeQuests/activityPeriods, crc: , responseText: . 
+2026-12-08 10:08:05.947 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [59]: URL: https://127.0.0.1:6969/client/survey, crc: .  
+2026-12-08 10:08:05.999 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [59]: URL: https://127.0.0.1:6969/client/survey, crc: , responseText: . 
+2026-12-08 10:08:07.454 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [14]: URL: https://127.0.0.1:6969/client/dialogue, crc: , responseText: . 
+2026-12-08 10:08:45.716 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [60]: URL: https://127.0.0.1:6969/client/getMetricsConfig, crc: .  
+2026-12-08 10:08:45.744 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [60]: URL: https://127.0.0.1:6969/client/getMetricsConfig, crc: , responseText: . 
+2026-12-08 10:08:45.791 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [61]: URL: https://127.0.0.1:6969/client/raid/configuration, crc: .  
+2026-12-08 10:08:45.861 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [61]: URL: https://127.0.0.1:6969/client/raid/configuration, crc: , responseText: . 
+2026-12-08 10:08:45.867 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [62]: URL: https://127.0.0.1:6969/client/match/local/start, crc: .  
+2026-12-08 10:08:46.640 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [62]: URL: https://127.0.0.1:6969/client/match/local/start, crc: , responseText: . 
+2026-12-08 10:08:52.643 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [63]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:08:53.320 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [63]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:08:53.531 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [64]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:08:53.996 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [64]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:08:54.119 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [65]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:08:54.435 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [65]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:08:54.587 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [66]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:08:55.112 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [66]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:10:59.371 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [67]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:10:59.796 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [67]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:13:19.434 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [68]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: .  
+2026-12-08 10:13:19.451 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [68]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: , responseText: . 
+2026-12-08 10:15:39.460 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [69]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: .  
+2026-12-08 10:15:39.475 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [69]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: , responseText: . 
+2026-12-08 10:17:43.046 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [70]: URL: https://127.0.0.1:6969/client/match/local/end, crc: .  
+2026-12-08 10:17:43.132 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [70]: URL: https://127.0.0.1:6969/client/match/local/end, crc: , responseText: . 
+2026-12-08 10:17:48.678 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [71]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: .  
+2026-12-08 10:17:48.892 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [71]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: , responseText: . 
+2026-12-08 10:17:48.919 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [72]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: .  
+2026-12-08 10:17:48.958 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [72]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: , responseText: . 
+2026-12-08 10:17:48.958 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [73]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: .  
+2026-12-08 10:17:48.958 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [74]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: .  
+2026-12-08 10:17:48.958 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [75]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: .  
+2026-12-08 10:17:48.958 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [76]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: .  
+2026-12-08 10:17:48.958 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [77]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [78]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [79]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [80]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [82]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [81]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [83]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [84]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [85]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [86]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [87]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [88]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [89]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [90]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [91]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: .  
+2026-12-08 10:17:48.960 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [92]: URL: https://127.0.0.1:6969/client/profile/status, crc: .  
+2026-12-08 10:17:49.107 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [74]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: , responseText: . 
+2026-12-08 10:17:49.152 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [75]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: , responseText: . 
+2026-12-08 10:17:49.152 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [77]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: , responseText: . 
+2026-12-08 10:17:49.184 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [78]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: , responseText: . 
+2026-12-08 10:17:49.198 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [79]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: , responseText: . 
+2026-12-08 10:17:49.217 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [80]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: , responseText: . 
+2026-12-08 10:17:49.230 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [82]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: , responseText: . 
+2026-12-08 10:17:49.246 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [81]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: , responseText: . 
+2026-12-08 10:17:49.258 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [83]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: , responseText: . 
+2026-12-08 10:17:49.275 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [84]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: , responseText: . 
+2026-12-08 10:17:49.288 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [85]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: , responseText: . 
+2026-12-08 10:17:49.304 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [86]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: , responseText: . 
+2026-12-08 10:17:49.304 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [87]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: , responseText: . 
+2026-12-08 10:17:49.333 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [88]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: , responseText: . 
+2026-12-08 10:17:49.345 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [89]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: , responseText: . 
+2026-12-08 10:17:49.345 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [92]: URL: https://127.0.0.1:6969/client/profile/status, crc: , responseText: . 
+2026-12-08 10:17:49.922 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [90]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: , responseText: . 
+2026-12-08 10:17:49.922 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [91]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: , responseText: . 
+2026-12-08 10:17:49.922 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [73]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: , responseText: . 
+2026-12-08 10:17:49.922 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [76]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: , responseText: . 
+2026-12-08 10:17:53.300 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [93]: URL: https://127.0.0.1:6969/client/items, crc: .  
+2026-12-08 10:18:00.660 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [93]: URL: https://127.0.0.1:6969/client/items, crc: , responseText: . 
+2026-12-08 10:18:00.670 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [94]: URL: https://127.0.0.1:6969/client/customization, crc: .  
+2026-12-08 10:18:00.670 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [96]: URL: https://127.0.0.1:6969/client/trading/api/traderSettings, crc: .  
+2026-12-08 10:18:00.670 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [97]: URL: https://127.0.0.1:6969/client/prestige/list, crc: .  
+2026-12-08 10:18:00.670 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [98]: URL: https://127.0.0.1:6969/client/settings, crc: .  
+2026-12-08 10:18:00.670 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [95]: URL: https://127.0.0.1:6969/client/globals, crc: .  
+2026-12-08 10:18:00.715 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [96]: URL: https://127.0.0.1:6969/client/trading/api/traderSettings, crc: , responseText: . 
+2026-12-08 10:18:00.715 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [97]: URL: https://127.0.0.1:6969/client/prestige/list, crc: , responseText: . 
+2026-12-08 10:18:00.772 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [98]: URL: https://127.0.0.1:6969/client/settings, crc: , responseText: . 
+2026-12-08 10:18:00.941 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [94]: URL: https://127.0.0.1:6969/client/customization, crc: , responseText: . 
+2026-12-08 10:18:00.941 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [99]: URL: https://127.0.0.1:6969/client/customization/storage, crc: .  
+2026-12-08 10:18:00.955 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [99]: URL: https://127.0.0.1:6969/client/customization/storage, crc: , responseText: . 
+2026-12-08 10:18:01.113 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [95]: URL: https://127.0.0.1:6969/client/globals, crc: , responseText: . 
+2026-12-08 10:18:01.113 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [101]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: .  
+2026-12-08 10:18:01.113 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [100]: URL: https://127.0.0.1:6969/client/dialogue, crc: .  
+2026-12-08 10:18:01.262 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [101]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: , responseText: . 
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [102]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [102]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: , responseText: . 
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [103]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [104]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [105]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [106]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [107]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [108]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [109]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [110]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [111]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [112]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [113]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [114]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [115]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [116]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [117]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [118]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [119]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [120]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [121]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: .  
+2026-12-08 10:18:01.272 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [122]: URL: https://127.0.0.1:6969/client/profile/status, crc: .  
+2026-12-08 10:18:01.460 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [103]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: , responseText: . 
+2026-12-08 10:18:01.487 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [107]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: , responseText: . 
+2026-12-08 10:18:01.514 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [108]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: , responseText: . 
+2026-12-08 10:18:01.542 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [109]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: , responseText: . 
+2026-12-08 10:18:01.569 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [110]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: , responseText: . 
+2026-12-08 10:18:01.595 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [111]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: , responseText: . 
+2026-12-08 10:18:01.624 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [112]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: , responseText: . 
+2026-12-08 10:18:01.651 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [113]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: , responseText: . 
+2026-12-08 10:18:01.676 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [114]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: , responseText: . 
+2026-12-08 10:18:01.704 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [115]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: , responseText: . 
+2026-12-08 10:18:01.731 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [116]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: , responseText: . 
+2026-12-08 10:18:01.756 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [117]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: , responseText: . 
+2026-12-08 10:18:01.783 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [118]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: , responseText: . 
+2026-12-08 10:18:01.810 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [119]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: , responseText: . 
+2026-12-08 10:18:01.841 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [120]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: , responseText: . 
+2026-12-08 10:18:01.876 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [121]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: , responseText: . 
+2026-12-08 10:18:01.876 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [122]: URL: https://127.0.0.1:6969/client/profile/status, crc: , responseText: . 
+2026-12-08 10:18:01.908 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [104]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: , responseText: . 
+2026-12-08 10:18:02.194 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [105]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: , responseText: . 
+2026-12-08 10:18:02.194 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [106]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: , responseText: . 
+2026-12-08 10:18:02.194 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [123]: URL: https://127.0.0.1:6969/client/handbook/templates, crc: .  
+2026-12-08 10:18:02.344 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [123]: URL: https://127.0.0.1:6969/client/handbook/templates, crc: , responseText: . 
+2026-12-08 10:18:04.350 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [124]: URL: https://127.0.0.1:6969/client/builds/list, crc: .  
+2026-12-08 10:18:04.555 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [124]: URL: https://127.0.0.1:6969/client/builds/list, crc: , responseText: . 
+2026-12-08 10:18:08.351 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [125]: URL: https://127.0.0.1:6969/client/notifier/channel/create, crc: .  
+2026-12-08 10:18:08.351 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [126]: URL: https://127.0.0.1:6969/client/profile/status, crc: .  
+2026-12-08 10:18:08.351 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [127]: URL: https://127.0.0.1:6969/client/weather, crc: .  
+2026-12-08 10:18:08.351 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [128]: URL: https://127.0.0.1:6969/client/locale/kr, crc: .  
+2026-12-08 10:18:08.351 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [129]: URL: https://127.0.0.1:6969/client/locations, crc: .  
+2026-12-08 10:18:08.351 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [130]: URL: https://127.0.0.1:6969/client/hideout/areas, crc: .  
+2026-12-08 10:18:08.351 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [131]: URL: https://127.0.0.1:6969/client/hideout/qte/list, crc: .  
+2026-12-08 10:18:08.351 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [132]: URL: https://127.0.0.1:6969/client/hideout/settings, crc: .  
+2026-12-08 10:18:08.351 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [133]: URL: https://127.0.0.1:6969/client/hideout/production/recipes, crc: .  
+2026-12-08 10:18:08.351 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [134]: URL: https://127.0.0.1:6969/client/hideout/customization/offer/list, crc: .  
+2026-12-08 10:18:08.387 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [125]: URL: https://127.0.0.1:6969/client/notifier/channel/create, crc: , responseText: . 
+2026-12-08 10:18:08.425 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [127]: URL: https://127.0.0.1:6969/client/weather, crc: , responseText: . 
+2026-12-08 10:18:08.565 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [126]: URL: https://127.0.0.1:6969/client/profile/status, crc: , responseText: . 
+2026-12-08 10:18:10.383 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [129]: URL: https://127.0.0.1:6969/client/locations, crc: , responseText: . 
+2026-12-08 10:18:10.383 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [130]: URL: https://127.0.0.1:6969/client/hideout/areas, crc: , responseText: . 
+2026-12-08 10:18:10.420 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [131]: URL: https://127.0.0.1:6969/client/hideout/qte/list, crc: , responseText: . 
+2026-12-08 10:18:10.420 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [132]: URL: https://127.0.0.1:6969/client/hideout/settings, crc: , responseText: . 
+2026-12-08 10:18:10.463 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [133]: URL: https://127.0.0.1:6969/client/hideout/production/recipes, crc: , responseText: . 
+2026-12-08 10:18:10.483 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [134]: URL: https://127.0.0.1:6969/client/hideout/customization/offer/list, crc: , responseText: . 
+2026-12-08 10:18:10.649 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [128]: URL: https://127.0.0.1:6969/client/locale/kr, crc: , responseText: . 
+2026-12-08 10:18:14.771 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [135]: URL: https://127.0.0.1:6969/client/server/list, crc: .  
+2026-12-08 10:18:14.772 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [136]: URL: https://127.0.0.1:6969/client/match/group/current, crc: .  
+2026-12-08 10:18:14.772 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [137]: URL: https://127.0.0.1:6969/client/mail/dialog/list, crc: .  
+2026-12-08 10:18:14.772 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [138]: URL: https://127.0.0.1:6969/client/friend/list, crc: .  
+2026-12-08 10:18:14.772 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [139]: URL: https://127.0.0.1:6969/client/friend/request/list/inbox, crc: .  
+2026-12-08 10:18:14.772 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [140]: URL: https://127.0.0.1:6969/client/friend/request/list/outbox, crc: .  
+2026-12-08 10:18:14.772 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [141]: URL: https://127.0.0.1:6969/client/quest/list, crc: .  
+2026-12-08 10:18:14.800 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [135]: URL: https://127.0.0.1:6969/client/server/list, crc: , responseText: . 
+2026-12-08 10:18:14.800 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [136]: URL: https://127.0.0.1:6969/client/match/group/current, crc: , responseText: . 
+2026-12-08 10:18:14.800 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [137]: URL: https://127.0.0.1:6969/client/mail/dialog/list, crc: , responseText: . 
+2026-12-08 10:18:14.800 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [138]: URL: https://127.0.0.1:6969/client/friend/list, crc: , responseText: . 
+2026-12-08 10:18:14.800 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [139]: URL: https://127.0.0.1:6969/client/friend/request/list/inbox, crc: , responseText: . 
+2026-12-08 10:18:14.800 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [140]: URL: https://127.0.0.1:6969/client/friend/request/list/outbox, crc: , responseText: . 
+2026-12-08 10:18:16.244 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [141]: URL: https://127.0.0.1:6969/client/quest/list, crc: , responseText: . 
+2026-12-08 10:18:16.266 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [142]: URL: https://127.0.0.1:6969/client/achievement/statistic, crc: .  
+2026-12-08 10:18:16.277 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [142]: URL: https://127.0.0.1:6969/client/achievement/statistic, crc: , responseText: . 
+2026-12-08 10:18:16.277 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [143]: URL: https://127.0.0.1:6969/client/achievement/list, crc: .  
+2026-12-08 10:18:16.380 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [143]: URL: https://127.0.0.1:6969/client/achievement/list, crc: , responseText: . 
+2026-12-08 10:18:16.389 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [144]: URL: https://127.0.0.1:6969/client/repeatalbeQuests/activityPeriods, crc: .  
+2026-12-08 10:18:16.412 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [144]: URL: https://127.0.0.1:6969/client/repeatalbeQuests/activityPeriods, crc: , responseText: . 
+2026-12-08 10:18:16.427 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [145]: URL: https://127.0.0.1:6969/client/survey, crc: .  
+2026-12-08 10:18:16.437 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [145]: URL: https://127.0.0.1:6969/client/survey, crc: , responseText: . 
+2026-12-08 10:18:39.305 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [100]: URL: https://127.0.0.1:6969/client/dialogue, crc: , responseText: . 
+2026-12-08 10:20:36.445 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [146]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: .  
+2026-12-08 10:20:36.466 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [146]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: , responseText: . 
+2026-12-08 10:20:38.706 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [147]: URL: https://127.0.0.1:6969/client/getMetricsConfig, crc: .  
+2026-12-08 10:20:38.733 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [147]: URL: https://127.0.0.1:6969/client/getMetricsConfig, crc: , responseText: . 
+2026-12-08 10:20:38.774 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [148]: URL: https://127.0.0.1:6969/client/raid/configuration, crc: .  
+2026-12-08 10:20:38.802 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [148]: URL: https://127.0.0.1:6969/client/raid/configuration, crc: , responseText: . 
+2026-12-08 10:20:38.808 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [149]: URL: https://127.0.0.1:6969/client/match/local/start, crc: .  
+2026-12-08 10:20:40.059 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [149]: URL: https://127.0.0.1:6969/client/match/local/start, crc: , responseText: . 
+2026-12-08 10:20:48.881 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [150]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:20:49.847 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [150]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:20:50.902 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [151]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:20:51.195 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [151]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:20:51.292 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [152]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:20:51.762 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [152]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:20:51.934 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [153]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:20:52.241 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [153]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:20:52.339 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [154]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:20:52.653 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [154]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:21:08.122 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [155]: URL: https://127.0.0.1:6969/client/localGame/weather, crc: .  
+2026-12-08 10:21:08.832 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [155]: URL: https://127.0.0.1:6969/client/localGame/weather, crc: , responseText: . 
+2026-12-08 10:23:28.513 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [156]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: .  
+2026-12-08 10:23:28.536 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [156]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: , responseText: . 
+2026-12-08 10:25:48.536 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [157]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: .  
+2026-12-08 10:25:48.554 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [157]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: , responseText: . 
+2026-12-08 10:28:08.556 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [158]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: .  
+2026-12-08 10:28:08.581 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [158]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: , responseText: . 
+2026-12-08 10:29:26.440 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [159]: URL: https://127.0.0.1:6969/client/match/local/end, crc: .  
+2026-12-08 10:29:26.493 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [159]: URL: https://127.0.0.1:6969/client/match/local/end, crc: , responseText: . 
+2026-12-08 10:29:34.179 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [160]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: .  
+2026-12-08 10:29:34.495 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [160]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: , responseText: . 
+2026-12-08 10:29:34.564 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [161]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: .  
+2026-12-08 10:29:34.655 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [161]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: , responseText: . 
+2026-12-08 10:29:34.655 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [162]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: .  
+2026-12-08 10:29:34.655 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [163]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: .  
+2026-12-08 10:29:34.655 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [164]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: .  
+2026-12-08 10:29:34.655 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [165]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: .  
+2026-12-08 10:29:34.655 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [167]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: .  
+2026-12-08 10:29:34.655 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [166]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [168]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [169]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [170]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [171]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [172]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [173]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [174]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [175]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [176]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [177]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [178]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [179]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [180]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: .  
+2026-12-08 10:29:34.663 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [181]: URL: https://127.0.0.1:6969/client/profile/status, crc: .  
+2026-12-08 10:29:34.923 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [162]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: , responseText: . 
+2026-12-08 10:29:34.982 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [164]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: , responseText: . 
+2026-12-08 10:29:34.982 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [163]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: , responseText: . 
+2026-12-08 10:29:34.995 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [165]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: , responseText: . 
+2026-12-08 10:29:35.078 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [167]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: , responseText: . 
+2026-12-08 10:29:35.078 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [166]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: , responseText: . 
+2026-12-08 10:29:35.078 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [168]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: , responseText: . 
+2026-12-08 10:29:35.078 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [169]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: , responseText: . 
+2026-12-08 10:29:35.078 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [170]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: , responseText: . 
+2026-12-08 10:29:35.078 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [171]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: , responseText: . 
+2026-12-08 10:29:35.137 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [172]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: , responseText: . 
+2026-12-08 10:29:35.137 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [173]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: , responseText: . 
+2026-12-08 10:29:35.137 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [174]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: , responseText: . 
+2026-12-08 10:29:35.137 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [175]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: , responseText: . 
+2026-12-08 10:29:35.161 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [176]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: , responseText: . 
+2026-12-08 10:29:35.188 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [177]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: , responseText: . 
+2026-12-08 10:29:35.188 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [178]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: , responseText: . 
+2026-12-08 10:29:35.188 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [181]: URL: https://127.0.0.1:6969/client/profile/status, crc: , responseText: . 
+2026-12-08 10:29:35.203 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [179]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: , responseText: . 
+2026-12-08 10:29:35.869 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [180]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: , responseText: . 
+2026-12-08 10:29:40.135 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [182]: URL: https://127.0.0.1:6969/client/items, crc: .  
+2026-12-08 10:29:48.632 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [182]: URL: https://127.0.0.1:6969/client/items, crc: , responseText: . 
+2026-12-08 10:29:48.632 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [183]: URL: https://127.0.0.1:6969/client/customization, crc: .  
+2026-12-08 10:29:48.632 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [185]: URL: https://127.0.0.1:6969/client/trading/api/traderSettings, crc: .  
+2026-12-08 10:29:48.632 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [186]: URL: https://127.0.0.1:6969/client/prestige/list, crc: .  
+2026-12-08 10:29:48.632 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [184]: URL: https://127.0.0.1:6969/client/globals, crc: .  
+2026-12-08 10:29:48.632 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [187]: URL: https://127.0.0.1:6969/client/settings, crc: .  
+2026-12-08 10:29:48.699 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [185]: URL: https://127.0.0.1:6969/client/trading/api/traderSettings, crc: , responseText: . 
+2026-12-08 10:29:48.718 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [186]: URL: https://127.0.0.1:6969/client/prestige/list, crc: , responseText: . 
+2026-12-08 10:29:48.787 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [187]: URL: https://127.0.0.1:6969/client/settings, crc: , responseText: . 
+2026-12-08 10:29:48.896 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [183]: URL: https://127.0.0.1:6969/client/customization, crc: , responseText: . 
+2026-12-08 10:29:48.898 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [188]: URL: https://127.0.0.1:6969/client/customization/storage, crc: .  
+2026-12-08 10:29:48.898 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [188]: URL: https://127.0.0.1:6969/client/customization/storage, crc: , responseText: . 
+2026-12-08 10:29:49.132 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [184]: URL: https://127.0.0.1:6969/client/globals, crc: , responseText: . 
+2026-12-08 10:29:49.132 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [190]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: .  
+2026-12-08 10:29:49.132 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [189]: URL: https://127.0.0.1:6969/client/dialogue, crc: .  
+2026-12-08 10:29:49.273 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [190]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: , responseText: . 
+2026-12-08 10:29:49.273 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [191]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: .  
+2026-12-08 10:29:49.297 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [191]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: , responseText: . 
+2026-12-08 10:29:49.297 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [192]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: .  
+2026-12-08 10:29:49.297 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [193]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: .  
+2026-12-08 10:29:49.297 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [194]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: .  
+2026-12-08 10:29:49.297 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [195]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [196]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [197]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [198]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [199]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [200]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [201]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [202]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [203]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [204]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [205]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [206]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [207]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [208]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [209]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [210]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: .  
+2026-12-08 10:29:49.304 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [211]: URL: https://127.0.0.1:6969/client/profile/status, crc: .  
+2026-12-08 10:29:49.358 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [192]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: , responseText: . 
+2026-12-08 10:29:49.470 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [193]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: , responseText: . 
+2026-12-08 10:29:49.496 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [194]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: , responseText: . 
+2026-12-08 10:29:49.523 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [195]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: , responseText: . 
+2026-12-08 10:29:49.550 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [196]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: , responseText: . 
+2026-12-08 10:29:49.575 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [197]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: , responseText: . 
+2026-12-08 10:29:49.602 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [198]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: , responseText: . 
+2026-12-08 10:29:49.627 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [199]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: , responseText: . 
+2026-12-08 10:29:49.653 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [200]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: , responseText: . 
+2026-12-08 10:29:49.680 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [201]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: , responseText: . 
+2026-12-08 10:29:49.705 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [202]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: , responseText: . 
+2026-12-08 10:29:49.730 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [203]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: , responseText: . 
+2026-12-08 10:29:49.755 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [204]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: , responseText: . 
+2026-12-08 10:29:49.780 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [205]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: , responseText: . 
+2026-12-08 10:29:49.805 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [206]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: , responseText: . 
+2026-12-08 10:29:49.832 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [207]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: , responseText: . 
+2026-12-08 10:29:49.857 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [208]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: , responseText: . 
+2026-12-08 10:29:49.883 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [209]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: , responseText: . 
+2026-12-08 10:29:49.912 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [210]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: , responseText: . 
+2026-12-08 10:29:49.913 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [211]: URL: https://127.0.0.1:6969/client/profile/status, crc: , responseText: . 
+2026-12-08 10:29:49.913 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [212]: URL: https://127.0.0.1:6969/client/handbook/templates, crc: .  
+2026-12-08 10:29:50.215 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [212]: URL: https://127.0.0.1:6969/client/handbook/templates, crc: , responseText: . 
+2026-12-08 10:29:52.669 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [213]: URL: https://127.0.0.1:6969/client/builds/list, crc: .  
+2026-12-08 10:29:52.713 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [213]: URL: https://127.0.0.1:6969/client/builds/list, crc: , responseText: . 
+2026-12-08 10:29:56.013 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [214]: URL: https://127.0.0.1:6969/client/notifier/channel/create, crc: .  
+2026-12-08 10:29:56.013 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [215]: URL: https://127.0.0.1:6969/client/profile/status, crc: .  
+2026-12-08 10:29:56.013 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [216]: URL: https://127.0.0.1:6969/client/weather, crc: .  
+2026-12-08 10:29:56.013 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [217]: URL: https://127.0.0.1:6969/client/locale/kr, crc: .  
+2026-12-08 10:29:56.013 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [218]: URL: https://127.0.0.1:6969/client/locations, crc: .  
+2026-12-08 10:29:56.027 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [219]: URL: https://127.0.0.1:6969/client/hideout/areas, crc: .  
+2026-12-08 10:29:56.027 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [220]: URL: https://127.0.0.1:6969/client/hideout/qte/list, crc: .  
+2026-12-08 10:29:56.027 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [221]: URL: https://127.0.0.1:6969/client/hideout/settings, crc: .  
+2026-12-08 10:29:56.027 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [222]: URL: https://127.0.0.1:6969/client/hideout/production/recipes, crc: .  
+2026-12-08 10:29:56.027 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [223]: URL: https://127.0.0.1:6969/client/hideout/customization/offer/list, crc: .  
+2026-12-08 10:29:56.047 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [214]: URL: https://127.0.0.1:6969/client/notifier/channel/create, crc: , responseText: . 
+2026-12-08 10:29:56.071 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [216]: URL: https://127.0.0.1:6969/client/weather, crc: , responseText: . 
+2026-12-08 10:29:56.105 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [215]: URL: https://127.0.0.1:6969/client/profile/status, crc: , responseText: . 
+2026-12-08 10:29:57.953 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [218]: URL: https://127.0.0.1:6969/client/locations, crc: , responseText: . 
+2026-12-08 10:29:57.969 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [219]: URL: https://127.0.0.1:6969/client/hideout/areas, crc: , responseText: . 
+2026-12-08 10:29:57.994 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [220]: URL: https://127.0.0.1:6969/client/hideout/qte/list, crc: , responseText: . 
+2026-12-08 10:29:57.994 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [221]: URL: https://127.0.0.1:6969/client/hideout/settings, crc: , responseText: . 
+2026-12-08 10:29:58.009 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [222]: URL: https://127.0.0.1:6969/client/hideout/production/recipes, crc: , responseText: . 
+2026-12-08 10:29:58.029 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [223]: URL: https://127.0.0.1:6969/client/hideout/customization/offer/list, crc: , responseText: . 
+2026-12-08 10:29:58.227 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [217]: URL: https://127.0.0.1:6969/client/locale/kr, crc: , responseText: . 
+2026-12-08 10:30:03.969 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [224]: URL: https://127.0.0.1:6969/client/server/list, crc: .  
+2026-12-08 10:30:03.969 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [225]: URL: https://127.0.0.1:6969/client/match/group/current, crc: .  
+2026-12-08 10:30:03.969 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [226]: URL: https://127.0.0.1:6969/client/mail/dialog/list, crc: .  
+2026-12-08 10:30:03.969 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [227]: URL: https://127.0.0.1:6969/client/friend/list, crc: .  
+2026-12-08 10:30:03.969 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [228]: URL: https://127.0.0.1:6969/client/friend/request/list/inbox, crc: .  
+2026-12-08 10:30:03.969 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [229]: URL: https://127.0.0.1:6969/client/friend/request/list/outbox, crc: .  
+2026-12-08 10:30:03.969 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [230]: URL: https://127.0.0.1:6969/client/quest/list, crc: .  
+2026-12-08 10:30:04.002 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [224]: URL: https://127.0.0.1:6969/client/server/list, crc: , responseText: . 
+2026-12-08 10:30:04.002 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [225]: URL: https://127.0.0.1:6969/client/match/group/current, crc: , responseText: . 
+2026-12-08 10:30:04.002 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [226]: URL: https://127.0.0.1:6969/client/mail/dialog/list, crc: , responseText: . 
+2026-12-08 10:30:04.002 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [227]: URL: https://127.0.0.1:6969/client/friend/list, crc: , responseText: . 
+2026-12-08 10:30:04.002 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [228]: URL: https://127.0.0.1:6969/client/friend/request/list/inbox, crc: , responseText: . 
+2026-12-08 10:30:04.002 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [229]: URL: https://127.0.0.1:6969/client/friend/request/list/outbox, crc: , responseText: . 
+2026-12-08 10:30:05.435 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [230]: URL: https://127.0.0.1:6969/client/quest/list, crc: , responseText: . 
+2026-12-08 10:30:05.460 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [231]: URL: https://127.0.0.1:6969/client/achievement/statistic, crc: .  
+2026-12-08 10:30:05.460 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [231]: URL: https://127.0.0.1:6969/client/achievement/statistic, crc: , responseText: . 
+2026-12-08 10:30:05.460 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [232]: URL: https://127.0.0.1:6969/client/achievement/list, crc: .  
+2026-12-08 10:30:05.574 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [232]: URL: https://127.0.0.1:6969/client/achievement/list, crc: , responseText: . 
+2026-12-08 10:30:05.574 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [233]: URL: https://127.0.0.1:6969/client/repeatalbeQuests/activityPeriods, crc: .  
+2026-12-08 10:30:05.608 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [233]: URL: https://127.0.0.1:6969/client/repeatalbeQuests/activityPeriods, crc: , responseText: . 
+2026-12-08 10:30:05.623 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [234]: URL: https://127.0.0.1:6969/client/survey, crc: .  
+2026-12-08 10:30:05.636 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [234]: URL: https://127.0.0.1:6969/client/survey, crc: , responseText: . 
+2026-12-08 10:30:29.497 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [189]: URL: https://127.0.0.1:6969/client/dialogue, crc: , responseText: . 
+2026-12-08 10:32:17.760 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [235]: URL: https://127.0.0.1:6969/client/getMetricsConfig, crc: .  
+2026-12-08 10:32:17.789 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [235]: URL: https://127.0.0.1:6969/client/getMetricsConfig, crc: , responseText: . 
+2026-12-08 10:32:17.820 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [236]: URL: https://127.0.0.1:6969/client/raid/configuration, crc: .  
+2026-12-08 10:32:17.854 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [236]: URL: https://127.0.0.1:6969/client/raid/configuration, crc: , responseText: . 
+2026-12-08 10:32:17.854 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [237]: URL: https://127.0.0.1:6969/client/match/local/start, crc: .  
+2026-12-08 10:32:18.607 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [237]: URL: https://127.0.0.1:6969/client/match/local/start, crc: , responseText: . 
+2026-12-08 10:32:24.115 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [238]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:32:25.116 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [238]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:32:26.210 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [239]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:32:26.485 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [239]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:32:26.579 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [240]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:32:26.971 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [240]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:32:27.107 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [241]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:32:27.345 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [241]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:34:24.398 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [242]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: .  
+2026-12-08 10:34:24.626 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [242]: URL: https://127.0.0.1:6969/client/game/bot/generate, crc: , responseText: . 
+2026-12-08 10:36:44.448 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [243]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: .  
+2026-12-08 10:36:44.475 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [243]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: , responseText: . 
+2026-12-08 10:39:04.479 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [244]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: .  
+2026-12-08 10:39:04.498 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [244]: URL: https://127.0.0.1:6969/client/game/keepalive, crc: , responseText: . 
+2026-12-08 10:40:56.661 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [245]: URL: https://127.0.0.1:6969/client/match/local/end, crc: .  
+2026-12-08 10:40:56.706 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [245]: URL: https://127.0.0.1:6969/client/match/local/end, crc: , responseText: . 
+2026-12-08 10:41:03.620 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [246]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: .  
+2026-12-08 10:41:03.777 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [246]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: , responseText: . 
+2026-12-08 10:41:03.814 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [247]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [247]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: , responseText: . 
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [248]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [249]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [250]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [251]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [252]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [253]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [254]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [255]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [256]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [257]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [258]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [259]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [260]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [261]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [262]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [263]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [264]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [265]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [266]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: .  
+2026-12-08 10:41:03.836 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [267]: URL: https://127.0.0.1:6969/client/profile/status, crc: .  
+2026-12-08 10:41:04.064 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [249]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: , responseText: . 
+2026-12-08 10:41:04.064 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [248]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: , responseText: . 
+2026-12-08 10:41:04.081 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [250]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: , responseText: . 
+2026-12-08 10:41:04.081 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [251]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: , responseText: . 
+2026-12-08 10:41:04.118 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [253]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: , responseText: . 
+2026-12-08 10:41:04.118 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [252]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: , responseText: . 
+2026-12-08 10:41:04.153 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [254]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: , responseText: . 
+2026-12-08 10:41:04.153 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [255]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: , responseText: . 
+2026-12-08 10:41:04.185 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [256]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: , responseText: . 
+2026-12-08 10:41:04.185 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [257]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: , responseText: . 
+2026-12-08 10:41:04.220 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [258]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: , responseText: . 
+2026-12-08 10:41:04.220 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [259]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: , responseText: . 
+2026-12-08 10:41:04.258 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [260]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: , responseText: . 
+2026-12-08 10:41:04.258 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [261]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: , responseText: . 
+2026-12-08 10:41:04.293 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [263]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: , responseText: . 
+2026-12-08 10:41:04.293 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [262]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: , responseText: . 
+2026-12-08 10:41:04.326 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [264]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: , responseText: . 
+2026-12-08 10:41:04.326 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [267]: URL: https://127.0.0.1:6969/client/profile/status, crc: , responseText: . 
+2026-12-08 10:41:04.326 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [265]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: , responseText: . 
+2026-12-08 10:41:04.918 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [266]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: , responseText: . 
+2026-12-08 10:41:09.874 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [268]: URL: https://127.0.0.1:6969/client/items, crc: .  
+2026-12-08 10:41:17.460 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [268]: URL: https://127.0.0.1:6969/client/items, crc: , responseText: . 
+2026-12-08 10:41:17.460 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [269]: URL: https://127.0.0.1:6969/client/customization, crc: .  
+2026-12-08 10:41:17.460 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [271]: URL: https://127.0.0.1:6969/client/trading/api/traderSettings, crc: .  
+2026-12-08 10:41:17.460 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [272]: URL: https://127.0.0.1:6969/client/prestige/list, crc: .  
+2026-12-08 10:41:17.460 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [273]: URL: https://127.0.0.1:6969/client/settings, crc: .  
+2026-12-08 10:41:17.460 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [270]: URL: https://127.0.0.1:6969/client/globals, crc: .  
+2026-12-08 10:41:17.517 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [272]: URL: https://127.0.0.1:6969/client/prestige/list, crc: , responseText: . 
+2026-12-08 10:41:17.533 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [271]: URL: https://127.0.0.1:6969/client/trading/api/traderSettings, crc: , responseText: . 
+2026-12-08 10:41:17.570 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [273]: URL: https://127.0.0.1:6969/client/settings, crc: , responseText: . 
+2026-12-08 10:41:17.751 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [269]: URL: https://127.0.0.1:6969/client/customization, crc: , responseText: . 
+2026-12-08 10:41:17.751 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [274]: URL: https://127.0.0.1:6969/client/customization/storage, crc: .  
+2026-12-08 10:41:17.768 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [274]: URL: https://127.0.0.1:6969/client/customization/storage, crc: , responseText: . 
+2026-12-08 10:41:17.898 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [270]: URL: https://127.0.0.1:6969/client/globals, crc: , responseText: . 
+2026-12-08 10:41:17.898 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [276]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: .  
+2026-12-08 10:41:17.898 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [275]: URL: https://127.0.0.1:6969/client/dialogue, crc: .  
+2026-12-08 10:41:18.036 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [276]: URL: https://127.0.0.1:6969/client/game/profile/list, crc: , responseText: . 
+2026-12-08 10:41:18.045 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [277]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [277]: URL: https://127.0.0.1:6969/client/game/profile/select, crc: , responseText: . 
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [278]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [279]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [280]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [281]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [282]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [283]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [284]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [285]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [286]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [287]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [288]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [289]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [290]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [291]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [292]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [293]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [294]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [295]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [296]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: .  
+2026-12-08 10:41:18.059 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [297]: URL: https://127.0.0.1:6969/client/profile/status, crc: .  
+2026-12-08 10:41:18.244 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [278]: URL: https://127.0.0.1:6969/client/items/prices/54cb50c76803fa8b248b4571, crc: , responseText: . 
+2026-12-08 10:41:18.272 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [279]: URL: https://127.0.0.1:6969/client/items/prices/54cb57776803fa99248b456e, crc: , responseText: . 
+2026-12-08 10:41:18.301 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [280]: URL: https://127.0.0.1:6969/client/items/prices/579dc571d53a0658a154fbec, crc: , responseText: . 
+2026-12-08 10:41:18.328 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [281]: URL: https://127.0.0.1:6969/client/items/prices/58330581ace78e27b8b10cee, crc: , responseText: . 
+2026-12-08 10:41:18.354 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [282]: URL: https://127.0.0.1:6969/client/items/prices/5935c25fb3acc3127c3d8cd9, crc: , responseText: . 
+2026-12-08 10:41:18.381 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [283]: URL: https://127.0.0.1:6969/client/items/prices/5a7c2eca46aef81a7ca2145d, crc: , responseText: . 
+2026-12-08 10:41:18.408 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [284]: URL: https://127.0.0.1:6969/client/items/prices/5ac3b934156ae10c4430e83c, crc: , responseText: . 
+2026-12-08 10:41:18.432 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [285]: URL: https://127.0.0.1:6969/client/items/prices/5c0647fdd443bc2504c2d371, crc: , responseText: . 
+2026-12-08 10:41:18.457 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [286]: URL: https://127.0.0.1:6969/client/items/prices/638f541a29ffd1183d187f57, crc: , responseText: . 
+2026-12-08 10:41:18.483 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [287]: URL: https://127.0.0.1:6969/client/items/prices/656f0f98d80a697f855d34b1, crc: , responseText: . 
+2026-12-08 10:41:18.507 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [288]: URL: https://127.0.0.1:6969/client/items/prices/6617beeaa9cfa777ca915b7c, crc: , responseText: . 
+2026-12-08 10:41:18.535 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [289]: URL: https://127.0.0.1:6969/client/items/prices/668aaff35fd574b6dcc4a686, crc: , responseText: . 
+2026-12-08 10:41:18.560 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [290]: URL: https://127.0.0.1:6969/client/items/prices/66bf757f27d0b097db0acea5, crc: , responseText: . 
+2026-12-08 10:41:18.585 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [291]: URL: https://127.0.0.1:6969/client/items/prices/66f51f3a0000000000000a60, crc: , responseText: . 
+2026-12-08 10:41:18.611 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [292]: URL: https://127.0.0.1:6969/client/items/prices/6864e812f9fe664cb8b8e152, crc: , responseText: . 
+2026-12-08 10:41:18.638 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [293]: URL: https://127.0.0.1:6969/client/items/prices/699f89c757994beece5cf7e1, crc: , responseText: . 
+2026-12-08 10:41:18.665 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [294]: URL: https://127.0.0.1:6969/client/items/prices/69eccbae0764116786033c2e, crc: , responseText: . 
+2026-12-08 10:41:18.692 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [295]: URL: https://127.0.0.1:6969/client/items/prices/6a46d0015741594c414e4401, crc: , responseText: . 
+2026-12-08 10:41:18.718 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [296]: URL: https://127.0.0.1:6969/client/items/prices/bd3a8b28356d9c6509966546, crc: , responseText: . 
+2026-12-08 10:41:18.718 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [297]: URL: https://127.0.0.1:6969/client/profile/status, crc: , responseText: . 
+2026-12-08 10:41:18.718 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [298]: URL: https://127.0.0.1:6969/client/handbook/templates, crc: .  
+2026-12-08 10:41:18.884 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [298]: URL: https://127.0.0.1:6969/client/handbook/templates, crc: , responseText: . 
+2026-12-08 10:41:20.853 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [299]: URL: https://127.0.0.1:6969/client/builds/list, crc: .  
+2026-12-08 10:41:20.916 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [299]: URL: https://127.0.0.1:6969/client/builds/list, crc: , responseText: . 
+2026-12-08 10:41:25.045 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [300]: URL: https://127.0.0.1:6969/client/notifier/channel/create, crc: .  
+2026-12-08 10:41:25.045 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [301]: URL: https://127.0.0.1:6969/client/profile/status, crc: .  
+2026-12-08 10:41:25.045 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [302]: URL: https://127.0.0.1:6969/client/weather, crc: .  
+2026-12-08 10:41:25.045 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [303]: URL: https://127.0.0.1:6969/client/locale/kr, crc: .  
+2026-12-08 10:41:25.045 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [304]: URL: https://127.0.0.1:6969/client/locations, crc: .  
+2026-12-08 10:41:25.056 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [305]: URL: https://127.0.0.1:6969/client/hideout/areas, crc: .  
+2026-12-08 10:41:25.056 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [306]: URL: https://127.0.0.1:6969/client/hideout/qte/list, crc: .  
+2026-12-08 10:41:25.056 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [307]: URL: https://127.0.0.1:6969/client/hideout/settings, crc: .  
+2026-12-08 10:41:25.056 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [308]: URL: https://127.0.0.1:6969/client/hideout/production/recipes, crc: .  
+2026-12-08 10:41:25.056 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [309]: URL: https://127.0.0.1:6969/client/hideout/customization/offer/list, crc: .  
+2026-12-08 10:41:25.101 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [300]: URL: https://127.0.0.1:6969/client/notifier/channel/create, crc: , responseText: . 
+2026-12-08 10:41:25.101 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [301]: URL: https://127.0.0.1:6969/client/profile/status, crc: , responseText: . 
+2026-12-08 10:41:25.101 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [302]: URL: https://127.0.0.1:6969/client/weather, crc: , responseText: . 
+2026-12-08 10:41:30.256 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [304]: URL: https://127.0.0.1:6969/client/locations, crc: , responseText: . 
+2026-12-08 10:41:30.270 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [305]: URL: https://127.0.0.1:6969/client/hideout/areas, crc: , responseText: . 
+2026-12-08 10:41:30.294 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [306]: URL: https://127.0.0.1:6969/client/hideout/qte/list, crc: , responseText: . 
+2026-12-08 10:41:30.294 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [307]: URL: https://127.0.0.1:6969/client/hideout/settings, crc: , responseText: . 
+2026-12-08 10:41:30.311 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [308]: URL: https://127.0.0.1:6969/client/hideout/production/recipes, crc: , responseText: . 
+2026-12-08 10:41:30.330 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [309]: URL: https://127.0.0.1:6969/client/hideout/customization/offer/list, crc: , responseText: . 
+2026-12-08 10:41:30.532 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [303]: URL: https://127.0.0.1:6969/client/locale/kr, crc: , responseText: . 
+2026-12-08 10:41:36.469 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [310]: URL: https://127.0.0.1:6969/client/server/list, crc: .  
+2026-12-08 10:41:36.469 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [311]: URL: https://127.0.0.1:6969/client/match/group/current, crc: .  
+2026-12-08 10:41:36.469 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [312]: URL: https://127.0.0.1:6969/client/mail/dialog/list, crc: .  
+2026-12-08 10:41:36.469 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [313]: URL: https://127.0.0.1:6969/client/friend/list, crc: .  
+2026-12-08 10:41:36.469 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [314]: URL: https://127.0.0.1:6969/client/friend/request/list/inbox, crc: .  
+2026-12-08 10:41:36.469 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [315]: URL: https://127.0.0.1:6969/client/friend/request/list/outbox, crc: .  
+2026-12-08 10:41:36.469 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [316]: URL: https://127.0.0.1:6969/client/quest/list, crc: .  
+2026-12-08 10:41:36.500 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [310]: URL: https://127.0.0.1:6969/client/server/list, crc: , responseText: . 
+2026-12-08 10:41:36.500 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [311]: URL: https://127.0.0.1:6969/client/match/group/current, crc: , responseText: . 
+2026-12-08 10:41:36.500 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [312]: URL: https://127.0.0.1:6969/client/mail/dialog/list, crc: , responseText: . 
+2026-12-08 10:41:36.500 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [313]: URL: https://127.0.0.1:6969/client/friend/list, crc: , responseText: . 
+2026-12-08 10:41:36.500 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [314]: URL: https://127.0.0.1:6969/client/friend/request/list/inbox, crc: , responseText: . 
+2026-12-08 10:41:36.500 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [315]: URL: https://127.0.0.1:6969/client/friend/request/list/outbox, crc: , responseText: . 
+2026-12-08 10:41:37.962 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [316]: URL: https://127.0.0.1:6969/client/quest/list, crc: , responseText: . 
+2026-12-08 10:41:37.985 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [317]: URL: https://127.0.0.1:6969/client/achievement/statistic, crc: .  
+2026-12-08 10:41:37.996 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [317]: URL: https://127.0.0.1:6969/client/achievement/statistic, crc: , responseText: . 
+2026-12-08 10:41:37.996 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [318]: URL: https://127.0.0.1:6969/client/achievement/list, crc: .  
+2026-12-08 10:41:38.098 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [318]: URL: https://127.0.0.1:6969/client/achievement/list, crc: , responseText: . 
+2026-12-08 10:41:38.107 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [319]: URL: https://127.0.0.1:6969/client/repeatalbeQuests/activityPeriods, crc: .  
+2026-12-08 10:41:38.129 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [319]: URL: https://127.0.0.1:6969/client/repeatalbeQuests/activityPeriods, crc: , responseText: . 
+2026-12-08 10:41:38.144 +09:00|0.16.9.5.40743|Info|backend|---> Request HTTPS, id [320]: URL: https://127.0.0.1:6969/client/survey, crc: .  
+2026-12-08 10:41:38.154 +09:00|0.16.9.5.40743|Info|backend|<--- Response HTTPS, id [320]: URL: https://127.0.0.1:6969/client/survey, crc: , responseText: . 
