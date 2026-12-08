@@ -95,7 +95,9 @@
     if ($('leak-note')) $('leak-note').hidden = state.memoryMode !== 'leak'; if ($('analysis-note')) $('analysis-note').hidden = state.memoryMode !== 'analysis';
     document.querySelectorAll('[data-timing]').forEach(el => { el.textContent = t('gameTimingOn'); });
     document.querySelectorAll('[data-server-summary]').forEach(el => { el.textContent = t({ recommended:'serverSummaryRecommended', off:'serverSummaryOff', custom:'serverSummaryCustom' }[state.serverLevel]); });
-    if ($('server-connection')) $('server-connection').textContent = (state.serverStatus || '') + (state.serverResult ? '\n' + state.serverResult : '');
+    // 1.3.1: 게임 언어가 아니라 웹에서 고른 언어로(옛 게임 DLL이면 serverStatus 그대로).
+    const serverLine = (I.language() === 'en' ? state.serverStatusEn : state.serverStatusKo) || state.serverStatus || '';
+    if ($('server-connection')) $('server-connection').textContent = serverLine + (state.serverResult ? '\n' + state.serverResult : '');
     document.querySelectorAll('[data-shortcut-value]').forEach(el => { el.textContent = read(shortcut) || t('noKey'); });
     document.querySelectorAll('[data-i18n="modeCost"]').forEach((el,i) => { el.dataset.measure = ['game','check','analysis','leak','off'][i]; });
     document.querySelectorAll('[data-i18n="gfxEffect"]').forEach((el,i) => { el.dataset.measure = ['light','more','most'][i]; });

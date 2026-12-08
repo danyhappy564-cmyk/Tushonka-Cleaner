@@ -288,15 +288,22 @@ internal sealed class ServerSettingsMenu
     internal bool Connected => _loaded && _error is null;
 
     /// <summary>Status lines in the current language (built when read, so a language switch shows at once).</summary>
-    internal string StatusText =>
-        _error is not null
+    internal string StatusText => StatusTextIn(En);
+
+    /// <summary>Status lines in a given language. 1.3.1: the web page picks its own language, so it asks for both
+    /// (before, an English web page still showed this line in Korean when the game language was Korean).</summary>
+    internal string StatusTextIn(bool en)
+    {
+        string T(string korean, string english) => en ? english : korean;
+        return _error is not null
             ? _missing
-                ? L("서버에 CompoundingPerf 서버 모드(2.2.0 이상)가 없습니다 — 이 F12 화면은 서버 모드와 같이 써야 합니다 (5분마다 다시 확인, '서버에서 다시 읽기'로 바로 확인)",
+                ? T("서버에 CompoundingPerf 서버 모드(2.2.0 이상)가 없습니다 — 이 F12 화면은 서버 모드와 같이 써야 합니다 (5분마다 다시 확인, '서버에서 다시 읽기'로 바로 확인)",
                     "The server has no CompoundingPerf server mod (2.2.0 or newer) — this F12 page needs it (checking again every 5 min; 'Read again from the server' checks now)")
-                : L($"서버 연결 실패: {_error} — {RetrySeconds:0}초 뒤 다시 시도", $"could not reach the server: {_error} — retrying in {RetrySeconds:0} s")
+                : T($"서버 연결 실패: {_error} — {RetrySeconds:0}초 뒤 다시 시도", $"could not reach the server: {_error} — retrying in {RetrySeconds:0} s")
             : _lastReply is null
-                ? L("서버에 연결하는 중…", "connecting to the server…")
-                : BuildStatus(_lastReply);
+                ? T("서버에 연결하는 중…", "connecting to the server…")
+                : BuildStatus(_lastReply, en);
+    }
 
     internal string LastResult => _lastResult;
 
@@ -416,8 +423,9 @@ internal sealed class ServerSettingsMenu
         }
     }
 
-    private static string BuildStatus(ServerSettingsResponse reply)
+    private static string BuildStatus(ServerSettingsResponse reply, bool en)
     {
+        string L(string korean, string english) => en ? english : korean;
         var sb = new StringBuilder();
         sb.Append(L($"연결됨 · 서버 모드 {reply.ServerVersion} · 서버 메모리 {reply.ProcessMb:N0} MB (GC 사용 {reply.CommittedMb:N0} MB)",
                     $"connected · server mod {reply.ServerVersion} · server memory {reply.ProcessMb:N0} MB (GC {reply.CommittedMb:N0} MB)"));

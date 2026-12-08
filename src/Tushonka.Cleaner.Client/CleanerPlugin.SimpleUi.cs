@@ -151,6 +151,7 @@ namespace Tushonka.Cleaner.Client
             resolvedLanguage = Loc.En ? "en" : "ko",
             serverReady = CompoundingPerfReady, serverConnected = _performance.Connected,
             serverStatus = _performance.Status, serverResult = _performance.LastResult,
+            serverStatusKo = _performance.StatusIn(false), serverStatusEn = _performance.StatusIn(true),
             memoryAvailable = _ramEnabled, graphicsAvailable = !_conflicts.Graphics,
             onboardingDone = _onboardingDone?.Value ?? false,
             daOwners = DarkarchonOwnerNotes(),

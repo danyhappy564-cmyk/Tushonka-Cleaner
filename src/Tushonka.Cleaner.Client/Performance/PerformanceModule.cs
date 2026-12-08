@@ -33,6 +33,8 @@ internal sealed class PerformanceModule
     internal void AddSettings(IEnumerable<ConfigEntryBase> entries) => Settings = Settings.Concat(entries).ToArray();
     internal bool Connected => _menu?.Connected ?? false;
     internal string Status => _menu?.StatusText ?? "";
+    /// <summary>1.3.1: 웹은 자기 언어를 고르므로 상태 줄을 언어별로 따로 줍니다.</summary>
+    internal string StatusIn(bool en) => _menu?.StatusTextIn(en) ?? "";
     internal string LastResult => _menu?.LastResult ?? "";
     internal void Refresh() => _menu?.RequestRefresh();
     internal void SetLanguage(string language) => _menu?.SetLanguage(language);
