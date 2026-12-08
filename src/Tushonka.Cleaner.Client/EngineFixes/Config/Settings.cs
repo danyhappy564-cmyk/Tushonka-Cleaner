@@ -1,8 +1,9 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4595b74 Client/Config/Settings.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes ab82af7 Client/Config/Settings.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using BepInEx.Configuration;
+using Tushonka.Cleaner.Client.EngineFixes.Systems;
 using Unity.Jobs.LowLevel.Unsafe;
 
 namespace Tushonka.Cleaner.Client.EngineFixes.Config;
@@ -33,6 +34,7 @@ internal static partial class Settings
 
     // Section 2: Visibility, Lighting, and Shadows
     public static ConfigEntry<bool> EnableCullingAndShadows = null!;
+    public static ConfigEntry<CullerWarmupMode> CullerWarmupMode = null!;
     public static ConfigEntry<bool> StaticLodCull = null!;
     public static ConfigEntry<bool> OptimizeCullingManager = null!;
     public static ConfigEntry<bool> OptimizeLightSystems = null!;
@@ -225,6 +227,16 @@ internal static partial class Settings
             + "Safety: High (nearby visuals, shadows, and zoomed scopes stay intact). Default: ON. Recommended: Keep ON.",
             100);
 
+        CullerWarmupMode = BindStandard(config, SectionCulling,
+            "Raid-start optimization aggressiveness (initial deliberate lags)", Systems.CullerWarmupMode.Aggressive,
+            "Controls how aggressively EngineFixes pre-caches its one-time distant detail and shadow optimizations right after spawning into a raid.\n"
+            + "Aggressive (default): Front-loads pre-caching into the first ~5-8 seconds of the raid (2 s delay, 5 ms build slices, denser initial shadow pass) so full FPS kicks in before you leave spawn; automatically drops to smooth pacing for the rest of the raid.\n"
+            + "Balanced: Spreads pre-caching over ~9-14 seconds (5 s delay, 2.5 ms slices) for gentler spawn frames.\n"
+            + "Smooth: Delays pre-caching to 8 s with very light 1.5 ms slices (~15-24 s settle) if you want the smoothest possible first few seconds on maps like Factory.\n"
+            + "Impact: Only affects the one-time raid-start pre-cache; steady-state raid FPS is identical across all modes.\n"
+            + "Safety: Lossless. Default: Aggressive. Recommended: Aggressive (or Smooth for instant-spawn Factory runs).",
+            95);
+
         StaticLodCull = BindAdvanced(config, SectionCulling,
             "Skip detail updates for distant and off-screen objects", true /* Tushonka 1.3.0: on — passed 12-07 per-feature check (no map worse than -1%, 42-min bot raid clean); original default true */,
             "Organizes static map objects (buildings, cars, furniture) into a map grid and tells Unity to skip per-frame detail checks for objects behind you or far past your view/shadow range.\n"
@@ -339,10 +351,10 @@ internal static partial class Settings
 
         MipStreamingUseDxgiBudget = BindAdvanced(config, SectionRendering,
             "MipStreaming use live DXGI VRAM budget", true,
-            "Queries Windows DXGI 1.4 once per second for live OS VRAM budget so auto-sizing adapts when other apps (browser, OBS, Discord) use VRAM and scales properly on integrated/UMA handhelds.\n"
-            + "What to know: Automatically skipped whenever Manual GPU memory budget is > 0. Turn OFF if running under Linux/Wine/Proton/DXVK or an overlay hook (ReShade/RTSS/Special K) that reports unusual DXGI VRAM values - EngineFixes will cleanly use an 80% physical VRAM ceiling instead.\n"
+            "Queries Windows DXGI 1.4 once per second for your live OS VRAM budget so auto-sizing adapts when other apps (browser, OBS, Discord) use VRAM and scales properly on integrated/UMA handhelds.\n"
+            + "What to know: Automatically skipped whenever Manual GPU memory budget is > 0. Turn OFF if textures stay blurry or pop in on Linux/Wine/Proton/DXVK or with overlays (ReShade/RTSS/Special K) - EngineFixes will cleanly use an 80% physical VRAM ceiling instead. Live budget numbers are logged to BepInEx/LogOutput.log on activation and every 5 minutes.\n"
             + "Impact: Prevents VRAM oversubscription on Windows; zero polling overhead when OFF.\n"
-            + "Safety: High (live-switchable). Default: ON. Recommended: Keep ON (turn OFF only if DXGI misreports VRAM).",
+            + "Safety: High (live-switchable). Default: ON. Recommended: Keep ON (turn OFF if Linux/overlay misreports VRAM).",
             63);
 
         MipStreamingVramBudgetPercent = BindAdvanced(config, SectionRendering,
@@ -459,7 +471,7 @@ internal static partial class Settings
 
         EnablePhysicsAndMovement = BindStandard(config, SectionPhysics,
             "Enable physics and movement fixes", true,
-            "Master switch for collision grid improvements, dead bot collider cleanup, vaulting scan fixes, and distant shell physics culling (Cap raid physics simulation at 60 Hz below is an independent toggle).\n"
+            "Master switch for collision grid improvements, dead bot collider cleanup, vaulting scan fixes, and distant shell physics culling (Cap raid physics simulation at 60 Hz below is an independent opt-in toggle).\n"
             + "Impact: CPU (noticeable savings in heavy bot raids and high-FPS movement).\n"
             + "Safety: High (strictly preserves gameplay feel; auto-disables individual sub-fixes if incompatible mods are detected).\n"
             + "Default: ON. Recommended: Keep ON.",
@@ -467,7 +479,7 @@ internal static partial class Settings
 
         CapRaidPhysics60Hz = BindStandard(config, SectionPhysics,
             "Cap raid physics simulation at 60 Hz", false /* Tushonka 1.3.0: off like the original — 12-07 measurements showed no gain beyond noise (user decision 12-07) */,
-            "Vanilla runs raid movement and physics steps on every single rendered frame (so at 150 FPS, physics steps 150 times per second instead of 60). Turning this ON caps raid physics to a steady 60 steps per second whenever FPS is above 60, and passes straight through below 60 FPS.\n"
+            "Does NOT cap your FPS. Vanilla runs raid movement and physics steps on every single rendered frame (so at 150 FPS, physics steps 150 times per second instead of 60). Turning this ON limits raid physics to a steady 60 steps per second whenever FPS is above 60, and passes straight through below 60 FPS.\n"
             + "Impact: CPU (meaningful FPS boost if you play above 90-100+ FPS).\n"
             + "What to know: Left OFF by default (as in the original EngineFixes) because players on high-refresh monitors can sometimes perceive subtle differences in physics feel when stepping at 60 Hz vs frame rate. In Tushonka 1.3.0 automated raids without bots the gain stayed within measurement noise.\n"
             + "Safety: Medium-High (live-switchable, no slow-motion or hitch exploits). Default: OFF. Recommended: Try ON if you play above 90 FPS and want extra CPU headroom.",

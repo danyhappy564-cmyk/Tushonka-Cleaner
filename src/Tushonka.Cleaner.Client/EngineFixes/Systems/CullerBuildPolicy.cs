@@ -1,9 +1,53 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4595b74 Client/Systems/CullerBuildPolicy.cs; namespace renamed for Tushonka Cleaner, logic unchanged.
+// From odt1/SPT-EngineFixes ab82af7 Client/Systems/CullerBuildPolicy.cs; namespace renamed for Tushonka Cleaner, logic unchanged.
 #nullable enable
 using System.Runtime.CompilerServices;
 
 namespace Tushonka.Cleaner.Client.EngineFixes.Systems;
+
+/// <summary>
+/// Controls how aggressively raid-start LOD and shadow spatial indexes build and perform their
+/// initial one-shot proxy drain right after spawning. Mid-raid culling and post-ShowAll() recovery
+/// always use smooth pacing once the initial raid-start drain finishes.
+/// </summary>
+public enum CullerWarmupMode
+{
+    Aggressive = 0,
+    Balanced = 1,
+    Smooth = 2,
+}
+
+/// <summary>
+/// Resolved timing and hybrid disable-budget parameters for a <see cref="CullerWarmupMode"/>.
+/// </summary>
+public readonly struct CullerWarmupProfile
+{
+    public float BuildDelaySeconds { get; }
+    public float ShadowBuildForceCapSeconds { get; }
+    public double BuildSliceMs { get; }
+    public int InitialDisableBudget { get; }
+    public double InitialDisableBudgetMs { get; }
+    public int SteadyDisableBudget { get; }
+    public double SteadyDisableBudgetMs { get; }
+
+    public CullerWarmupProfile(
+        float buildDelaySeconds,
+        float shadowBuildForceCapSeconds,
+        double buildSliceMs,
+        int initialDisableBudget,
+        double initialDisableBudgetMs,
+        int steadyDisableBudget,
+        double steadyDisableBudgetMs)
+    {
+        BuildDelaySeconds = buildDelaySeconds;
+        ShadowBuildForceCapSeconds = shadowBuildForceCapSeconds;
+        BuildSliceMs = buildSliceMs;
+        InitialDisableBudget = initialDisableBudget;
+        InitialDisableBudgetMs = initialDisableBudgetMs;
+        SteadyDisableBudget = steadyDisableBudget;
+        SteadyDisableBudgetMs = steadyDisableBudgetMs;
+    }
+}
 
 /// <summary>
 /// Pure C# scheduling, cache-TTL, scene-hierarchy expansion, and sorted cell split policy
@@ -12,10 +56,48 @@ namespace Tushonka.Cleaner.Client.EngineFixes.Systems;
 /// </summary>
 public static class CullerBuildPolicy
 {
+    public const float ShadowBuildDeferralWindowSeconds = 15f;
     public const float SharedCacheTtlSeconds = 20f;
+    public const int DisableBudgetPollMask = 15;
     public const int MaxSceneExpandDepth = 4;
     public const int Depth2ExpandChildThreshold = 8;
     public const int Depth3ExpandChildThreshold = 32;
+
+    /// <summary>
+    /// Returns the timing and hybrid disable-budget profile for <paramref name="mode"/>.
+    /// Unknown enum values fall back safely to <see cref="CullerWarmupMode.Aggressive"/>.
+    /// Every profile enforces a 15 s force-cap deferral window (5 s below <see cref="SharedCacheTtlSeconds"/>).
+    /// </summary>
+    public static CullerWarmupProfile GetWarmupProfile(CullerWarmupMode mode)
+    {
+        return mode switch
+        {
+            CullerWarmupMode.Balanced => new CullerWarmupProfile(
+                buildDelaySeconds: 5f,
+                shadowBuildForceCapSeconds: 5f + ShadowBuildDeferralWindowSeconds,
+                buildSliceMs: 2.5,
+                initialDisableBudget: 350,
+                initialDisableBudgetMs: 1.5,
+                steadyDisableBudget: 350,
+                steadyDisableBudgetMs: 1.5),
+            CullerWarmupMode.Smooth => new CullerWarmupProfile(
+                buildDelaySeconds: 8f,
+                shadowBuildForceCapSeconds: 8f + ShadowBuildDeferralWindowSeconds,
+                buildSliceMs: 1.5,
+                initialDisableBudget: 200,
+                initialDisableBudgetMs: 1.0,
+                steadyDisableBudget: 200,
+                steadyDisableBudgetMs: 1.0),
+            _ => new CullerWarmupProfile(
+                buildDelaySeconds: 2f,
+                shadowBuildForceCapSeconds: 2f + ShadowBuildDeferralWindowSeconds,
+                buildSliceMs: 5.0,
+                initialDisableBudget: 750,
+                initialDisableBudgetMs: 3.0,
+                steadyDisableBudget: 350,
+                steadyDisableBudgetMs: 1.5),
+        };
+    }
 
     /// <summary>
     /// Decides whether a scene Transform at the given depth should be expanded into its direct
@@ -82,6 +164,28 @@ public static class CullerBuildPolicy
 
         float elapsed = nowSec - storedAtSec;
         return elapsed < 0f || elapsed >= ttlSec;
+    }
+
+    /// <summary>
+    /// Evaluates the hybrid count + wall-clock disable budget used by <c>ShadowCasterCuller.Step</c>
+    /// inside <c>Camera.onPreCull</c>. Stops immediately once the per-frame count cap is reached, or
+    /// on every 16th disable once elapsed ticks hit <paramref name="maxTicks"/>, keeping fast CPUs
+    /// at full throughput while preventing frame-time spikes on slower CPUs or heavy frames.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool ShouldStopDisableBudget(
+        int remainingCount,
+        int disabledCount,
+        long elapsedTicks,
+        long maxTicks)
+    {
+        if (remainingCount <= 0)
+            return true;
+
+        return maxTicks > 0
+            && disabledCount > 0
+            && (disabledCount & DisableBudgetPollMask) == 0
+            && elapsedTicks >= maxTicks;
     }
 
     /// <summary>

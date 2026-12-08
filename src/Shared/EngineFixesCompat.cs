@@ -11,7 +11,7 @@ public enum EfBlock { None, Smoothie, OtherMod, TushonkaExisting, FikaHeadless, 
 public enum TextureStreamingOwner { EngineFixes = 0, TushonkaL2 = 1 }
 
 /// <summary>
-/// odt1 SPT-EngineFixes(MIT, 0.26.0 = 4595b74, 12-08 갱신(1.3.1), 1.3.0 판 0.21.4 = 1a728fe. 처음 가져온 판 0.21.1 = 4da876a)에서 가져온 기능의 담당을 정하는 순수 로직입니다(1.3.0).
+/// odt1 SPT-EngineFixes(MIT, 0.26.1 = ab82af7, 12-08 갱신(1.3.2), 1.3.1 판 0.26.0 = 4595b74, 1.3.0 판 0.21.4 = 1a728fe. 처음 가져온 판 0.21.1 = 4da876a)에서 가져온 기능의 담당을 정하는 순수 로직입니다(1.3.0).
 /// 기능 id는 <c>E&lt;n&gt;.&lt;원작 키&gt;</c>, 원작 한 키 안의 일부는 <c>.Laser</c>·<c>.Extrusion</c>·<c>.Airdrop</c>처럼 하위 id.
 /// 표의 근거는 지식 저장소 projects/Tushonka-Cleaner/COMPAT-1.3.0-enginefixes.md.
 /// </summary>

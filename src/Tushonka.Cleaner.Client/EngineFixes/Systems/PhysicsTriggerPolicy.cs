@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4595b74 Client/Systems/PhysicsTriggerPolicy.cs; namespace renamed for Tushonka Cleaner, logic unchanged.
+// From odt1/SPT-EngineFixes ab82af7 Client/Systems/PhysicsTriggerPolicy.cs; namespace renamed for Tushonka Cleaner, logic unchanged.
 #nullable enable
 using System;
 using System.Reflection;
@@ -82,8 +82,23 @@ internal static class PhysicsTriggerPolicy
         Func<Type, bool>? isAuditedBaseType,
         out bool inspectionFailed)
     {
+        return DeclaresUnityTriggerCallback(type, monoBehaviourBaseType, colliderType, isAuditedBaseType, null, out inspectionFailed);
+    }
+
+    public static bool DeclaresUnityTriggerCallback(
+        Type? type,
+        Type monoBehaviourBaseType,
+        Type? colliderType,
+        Func<Type, bool>? isAuditedBaseType,
+        string? assemblyNameOverride,
+        out bool inspectionFailed)
+    {
         inspectionFailed = false;
         if (type == null || type.IsInterface || type == monoBehaviourBaseType)
+            return false;
+
+        string? assemblyName = assemblyNameOverride ?? GetAssemblyNameSafe(type);
+        if (IsKnownSafeLibraryTriggerType(assemblyName, type.FullName))
             return false;
 
         try
@@ -168,6 +183,76 @@ internal static class PhysicsTriggerPolicy
         }
 
         return HasUnityTriggerSignature(mi, colliderType);
+    }
+
+    /// <summary>
+    /// Returns true strictly for the 3 audited sealed UniTask 3D trigger adapter MonoBehaviours
+    /// inside <c>UniTask.dll</c> (bundled by <c>UnityToolkit</c>) whose mere presence as an unused
+    /// utility dependency must not disable <c>SkipUnusedHitTriggers</c>. Actual third-party mod
+    /// consumers (which use these sealed types via composition, e.g. <c>GetAsyncTriggerEnterTrigger()</c>
+    /// or <c>AddComponent&lt;AsyncTriggerEnterTrigger&gt;()</c>) are detected separately by scanning
+    /// non-<c>UniTask</c> plugin assemblies' PE <c>TypeRef</c>/<c>MemberRef</c> tables via
+    /// <see cref="IsUniTaskTriggerTypeReference"/> and <see cref="IsUniTaskTriggerMemberReference"/>,
+    /// and ILRepacked copies embedded inside another assembly fail the assembly-name check.
+    /// </summary>
+    public static bool IsKnownSafeLibraryTriggerType(string? assemblyName, string? typeFullName)
+    {
+        if (!string.Equals(assemblyName, "UniTask", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrEmpty(typeFullName))
+        {
+            return false;
+        }
+
+        return string.Equals(typeFullName, "Cysharp.Threading.Tasks.Triggers.AsyncTriggerEnterTrigger", StringComparison.Ordinal)
+            || string.Equals(typeFullName, "Cysharp.Threading.Tasks.Triggers.AsyncTriggerStayTrigger", StringComparison.Ordinal)
+            || string.Equals(typeFullName, "Cysharp.Threading.Tasks.Triggers.AsyncTriggerExitTrigger", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Returns true if a third-party plugin assembly's PE <c>TypeRef</c> references any of
+    /// UniTask's 3D trigger adapter components or handler interfaces, indicating active runtime
+    /// composition usage that requires preserving Layer 16/13 trigger callbacks.
+    /// </summary>
+    public static bool IsUniTaskTriggerTypeReference(string? typeFullName)
+    {
+        if (string.IsNullOrEmpty(typeFullName))
+            return false;
+
+        return string.Equals(typeFullName, "Cysharp.Threading.Tasks.Triggers.AsyncTriggerEnterTrigger", StringComparison.Ordinal)
+            || string.Equals(typeFullName, "Cysharp.Threading.Tasks.Triggers.AsyncTriggerStayTrigger", StringComparison.Ordinal)
+            || string.Equals(typeFullName, "Cysharp.Threading.Tasks.Triggers.AsyncTriggerExitTrigger", StringComparison.Ordinal)
+            || string.Equals(typeFullName, "Cysharp.Threading.Tasks.Triggers.IAsyncOnTriggerEnterHandler", StringComparison.Ordinal)
+            || string.Equals(typeFullName, "Cysharp.Threading.Tasks.Triggers.IAsyncOnTriggerStayHandler", StringComparison.Ordinal)
+            || string.Equals(typeFullName, "Cysharp.Threading.Tasks.Triggers.IAsyncOnTriggerExitHandler", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Returns true if a third-party plugin assembly's PE <c>MemberRef</c> calls any of
+    /// <c>AsyncTriggerExtensions</c>'s 3D trigger attachment helpers.
+    /// </summary>
+    public static bool IsUniTaskTriggerMemberReference(string? declaringTypeFullName, string? memberName)
+    {
+        if (!string.Equals(declaringTypeFullName, "Cysharp.Threading.Tasks.Triggers.AsyncTriggerExtensions", StringComparison.Ordinal)
+            || string.IsNullOrEmpty(memberName))
+        {
+            return false;
+        }
+
+        return string.Equals(memberName, "GetAsyncTriggerEnterTrigger", StringComparison.Ordinal)
+            || string.Equals(memberName, "GetAsyncTriggerStayTrigger", StringComparison.Ordinal)
+            || string.Equals(memberName, "GetAsyncTriggerExitTrigger", StringComparison.Ordinal);
+    }
+
+    private static string? GetAssemblyNameSafe(Type type)
+    {
+        try
+        {
+            return type.Assembly?.GetName()?.Name;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>

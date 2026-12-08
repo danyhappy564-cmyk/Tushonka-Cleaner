@@ -40,7 +40,7 @@
   - **Original Link:** https://github.com/rootdarkarchon
   - **License:** MIT (included with permission, 1.2.0)
 - **Original Author:** ODT (odt1)
-  - **Original Repository:** SPT-EngineFixes 0.26.0
+  - **Original Repository:** SPT-EngineFixes 0.26.1
   - **Original Link:** https://github.com/odt1/SPT-EngineFixes
   - **License:** MIT (1.3.0)
   - **Note:** 원작 README에 따르면 여러 착상은 morphox님의 Smoothie(https://sp-mod.com/mod/3132/smoothie)에서 시작되었습니다.
@@ -57,7 +57,7 @@
 
 ## 변경 이력
 
-전체 변경 이력 20개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-002.md`](changelog/CHANGELOG-002.md)). 릴리즈별 요약은 [Releases](../../releases).
+전체 변경 이력 21개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-003.md`](changelog/CHANGELOG-003.md)). 릴리즈별 요약은 [Releases](../../releases).
 
 ## 포함 기능
 
@@ -74,7 +74,7 @@
   - FuckTheseOptics 0.4.3의 남은 조준경 카메라 끄기 하나(13번 분류). 1.2.1부터 PiP-Disabler가 켜져 있는 동안에는 쉽니다(그 모드가 조준경 카메라를 직접 관리하며, 같이 돌면 조준 화면이 돌리는 방향을 따라오지 못했습니다).
   - **원작 모드를 같이 깔아도 됩니다.** 원작이 깔려 있으면 겹치는 기능은 원작이 맡고, 투숀카 쪽은 그 기능을 아예 설치하지 않으며 F12·웹 스위치를 잠급니다. FuckThisCulling·FuckThisJIT도 같이 써도 됩니다. FuckThisCulling의 네이티브 CullingManager 상태 거울이나 그 측정·로그 옵션을 켜면, 투숀카의 "보이는지·조명 거리 판정 빠르게"가 그동안 알아서 비켜 줍니다.
   - **다른 그래픽 모드와도 함께 쓸 수 있습니다.** Amands's Graphics, CloudSix, FogSix, POMSix, AOSix, ReflectSix, TraceSix, Project Refresh의 코드를 확인했습니다. 겹치는 곳은 TraceSix와 먼 그림자 수정 하나라 그 기능만 꺼집니다. 스트리트 유리 가림은 Project Refresh가 바꾼 창문 셰이더도 유리로 알아봅니다. 웹 설정의 **'감지한 다른 모드'** 칸(빠른 설정·서버·그래픽 탭)에 깔려 있는 원작·그래픽 모드와, 그 때문에 꺼지거나 넘어간 기능이 표시됩니다.
-- **ODT(odt1)님의 SPT-EngineFixes를 넣었습니다(1.3.0부터, 1.3.1에서 0.26.0으로 갱신, MIT).** 원작 코드를 이름공간만 바꿔 그대로 옮겼고, 네이티브 DLL은 원작 C 코드를 그대로 다시 빌드했습니다. F12·웹의 E1~E7 분류(20~26번)에 있습니다.
+- **ODT(odt1)님의 SPT-EngineFixes를 넣었습니다(1.3.0부터, 1.3.2에서 0.26.1로 갱신, MIT).** 원작 코드를 이름공간만 바꿔 그대로 옮겼고, 네이티브 DLL은 원작 C 코드를 그대로 다시 빌드했습니다. F12·웹의 E1~E7 분류(20~26번)에 있습니다.
   - E1 엔진 핵심(네이티브), E2 가시성·조명·그림자, E3 그래픽·레이드 버그 수정, E4 물리·이동, E5 메모리·끊김, E6 메뉴·창고·상인, E7 문제 해결.
   - 게임 엔진·맵 전체에 손대는 8개는 기능마다 따로 재서 정했습니다. 6개는 어느 맵도 1%보다 느려지지 않고 봇 자동 레이드 42분에서 오류·멈춤이 없어 기본 켬입니다. **레이드 물리 60Hz 제한**은 시험은 통과했지만 이득이 측정 오차 안이라 원작처럼 기본 끔입니다(90fps 넘게 쓰면 켜 볼 수 있습니다). **레이드 중 GC 멈춤**만 RAM 크기에 따라 결과가 달라 **(실험)** 표시와 함께 기본 꺼짐입니다. 나머지는 원작 기본값을 따릅니다.
   - **원작 EngineFixes를 같이 깔아도 됩니다.** 원작이 깔려 있으면 E 기능은 하나도 설치하지 않고 원작에 맡기며, F12·웹 스위치를 잠급니다. 원작에서 켜 둔 같은 일(에어드랍 물리·꺼진 충돌체·텍스처 스트리밍·먼 그림자 멈춤·화면 효과 건너뛰기)은 투숀카 기존 기능도 원작에 넘겨 두 번 고치지 않습니다.

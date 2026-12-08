@@ -163,7 +163,10 @@ internal static class RaidFixes
             }
         }
 
-        if (RuntimeGate.IsRaidFeatureOn(Settings.EnableRenderingAndRaidFixes, Settings.SortOpaqueByMaterial))
+        if (RuntimeGate.IsRaidFeatureOn(
+            Settings.EnableRenderingAndRaidFixes,
+            Settings.SortOpaqueByMaterial,
+            Settings.SortOpaqueByMaterial.Value /* Tushonka: kept bool key (true = original CPU) so 1.3.x cfg values carry over */))
         {
             EnsureOpaqueSortApplied();
         }
@@ -1149,7 +1152,10 @@ internal static class RaidFixes
     {
         if (RuntimeGate.InRaid
             && !RuntimeGate.InHideout
-            && RuntimeGate.IsRaidFeatureOn(Settings.EnableRenderingAndRaidFixes, Settings.SortOpaqueByMaterial))
+            && RuntimeGate.IsRaidFeatureOn(
+                Settings.EnableRenderingAndRaidFixes,
+                Settings.SortOpaqueByMaterial,
+                Settings.SortOpaqueByMaterial.Value /* Tushonka: kept bool key (true = original CPU) so 1.3.x cfg values carry over */))
         {
             EnsureOpaqueSortApplied();
         }

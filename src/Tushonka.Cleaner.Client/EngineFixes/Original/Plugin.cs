@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4595b74 Client/Plugin.cs; namespace renamed for Tushonka Cleaner, logic unchanged.
+// From odt1/SPT-EngineFixes ab82af7 Client/Plugin.cs; namespace renamed for Tushonka Cleaner, logic unchanged.
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -284,6 +284,7 @@ internal sealed class Plugin : MonoBehaviour
         RuntimeGate.MarkUnavailable(Settings.FastUnityShaderProps, reason);
         RuntimeGate.MarkUnavailable(Settings.FastUnityLightLoops, reason);
         RuntimeGate.MarkUnavailable(Settings.FastUnityMipStreaming, reason);
+        RuntimeGate.MarkUnavailable(Settings.CullerWarmupMode, reason);
         RuntimeGate.MarkUnavailable(Settings.StaticLodCull, reason);
         RuntimeGate.MarkUnavailable(Settings.OptimizeLightSystems, reason);
         RuntimeGate.MarkUnavailable(Settings.CullShadowProxies, reason);

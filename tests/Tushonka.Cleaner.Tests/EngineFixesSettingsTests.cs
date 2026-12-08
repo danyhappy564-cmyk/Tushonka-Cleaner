@@ -39,7 +39,7 @@ public class EngineFixesSettingsTests
     public void New_ef026_keys_have_korean_and_english_text()
     {
         var keys = Keys();
-        Assert.Equal(70, keys.Count);
+        Assert.Equal(71, keys.Count); // 1.3.2: 원작 0.26.1 CullerWarmupMode
         foreach (var f in new[] { "FastUnityMipStreaming", "MipStreamingUseDxgiBudget", "MipStreamingRetainUnusedMips", "FixGpuDrivenMipStreaming", "MainCameraMipBiasOffset" })
             Assert.Contains(keys, k => k.Field == f);
         var texts = File.ReadAllText(Path.Combine(Ef, "EngineFixesTexts.cs"));

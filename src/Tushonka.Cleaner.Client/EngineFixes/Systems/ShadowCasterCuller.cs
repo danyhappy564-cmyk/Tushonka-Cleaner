@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4595b74 Client/Systems/ShadowCasterCuller.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes ab82af7 Client/Systems/ShadowCasterCuller.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -40,10 +40,6 @@ namespace Tushonka.Cleaner.Client.EngineFixes.Systems;
 internal static class ShadowCasterCuller
 {
     private const float CellSize = 16f;
-    private const int DisableBudget = 250;
-    private const float BuildDelaySeconds = 10f;
-    private const float BuildForceCapSeconds = 25f;
-    private const double BuildSliceMs = 2.0;
 
     // Stationary idle gate: skip walking all spatial cells when every cell has settled,
     // shadowDistance hasn't changed, and the camera moved less than 1 m (vs 15 m cushion / 10 m hysteresis).
@@ -101,8 +97,11 @@ internal static class ShadowCasterCuller
 
     private static IEnumerator<bool>? _build;
     private static bool _built;
+    private static float _raidStartUnscaled = -1f;
+    private static float _buildScheduleAnchorUnscaled = -1f;
     private static float _buildAt = -1f;
     private static float _forceBuildAt = -1f;
+    private static bool _initialDrainDone;
     private static DistantShadow? _distantShadow;
     private static bool _distantShadowSearched;
     private static Camera? _camera;
@@ -161,6 +160,18 @@ internal static class ShadowCasterCuller
             && RuntimeGate.IsRaidFeatureOn(Settings.EnableCullingAndShadows, Settings.PauseIdleDistantShadows);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static CullerWarmupMode GetWarmupMode()
+    {
+        return Settings.CullerWarmupMode != null ? Settings.CullerWarmupMode.Value : CullerWarmupMode.Aggressive;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static CullerWarmupProfile GetWarmupProfile()
+    {
+        return CullerBuildPolicy.GetWarmupProfile(GetWarmupMode());
+    }
+
     public static void Init(Harmony harmony, ManualLogSource log)
     {
         if (_initialized)
@@ -186,6 +197,14 @@ internal static class ShadowCasterCuller
     public static void OnRaidStart()
     {
         Clear();
+        _raidStartUnscaled = Time.unscaledTime;
+        if (IsCullEnabled())
+        {
+            _buildScheduleAnchorUnscaled = _raidStartUnscaled;
+            CullerWarmupProfile profile = GetWarmupProfile();
+            _buildAt = _buildScheduleAnchorUnscaled + profile.BuildDelaySeconds;
+            _forceBuildAt = _buildScheduleAnchorUnscaled + profile.ShadowBuildForceCapSeconds;
+        }
     }
 
     public static void OnRaidEnd()
@@ -206,6 +225,10 @@ internal static class ShadowCasterCuller
             {
                 _build.Dispose();
                 _build = null;
+            }
+            if (!_built)
+            {
+                _buildScheduleAnchorUnscaled = -1f;
                 _buildAt = -1f;
                 _forceBuildAt = -1f;
             }
@@ -218,6 +241,14 @@ internal static class ShadowCasterCuller
             _cellsNeedPass = true;
             _hasLastStep = false;
             _lastStepFrame = -1;
+        }
+        else if (RuntimeGate.InRaid && _build == null)
+        {
+            if (_buildScheduleAnchorUnscaled < 0f)
+                _buildScheduleAnchorUnscaled = Time.unscaledTime;
+            CullerWarmupProfile profile = GetWarmupProfile();
+            _buildAt = _buildScheduleAnchorUnscaled + profile.BuildDelaySeconds;
+            _forceBuildAt = _buildScheduleAnchorUnscaled + profile.ShadowBuildForceCapSeconds;
         }
     }
 
@@ -235,7 +266,8 @@ internal static class ShadowCasterCuller
 
     /// <summary>
     /// Called from Plugin.Update while in raid: samples un-overridden shadowDistance, waits for
-    /// DistantShadow's one-shot InvalidateRenderers() scan to finish, then builds in ~2 ms slices.
+    /// DistantShadow's one-shot InvalidateRenderers() scan to finish, then builds in time-sliced passes
+    /// governed by Settings.CullerWarmupMode.
     /// </summary>
     public static void Tick()
     {
@@ -257,10 +289,13 @@ internal static class ShadowCasterCuller
 
         if (_built) return;
         float nowUnscaled = Time.unscaledTime;
-        if (_buildAt < 0f)
+        if (_buildAt < 0f || _buildScheduleAnchorUnscaled < 0f)
         {
-            _buildAt = nowUnscaled + BuildDelaySeconds;
-            _forceBuildAt = nowUnscaled + BuildForceCapSeconds;
+            if (_raidStartUnscaled < 0f) _raidStartUnscaled = nowUnscaled;
+            _buildScheduleAnchorUnscaled = nowUnscaled;
+            CullerWarmupProfile profile = GetWarmupProfile();
+            _buildAt = nowUnscaled + profile.BuildDelaySeconds;
+            _forceBuildAt = nowUnscaled + profile.ShadowBuildForceCapSeconds;
         }
 
         if (nowUnscaled < _buildAt) return;
@@ -372,9 +407,29 @@ internal static class ShadowCasterCuller
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void ConsumeDisableBudget(ref int budget, ref int disabledCount, ref long budgetStart, long budgetLimit)
+    {
+        if (disabledCount == 0)
+            budgetStart = Stopwatch.GetTimestamp();
+        disabledCount++;
+        budget--;
+        if (budget > 0 && (disabledCount & CullerBuildPolicy.DisableBudgetPollMask) == 0)
+        {
+            long elapsed = Stopwatch.GetTimestamp() - budgetStart;
+            if (CullerBuildPolicy.ShouldStopDisableBudget(budget, disabledCount, elapsed, budgetLimit))
+                budget = 0;
+        }
+    }
+
     private static void Step(Camera camera)
     {
-        int budget = DisableBudget;
+        CullerWarmupProfile profile = GetWarmupProfile();
+        int budget = _initialDrainDone ? profile.SteadyDisableBudget : profile.InitialDisableBudget;
+        double budgetMs = _initialDrainDone ? profile.SteadyDisableBudgetMs : profile.InitialDisableBudgetMs;
+        int disabledCount = 0;
+        long budgetStart = 0;
+        long budgetLimit = (long)(budgetMs * Stopwatch.Frequency / 1000.0);
         float minSize = Math.Max(0f, Settings.ShadowProxyMinSize.Value);
         if (Math.Abs(minSize - _lastMinSize) > 1e-4f)
         {
@@ -395,7 +450,7 @@ internal static class ShadowCasterCuller
                     r.enabled = false;
                     _deadDisabled[i] = true;
                     DisabledRenderers++;
-                    budget--;
+                    ConsumeDisableBudget(ref budget, ref disabledCount, ref budgetStart, budgetLimit);
                 }
                 else
                 {
@@ -414,7 +469,7 @@ internal static class ShadowCasterCuller
                 g.enabled = false;
                 _deadLodDisabled[i] = true;
                 DisabledLodGroups++;
-                budget--;
+                ConsumeDisableBudget(ref budget, ref disabledCount, ref budgetStart, budgetLimit);
             }
         }
 
@@ -438,7 +493,11 @@ internal static class ShadowCasterCuller
             float mdx = eye.x - _lastStepEye.x, mdy = eye.y - _lastStepEye.y, mdz = eye.z - _lastStepEye.z;
             if (mdx * mdx + mdy * mdy + mdz * mdz < CellRescanMoveSqr)
             {
-                if (!tinyPending) return;
+                if (!tinyPending)
+                {
+                    if (_initialDrainDone) return;
+                    goto CheckInitialDrain;
+                }
                 goto TinyPass;
             }
         }
@@ -541,7 +600,7 @@ internal static class ShadowCasterCuller
                                 r.enabled = false;
                                 _rendState[i] = 1;
                                 DisabledRenderers++;
-                                budget--;
+                                ConsumeDisableBudget(ref budget, ref disabledCount, ref budgetStart, budgetLimit);
                             }
                             else
                             {
@@ -565,7 +624,7 @@ internal static class ShadowCasterCuller
                             g.enabled = false;
                             _cellLodDisabled[k] = true;
                             DisabledLodGroups++;
-                            budget--;
+                            ConsumeDisableBudget(ref budget, ref disabledCount, ref budgetStart, budgetLimit);
                         }
                     }
 
@@ -618,7 +677,7 @@ internal static class ShadowCasterCuller
                         _rendState[i] = 2;
                         _tinyDisabledCount++;
                         DisabledRenderers++;
-                        budget--;
+                        ConsumeDisableBudget(ref budget, ref disabledCount, ref budgetStart, budgetLimit);
                     }
 
                     _tinyCursor++;
@@ -630,6 +689,19 @@ internal static class ShadowCasterCuller
             }
 
             if (_tinyCursor >= _renderers.Length) _tinyDirty = false;
+        }
+
+        CheckInitialDrain:
+        if (!_initialDrainDone)
+        {
+            bool allDeadDrained = _deadCursor >= _deadRenderers.Length
+                && (!_deadAllDisabled || _deadLodCursor >= _deadLodGroups.Length);
+            if (allDeadDrained && !_cellsNeedPass && !_tinyDirty)
+            {
+                _initialDrainDone = true;
+                float settledSec = _raidStartUnscaled >= 0f ? Math.Max(0f, Time.unscaledTime - _raidStartUnscaled) : 0f;
+                _log?.LogInfo($"[ShadowCasterCuller] Initial drain complete in {settledSec:F1}s (warmup={GetWarmupMode()}, disabled={DisabledRenderers} proxies, {DisabledLodGroups} LODGroups).");
+            }
         }
     }
 
@@ -722,8 +794,11 @@ internal static class ShadowCasterCuller
         _cellLodStart = Array.Empty<int>();
         _cellLodProgress = Array.Empty<int>();
         _built = false;
+        _raidStartUnscaled = -1f;
+        _buildScheduleAnchorUnscaled = -1f;
         _buildAt = -1f;
         _forceBuildAt = -1f;
+        _initialDrainDone = false;
         _distantShadow = null;
         _distantShadowSearched = false;
         _camera = null;
@@ -804,7 +879,8 @@ internal static class ShadowCasterCuller
 
     private static IEnumerator<bool> Build()
     {
-        long slice = (long)(BuildSliceMs * Stopwatch.Frequency / 1000.0);
+        CullerWarmupMode warmupMode = GetWarmupMode();
+        long slice = (long)(CullerBuildPolicy.GetWarmupProfile(warmupMode).BuildSliceMs * Stopwatch.Frequency / 1000.0);
         long start = Stopwatch.GetTimestamp();
 
         // 1. Collect every Renderer and LODGroup whose .enabled or GameObject active state is
@@ -899,12 +975,7 @@ internal static class ShadowCasterCuller
         var rootBuf = new List<GameObject>(128);
         var stackTr = new List<Transform>(256);
         var stackDepth = new List<byte>(256);
-        var selfCompBuf = new List<Component>(16);
-        var disablerBuf = new List<DisablerCullingObject>(8);
-        var cullingBuf = new List<CullingObject>(16);
-        var lampBuf = new List<LampController>(16);
-        var controlledLampBuf = new List<ControlledLampGroup>(8);
-        var areaBuf = new List<AreaLight>(8);
+        List<MonoBehaviour>? monoBuf = new List<MonoBehaviour>(64);
 
         int sceneCount = SceneManager.sceneCount;
         for (int s = 0; s < sceneCount; s++)
@@ -938,7 +1009,7 @@ internal static class ShadowCasterCuller
             int childCount = tr.childCount;
             if (childCount == 0)
             {
-                ClassifySingleObjectComponents(tr.gameObject, selfCompBuf, disablers, cullingObjects, lampControllers, controlledLampGroups, cullingLights, areaLights);
+                ClassifyMonoBehaviours(tr, includeChildren: false, monoBuf, disablers, cullingObjects, lampControllers, controlledLampGroups, cullingLights, areaLights);
                 visitedNodes++;
                 if ((visitedNodes & 31) == 0 && Stopwatch.GetTimestamp() - start > slice)
                 {
@@ -948,7 +1019,7 @@ internal static class ShadowCasterCuller
             }
             else if (CullerBuildPolicy.ShouldExpandSceneNode(depth, childCount))
             {
-                ClassifySingleObjectComponents(tr.gameObject, selfCompBuf, disablers, cullingObjects, lampControllers, controlledLampGroups, cullingLights, areaLights);
+                ClassifyMonoBehaviours(tr, includeChildren: false, monoBuf, disablers, cullingObjects, lampControllers, controlledLampGroups, cullingLights, areaLights);
                 byte nextDepth = (byte)(depth + 1);
                 for (int c = childCount - 1; c >= 0; c--)
                 {
@@ -969,30 +1040,7 @@ internal static class ShadowCasterCuller
             }
             else
             {
-                disablerBuf.Clear();
-                tr.GetComponentsInChildren(true, disablerBuf);
-                for (int i = 0; i < disablerBuf.Count; i++) disablers.Add(disablerBuf[i]);
-
-                cullingBuf.Clear();
-                tr.GetComponentsInChildren(true, cullingBuf);
-                for (int i = 0; i < cullingBuf.Count; i++)
-                {
-                    CullingObject co = cullingBuf[i];
-                    cullingObjects.Add(co);
-                    if (co is CullingLightObject clo) cullingLights.Add(clo);
-                }
-
-                lampBuf.Clear();
-                tr.GetComponentsInChildren(true, lampBuf);
-                for (int i = 0; i < lampBuf.Count; i++) lampControllers.Add(lampBuf[i]);
-
-                controlledLampBuf.Clear();
-                tr.GetComponentsInChildren(true, controlledLampBuf);
-                for (int i = 0; i < controlledLampBuf.Count; i++) controlledLampGroups.Add(controlledLampBuf[i]);
-
-                areaBuf.Clear();
-                tr.GetComponentsInChildren(true, areaBuf);
-                for (int i = 0; i < areaBuf.Count; i++) areaLights.Add(areaBuf[i]);
+                ClassifyMonoBehaviours(tr, includeChildren: true, monoBuf, disablers, cullingObjects, lampControllers, controlledLampGroups, cullingLights, areaLights);
 
                 if (Stopwatch.GetTimestamp() - start > slice)
                 {
@@ -1003,12 +1051,8 @@ internal static class ShadowCasterCuller
         }
 
         rootBuf.Clear();
-        selfCompBuf.Clear();
-        disablerBuf.Clear();
-        cullingBuf.Clear();
-        lampBuf.Clear();
-        controlledLampBuf.Clear();
-        areaBuf.Clear();
+        monoBuf.Clear();
+        monoBuf = null;
 
         for (int i = 0; i < disablers.Count; i++)
         {
@@ -1129,7 +1173,7 @@ internal static class ShadowCasterCuller
         yield return true;
 
         // 3. Scan static ShadowsOnly MeshRenderers into dead-layer vs 16 m directional/local-only cells.
-        //    Give FindObjectsByType<MeshRenderer> its own frame before starting the 2 ms classification loop.
+        //    Give FindObjectsByType<MeshRenderer> its own frame before starting the time-sliced loop.
         var moving = new Dictionary<Transform, bool>(1024);
         var tempComponents = new List<Component>(16);
         var deadList = new List<MeshRenderer>();
@@ -1150,10 +1194,11 @@ internal static class ShadowCasterCuller
             }
 
             MeshRenderer r = allRenderers[n];
-            if (!IsUnityAlive(r) || !r.enabled || !r.gameObject.activeInHierarchy) continue;
-            if (r.shadowCastingMode != ShadowCastingMode.ShadowsOnly) continue;
+            if (!IsUnityAlive(r) || r.shadowCastingMode != ShadowCastingMode.ShadowsOnly || !r.enabled) continue;
             if (gameSwitched.Contains(r)) continue;
-            int layer = r.gameObject.layer;
+            GameObject go = r.gameObject;
+            if (!go.activeInHierarchy) continue;
+            int layer = go.layer;
             if ((skipLayers & (1 << layer)) != 0) continue;
             if (IsDynamicTransform(r.transform, moving, tempComponents)) continue;
 
@@ -1362,12 +1407,14 @@ internal static class ShadowCasterCuller
             }
         }
         _managedLayerMask = (managedLayerMask | receivingMask) & ~skipLayers;
-        _log?.LogInfo($"[ShadowCasterCuller] {ManagedRenderers} static ShadowsOnly proxies ({DeadLayerRenderers} dead-layer, {LocalOnlyRenderers} local-only in {localCells} cells, {_renderers.Length - LocalOnlyRenderers} directional in {cells - localCells} cells), {ManagedLodGroups} pure-ShadowsOnly LODGroups ({_deadLodGroups.Length} dead-layer, {_cellLodGroups.Length} spatial), dir mask 0x{directionalShadowMask:X8}, local mask 0x{localShadowMask:X8}");
+        float builtSec = _raidStartUnscaled >= 0f ? Math.Max(0f, Time.unscaledTime - _raidStartUnscaled) : 0f;
+        _log?.LogInfo($"[ShadowCasterCuller] {ManagedRenderers} static ShadowsOnly proxies ({DeadLayerRenderers} dead-layer, {LocalOnlyRenderers} local-only in {localCells} cells, {_renderers.Length - LocalOnlyRenderers} directional in {cells - localCells} cells), {ManagedLodGroups} pure-ShadowsOnly LODGroups ({_deadLodGroups.Length} dead-layer, {_cellLodGroups.Length} spatial), dir mask 0x{directionalShadowMask:X8}, local mask 0x{localShadowMask:X8} (warmup={warmupMode}, +{builtSec:F1}s)");
     }
 
-    private static void ClassifySingleObjectComponents(
-        GameObject go,
-        List<Component> buffer,
+    private static void ClassifyMonoBehaviours(
+        Transform tr,
+        bool includeChildren,
+        List<MonoBehaviour> buffer,
         List<DisablerCullingObject> disablers,
         List<CullingObject> cullingObjects,
         List<LampController> lampControllers,
@@ -1376,10 +1423,14 @@ internal static class ShadowCasterCuller
         List<AreaLight> areaLights)
     {
         buffer.Clear();
-        go.GetComponents(buffer);
+        if (includeChildren)
+            tr.GetComponentsInChildren(true, buffer);
+        else
+            tr.GetComponents(buffer);
+
         for (int i = 0; i < buffer.Count; i++)
         {
-            Component c = buffer[i];
+            MonoBehaviour c = buffer[i];
             if (c is DisablerCullingObject d)
             {
                 disablers.Add(d);
@@ -1402,6 +1453,9 @@ internal static class ShadowCasterCuller
                 areaLights.Add(al);
             }
         }
+
+        // Clear immediately so no MonoBehaviour references are held across yield return boundaries.
+        buffer.Clear();
     }
 
     private static void AddDisablerComponents(List<Component>? components, HashSet<Renderer> renderers, HashSet<LODGroup> lods)

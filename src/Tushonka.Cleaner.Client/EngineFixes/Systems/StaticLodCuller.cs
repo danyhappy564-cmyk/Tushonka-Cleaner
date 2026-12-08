@@ -1,5 +1,5 @@
 // Copyright (c) 2026 ODT - MIT License (see NOTICE.md).
-// From odt1/SPT-EngineFixes 4595b74 Client/Systems/StaticLodCuller.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
+// From odt1/SPT-EngineFixes ab82af7 Client/Systems/StaticLodCuller.cs; namespace renamed for Tushonka Cleaner 1.3.0, logic unchanged.
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -44,9 +44,7 @@ namespace Tushonka.Cleaner.Client.EngineFixes.Systems;
 /// </summary>
 internal static class StaticLodCuller
 {
-    private const float BuildDelaySeconds = 10f;
     private const float CellSize = 24f;
-    private const double BuildSliceMs = 2.0;
 
     // Frustum classification hysteresis margins (meters / distance fraction).
     private const float ShowMargin = 4f;
@@ -96,6 +94,8 @@ internal static class StaticLodCuller
     // Build scheduling & incremental build state.
     private static IEnumerator<bool>? _buildRoutine;
     private static bool _built;
+    private static float _raidStartUnscaled = -1f;
+    private static float _buildScheduleAnchorUnscaled = -1f;
     private static float _buildAt = -1f;
     private static int _lastBuildStepFrame = -1;
 
@@ -188,6 +188,18 @@ internal static class StaticLodCuller
             && RuntimeGate.IsRaidFeatureOn(Settings.EnableCullingAndShadows, Settings.StaticLodCull);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static CullerWarmupMode GetWarmupMode()
+    {
+        return Settings.CullerWarmupMode != null ? Settings.CullerWarmupMode.Value : CullerWarmupMode.Aggressive;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static CullerWarmupProfile GetWarmupProfile()
+    {
+        return CullerBuildPolicy.GetWarmupProfile(GetWarmupMode());
+    }
+
     /// <summary>
     /// Coordination helper for ShadowCasterCuller and diagnostics: reports whether a live
     /// LODGroup currently has our forced-cull (0x80) mask set in UnityPlayer's slot table.
@@ -218,7 +230,12 @@ internal static class StaticLodCuller
     public static void OnRaidStart()
     {
         ClearData();
-        _buildAt = Time.unscaledTime + BuildDelaySeconds;
+        _raidStartUnscaled = Time.unscaledTime;
+        if (IsFeatureEnabled())
+        {
+            _buildScheduleAnchorUnscaled = _raidStartUnscaled;
+            _buildAt = _buildScheduleAnchorUnscaled + GetWarmupProfile().BuildDelaySeconds;
+        }
         SampleSettingsFromUpdate();
     }
 
@@ -235,6 +252,10 @@ internal static class StaticLodCuller
             {
                 _buildRoutine.Dispose();
                 _buildRoutine = null;
+            }
+            if (!_built)
+            {
+                _buildScheduleAnchorUnscaled = -1f;
                 _buildAt = -1f;
             }
             CullerBuildCache.Clear();
@@ -244,8 +265,12 @@ internal static class StaticLodCuller
         }
 
         _lastMainPoseValid = false;
-        if (RuntimeGate.InRaid && !_built && _buildAt < 0f)
-            _buildAt = Time.unscaledTime + BuildDelaySeconds;
+        if (RuntimeGate.InRaid && !_built && _buildRoutine == null)
+        {
+            if (_buildScheduleAnchorUnscaled < 0f)
+                _buildScheduleAnchorUnscaled = Time.unscaledTime;
+            _buildAt = _buildScheduleAnchorUnscaled + GetWarmupProfile().BuildDelaySeconds;
+        }
     }
 
     public static void Tick()
@@ -269,10 +294,15 @@ internal static class StaticLodCuller
         if (_built)
             return;
 
-        if (_buildAt < 0f)
-            _buildAt = Time.unscaledTime + BuildDelaySeconds;
+        float now = Time.unscaledTime;
+        if (_buildAt < 0f || _buildScheduleAnchorUnscaled < 0f)
+        {
+            if (_raidStartUnscaled < 0f) _raidStartUnscaled = now;
+            _buildScheduleAnchorUnscaled = now;
+            _buildAt = now + GetWarmupProfile().BuildDelaySeconds;
+        }
 
-        if (Time.unscaledTime < _buildAt)
+        if (now < _buildAt)
             return;
 
         if (_buildRoutine == null)
@@ -840,6 +870,8 @@ internal static class StaticLodCuller
         _buildRoutine?.Dispose();
         _buildRoutine = null;
         _built = false;
+        _raidStartUnscaled = -1f;
+        _buildScheduleAnchorUnscaled = -1f;
         _buildAt = -1f;
         _lastBuildStepFrame = -1;
 
@@ -894,7 +926,8 @@ internal static class StaticLodCuller
 
     private static IEnumerator<bool> BuildSpatialIndex()
     {
-        long sliceTicks = (long)(BuildSliceMs * Stopwatch.Frequency / 1000.0);
+        CullerWarmupMode warmupMode = GetWarmupMode();
+        long sliceTicks = (long)(CullerBuildPolicy.GetWarmupProfile(warmupMode).BuildSliceMs * Stopwatch.Frequency / 1000.0);
         long startTick = Stopwatch.GetTimestamp();
 
         int excludedLayerMask = 0;
@@ -928,7 +961,7 @@ internal static class StaticLodCuller
         if (ShadowCasterCuller.NeedsSharedLodGroups())
             CullerBuildCache.StoreLodGroups(allGroups, Time.unscaledTime);
 
-        // Give the native LODGroup scan its own frame before starting the 2 ms candidate slices.
+        // Give the native LODGroup scan its own frame before starting time-sliced candidate passes.
         yield return true;
         startTick = Stopwatch.GetTimestamp();
 
@@ -1116,7 +1149,8 @@ internal static class StaticLodCuller
         managedLayerMask &= ~excludedLayerMask;
         _managedLayerMask = managedLayerMask != 0 ? managedLayerMask : ~excludedLayerMask;
 
-        _log?.LogInfo($"[StaticLodCuller] Indexed {totalGroups} static LODGroups in {cells} cells (native SIMD={NativeBridge.Available}, layers=0x{_managedLayerMask:X8}).");
+        float builtSec = _raidStartUnscaled >= 0f ? Math.Max(0f, Time.unscaledTime - _raidStartUnscaled) : 0f;
+        _log?.LogInfo($"[StaticLodCuller] Indexed {totalGroups} static LODGroups in {cells} cells (warmup={warmupMode}, +{builtSec:F1}s, native SIMD={NativeBridge.Available}, layers=0x{_managedLayerMask:X8}).");
     }
 
     private static void FinalizeCell(
