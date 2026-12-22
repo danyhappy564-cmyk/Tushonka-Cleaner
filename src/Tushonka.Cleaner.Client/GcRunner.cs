@@ -9,11 +9,10 @@ namespace Tushonka.Cleaner.Client
     /// <summary>
     /// Runs a managed garbage collection spread over many frames.
     ///
-    /// Why this exists: when the PC has 12 GB+ of RAM, EFT turns the Unity GC completely off for the
-    /// whole raid (BaseLocalGame.PrepareSession -> InGameMemoryManagement.GCEnabled = false). Every
-    /// allocation made during the raid (bots, SAIN, other mods) then just piles up until the raid ends.
-    /// In Disabled mode even GC.Collect() is ignored, so the collection has to switch the GC to Manual,
-    /// do the work in small slices with GarbageCollector.CollectIncremental, and put the mode back.
+    /// Why this exists: a game or mod can switch the Unity GC off (GarbageCollector.Mode Disabled); every allocation then
+    /// piles up and even GC.Collect() is ignored. SPT 5.0.0 keeps the GC on during raids (measured 2026-12-23: mode Enabled,
+    /// incremental, 56 collections in one raid), so this is off by default there. When it does run it switches the GC to
+    /// Manual, does the work in small slices with GarbageCollector.CollectIncremental, and puts the mode back.
     /// </summary>
     internal sealed class GcRunner
     {

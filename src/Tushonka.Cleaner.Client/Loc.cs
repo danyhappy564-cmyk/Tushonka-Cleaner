@@ -18,7 +18,7 @@ namespace Tushonka.Cleaner.Client
         {
             ["00. 모드 · 언어"] = "00. Mode · language",
             ["20. 풀 끄기"] = "20. Hide grass",
-            ["01. 자동 메모리 정리 (GC) — 추천"] = "01. Automatic memory cleanup (GC) — recommended",
+            ["01. 대신 정리 (게임이 메모리 청소를 멈췄을 때)"] = "01. Stand-in cleanup (when the game stops cleaning memory)",
             ["03. 에셋·VRAM 정리 "] = "03. Asset · VRAM cleanup ()",
             ["04. 전투 중에는 미루기"] = "04. Wait while fighting",
             ["05. 공통 · 수동 실행 · 상태"] = "05. General · manual actions · status",

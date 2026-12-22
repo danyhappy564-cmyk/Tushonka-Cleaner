@@ -3,10 +3,9 @@
   "_MasterEnabled_note": "One-switch A/B toggle for benchmarking: false installs NO patches at all (server + client) regardless of the flags below. The FrameStats recorder stays on either way, so with/without comparisons are a single flip apart. Changing this needs a server restart (it decides whether the patches are installed at all), so it is not in the F12 menu. Everything else can be changed live from F12.",
   "MasterEnabled": true,
 
-  "_retired": "Removed because SPT 4.1 does the job itself: S1, S2, S6, S7, S10. Removed in 1.1.0 after measuring on 4.1.6: S8, S11, S13, S15, S16. The site lists the numbers. Leaving their old keys in this file is harmless; they are ignored.",
 
   "Server": {
-    "_FastCompression_note": "Vanilla zlib-compresses every response at SmallestSize (slowest). Measured on 4.1.6 over nine main endpoints: SmallestSize 636 ms / 4.9 MB, Optimal 440 ms / 4.9 MB, Fastest 351 ms / 7.8 MB. Optimal is the default: same size, so remote FIKA players lose nothing.",
+    "_FastCompression_note": "Vanilla zlib-compresses every response at SmallestSize (slowest). Measured on SPT 5.0.0 with the item list: SmallestSize 262 ms / 1.0 MB, Optimal 176 ms / 1.2 MB, Fastest 134 ms / 2.1 MB. Optimal is the default: a third less time for 16% more data.",
     "FastCompression": {
       "Enabled": true,
       "Level": "Optimal"

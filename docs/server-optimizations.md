@@ -1,3 +1,5 @@
+> **1.x 기록입니다.** 2.0.0과 다른 내용이 있습니다. 지금 기능은 [README](../README.md)를 보십시오. / This document describes 1.x, not 2.0.0. See the [README](../README.en.md).
+
 ### ⚠️ IMPORTANT NOTICE / DISCLAIMER
 
 **Original Works:**

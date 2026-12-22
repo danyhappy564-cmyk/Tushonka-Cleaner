@@ -1,3 +1,5 @@
+> **1.x 기록입니다.** 2.0.0과 다른 내용이 있습니다. 지금 기능은 [README](../README.md)를 보십시오. / This document describes 1.x, not 2.0.0. See the [README](../README.en.md).
+
 # Tushonka Cleaner 1단계 통합 계획
 
 목표는 기존 RAM 클리너와 서버 최적화 기능을 1.0.0 클라이언트 DLL 하나와 서버 DLL 하나로 옮기는 것입니다. 사용자 지시서가 설계·실행 범위이며 추가 승인, 커밋·푸시, 게임 설치·실행을 하지 않습니다. 하위 에이전트도 사용하지 않습니다.

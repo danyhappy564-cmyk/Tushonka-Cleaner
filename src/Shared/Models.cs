@@ -77,9 +77,9 @@ public record DebugOptions
 public record FastCompressionOptions
 {
     // S9: vanilla compresses every JSON response at CompressionLevel.SmallestSize —
-    // zlib's slowest setting. Measured on 4.1.6 over nine main endpoints: SmallestSize 636 ms / 4.9 MB,
-    // Optimal 440 ms / 4.9 MB, Fastest 351 ms / 7.8 MB. Optimal is the default: same size, so a remote
-    // FIKA client loses nothing; Fastest stays available for a server on the same PC.
+    // zlib's slowest setting. Measured on SPT 5.0.0 with the item list: SmallestSize
+    // 262 ms / 1.0 MB, Optimal 176 ms / 1.2 MB, Fastest 134 ms / 2.1 MB. Optimal is the default; Fastest doubles
+    // the size and only suits a server on the same PC.
     public bool Enabled { get; set; } = true;
 
     /// <summary>One of: Fastest, Optimal, SmallestSize, NoCompression. Unrecognized

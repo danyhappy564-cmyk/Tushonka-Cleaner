@@ -76,7 +76,7 @@ internal static class DebugControl
         }
 
         var s = config.Server;
-        DebugLog.Write("selfcheck", "patch = did the code hook land in SPT 4.1.5 | config = is the feature switched on");
+        DebugLog.Write("selfcheck", "patch = did the code hook land in this SPT version | config = is the feature switched on");
         DebugLog.Write("selfcheck", $"S9  fast compression    patch {FastCompression.Status} | config {On(s.FastCompression.Enabled)} level {FastCompression.Level}");
         DebugLog.Write("selfcheck", $"F12     settings route {LiveConfig.RouteStatus}");
         DebugLog.Write("selfcheck", BotModsLine());

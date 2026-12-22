@@ -36,7 +36,7 @@ namespace Tushonka.Cleaner.Client
         private const int CurrentConfigVersion = 500;
 
         private const string ModeCategory = "00. 모드 · 언어";
-        private const string GcCategory = "01. 자동 메모리 정리 (GC) — 추천";
+        private const string GcCategory = "01. 대신 정리 (게임이 메모리 청소를 멈췄을 때)";
         private const string AssetCategory = "03. 에셋·VRAM 정리 ";
         private const string TimingCategory = "04. 전투 중에는 미루기";
         private const string GeneralCategory = "05. 공통 · 수동 실행 · 상태";
