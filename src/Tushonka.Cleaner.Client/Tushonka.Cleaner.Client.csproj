@@ -10,6 +10,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\External\*.cs" LinkBase="Shared\External" />
+    <EmbeddedResource Include="..\Shared\External\*.json" LogicalName="%(Filename)%(Extension)" />
     <Compile Include="..\..\Spt50\*.cs" LinkBase="Spt50" />
     <EmbeddedResource Include="Web\*.css;Web\*.js;Web\*.html" LogicalName="web.%(Filename)%(Extension)" />
   </ItemGroup>

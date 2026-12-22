@@ -3,6 +3,7 @@ using System.Net;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using Tushonka.Cleaner.External;
 using Tushonka.Cleaner.Server.Diagnostics;
 using Tushonka.Cleaner.Server.Web;
 
@@ -246,6 +247,21 @@ internal sealed class OfflineSite
                 }).ToList(),
             }).ToList();
         return JsonSerializer.Serialize(new { groups, state = State() });
+    }
+
+    /// <summary>게임의 api/external과 같은 모양.</summary>
+    public string ExternalJson() => ExternalReport.ToJson(_files.External?.Read() ?? [], !_en);
+
+    public string SetExternal(string mod, string section, string key, string value)
+    {
+        try
+        {
+            return JsonSerializer.Serialize(new { ok = true, v = (_files.External ?? throw new FormatException("BepInEx folder not found")).Write(mod, section, key, value) });
+        }
+        catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException or DecoderFallbackException)
+        {
+            return JsonSerializer.Serialize(new { ok = false, error = ex.Message });
+        }
     }
 
     public string Set(string key, string value)

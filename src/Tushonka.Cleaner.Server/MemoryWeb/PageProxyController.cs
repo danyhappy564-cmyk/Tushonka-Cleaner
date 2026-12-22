@@ -146,6 +146,10 @@ public sealed class PageProxyController : ControllerBase
                 {
                     case "api/settings":
                         return Reply(post ? site.Set(form!["key"].ToString(), form["value"].ToString()) : site.SettingsJson());
+                    case "api/external":
+                        return Reply(post
+                            ? site.SetExternal(form!["mod"].ToString(), form["section"].ToString(), form["key"].ToString(), form["value"].ToString())
+                            : site.ExternalJson());
                     case "api/ui" when post:
                         return Reply(site.ApplyUi(form!["key"].ToString(), form["value"].ToString()));
                     case "api/action" when post:

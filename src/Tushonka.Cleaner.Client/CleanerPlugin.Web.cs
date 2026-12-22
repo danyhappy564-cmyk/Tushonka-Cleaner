@@ -8,6 +8,9 @@ using System.Threading;
 using BepInEx.Configuration;
 using UnityEngine;
 
+using Tushonka.Cleaner.Client.External;
+using Tushonka.Cleaner.External;
+
 namespace Tushonka.Cleaner.Client
 {
     /// <summary>
@@ -266,6 +269,11 @@ namespace Tushonka.Cleaner.Client
                         return TinyHttp.Response.Json(post ? OnMain(() => ApplyCompoundingPerfSetting(cpKey, cpValue)) : OnMain(BuildCompoundingPerfSettingsJson));
                     case "/api/cp/status":
                         return TinyHttp.Response.Json(OnMain(() => BuildCompoundingPerfStatusJson(post)));
+                    case "/api/external":
+                        string externalMod = WebServer.Form(body, "mod"), externalSection = WebServer.Form(body, "section"), externalKey = WebServer.Form(body, "key"), externalValue = WebServer.Form(body, "value");
+                        return TinyHttp.Response.Json(OnMain(() => post
+                            ? WriteExternal(externalMod, externalSection, externalKey, externalValue)
+                            : ExternalReport.ToJson(ExternalModBridge.ReadAll(), !Loc.En)));
                     case "/api/action":
                         string name = WebServer.Form(body, "name");
                         return post ? TinyHttp.Response.Json(OnMain(() => RunWebAction(name))) : null;
@@ -721,6 +729,20 @@ namespace Tushonka.Cleaner.Client
         {
             string json = SettingsJson(AllWebSettings());
             return json.Substring(0, json.Length - 1) + ",\"state\":" + BuildUiState() + "}";
+        }
+
+        private string WriteExternal(string mod, string section, string key, string value)
+        {
+            try
+            {
+                string stored = ExternalModBridge.Write(mod, section, key, value ?? string.Empty);
+                Logger.LogInfo($"[external] {mod}: {section} / {key} = {stored} (from the page)");
+                return "{\"ok\":true,\"v\":" + WebServer.Str(stored) + "}";
+            }
+            catch (FormatException ex)
+            {
+                return "{\"ok\":false,\"error\":" + WebServer.Str(ex.Message) + "}";
+            }
         }
 
         private string ApplyWebSetting(string key, string value)

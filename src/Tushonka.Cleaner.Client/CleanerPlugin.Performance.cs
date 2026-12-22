@@ -15,7 +15,7 @@ namespace Tushonka.Cleaner.Client
         private void SyncCompoundingPerfLanguage(float now)
         {
             // 모든 모듈이 설정을 등록한 뒤에 한 번 저장합니다.
-            if (!_catalogExported) { _catalogExported = true; ExportSettingsCatalog(); }
+            if (!_catalogExported) { _catalogExported = true; ExportSettingsCatalog(); External.ExternalModBridge.KeepSnapshots(Logger.LogWarning); }
             if (!_cpLanguagePending || !CompoundingPerfReady) return;
             _cpLanguagePending = false;
             PerformanceModule.Instance.SetLanguage(Loc.En ? LanguageEnglish : LanguageKorean);

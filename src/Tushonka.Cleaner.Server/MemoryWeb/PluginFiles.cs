@@ -3,6 +3,8 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 
+using Tushonka.Cleaner.Server.External;
+
 namespace Tushonka.Cleaner.Server;
 
 /// <summary>
@@ -17,6 +19,9 @@ internal sealed class PluginFiles
 
     public string? ConfigPath { get; private set; }
     public string? DataDir { get; private set; }
+
+    /// <summary>외부 모드의 설치 여부와 설정 파일. BepInEx 폴더를 못 찾았으면 null.</summary>
+    public ExternalModFiles? External { get; private set; }
 
     public int Port { get; private set; } = 6977;
     public bool Enabled { get; private set; } = true;
@@ -41,6 +46,7 @@ internal sealed class PluginFiles
             files.ConfigPath = config; // 첫 실행 전에는 없을 수 있습니다. 처음 저장할 때 만듭니다.
             var data = Path.Combine(bepinex, "RamCleaner");
             files.DataDir = Directory.Exists(data) ? data : null;
+            files.External = new ExternalModFiles(bepinex);
             break;
         }
 

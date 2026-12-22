@@ -1,0 +1,5 @@
+[
+  {"id": "enginefixes", "guids": ["com.odt.enginefixes"], "name": "SPT EngineFixes", "author": "ODT", "url": "https://github.com/odt1/SPT-EngineFixes", "configFile": "com.odt.enginefixes.cfg", "order": 1},
+  {"id": "ftfx", "guids": ["com.rootdarkarchon.fuckthesefx"], "name": "FuckTheseFX", "author": "darkarchon", "url": "https://github.com/rootdarkarchon/SPT-FuckTheseFX", "configFile": "com.rootdarkarchon.fuckthesefx.cfg", "order": 2},
+  {"id": "fto", "guids": ["com.rootdarkarchon.fucktheseoptics"], "name": "FuckTheseOptics", "author": "darkarchon", "url": "https://github.com/rootdarkarchon", "configFile": "com.rootdarkarchon.fucktheseoptics.cfg", "order": 3}
+]

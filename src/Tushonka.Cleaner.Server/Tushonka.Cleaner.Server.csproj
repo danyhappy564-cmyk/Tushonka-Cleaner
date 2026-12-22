@@ -12,6 +12,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\External\*.cs" LinkBase="Shared\External" />
+    <EmbeddedResource Include="..\Shared\External\*.json" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="..\Tushonka.Cleaner.Client\Tushonka.Cleaner.Client.csproj" ReferenceOutputAssembly="false" />
     <PackageReference Include="SPTushonka.Common" Version="5.0.0" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="SPTushonka.DI" Version="5.0.0" PrivateAssets="all" ExcludeAssets="runtime" />
