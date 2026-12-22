@@ -76,7 +76,11 @@ public sealed class PageProxyController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         var files = PluginFiles.Read();
-        bool api = path.StartsWith("api/", StringComparison.Ordinal);
+        if (HttpMethods.IsPost(Request.Method) && Request.Headers[ChangeHeader] != "1")
+        {
+            return StatusCode(403, "Changes are only accepted from the Tushonka Cleaner page.");
+        }
+
         if (!files.Enabled)
         {
             return await Offline(path, files, null);
@@ -85,11 +89,6 @@ public sealed class PageProxyController : ControllerBase
         using var request = new HttpRequestMessage(new HttpMethod(Request.Method), $"http://127.0.0.1:{files.Port}/{path}{Request.QueryString}");
         if (HttpMethods.IsPost(Request.Method))
         {
-            if (Request.Headers[ChangeHeader] != "1")
-            {
-                return StatusCode(403, "Changes are only accepted from the RAM cleaner page.");
-            }
-
             request.Headers.Add(ChangeHeader, "1");
             if (Request.HasFormContentType)
             {
