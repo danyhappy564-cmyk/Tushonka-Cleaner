@@ -1,4 +1,4 @@
-﻿/* 화면의 값은 실제 설정에서 읽고 저장 뒤 게임이 보관한 값을 다시 받습니다. */
+/* 화면의 값은 실제 설정에서 읽고 저장 뒤 게임이 보관한 값을 다시 받습니다. */
 (function () {
   'use strict';
   const I = window.TC_I18N, t = I.t, esc = window.rcEsc, $ = id => document.getElementById(id);
@@ -17,9 +17,9 @@
   const omit = new Set([...Object.values(keys), shortcut, '0. Mode|Language', '0. Mode|Preset', '0. Mode|Server level']);
   const lists = { s9Level: ['fast', 'balanced', 'small', 'none'] };
   let entries = new Map(), groups = [], state = window.TC_BOOT, saving = Promise.resolve();
-  const message = text => { if ($('action-message')) $('action-message').textContent = text; };
+  const message = text => window.tcToast(text);
   const read = key => entries.get(key)?.v;
-  const queue = work => (saving = saving.then(work).catch(error => message(error.message)));
+  const queue = work => (saving = saving.then(work).catch(error => { window.tcToast(error.message, true); if (entries.size) (page === 'diagnostics' ? renderDiagnostics : render)(); }));
   async function load() {
     const response = await fetch('api/settings', { cache: 'no-store' }), data = await response.json();
     if (!response.ok || data.error) throw new Error(data.error || String(response.status));
@@ -27,20 +27,19 @@
     if (page === 'diagnostics') renderDiagnostics(); else render();
   }
   async function save(key, value) {
-    message(I.language() === 'ko' ? '저장 중입니다.' : 'Saving.');
     await window.rcPost('api/settings', { key, value: String(value) });
     if (key === keys.webPort && !location.pathname.includes('/tushonka-cleaner/')) {
       const next = new URL(location.href); next.port = String(value); setTimeout(() => location.assign(next.href), 1200); return;
     }
-    if (key === keys.webOn && value === false) { message(I.language() === 'ko' ? '웹 페이지를 껐습니다. 게임을 끄고 설정 파일에서 다시 켤 수 있습니다.' : 'Web settings are off. Close the game and enable the web page in the settings file to turn it back on.'); return; }
-    await load(); message(state.gameRunning === false ? (I.language() === 'ko' ? '저장했습니다. 게임을 켤 때 적용됩니다.' : 'Saved. It applies when the game starts.') : (I.language() === 'ko' ? '게임에 적용했습니다.' : 'Applied in the game.'));
+    if (key === keys.webOn && value === false) { message(t('webOff')); return; }
+    await load(); message(t(state.gameRunning === false ? 'savedNext' : 'savedNow'));
   }
   async function ui(key, value) { await window.rcPost('api/ui', { key, value }); await load(); message(t('changed')); }
   function bindControls() {
     document.querySelectorAll('[data-setting], [data-adv]').forEach(el => {
       const name = el.dataset.setting || el.dataset.adv;
       if (['memoryMode', 'serverLevel'].includes(name)) { el.addEventListener('change', () => queue(() => ui(name, el.value))); return; }
-      const key = keys[name]; if (!key) { el.closest('.setting-row')?.remove(); return; }
+      const key = keys[name]; if (!key) { el.closest('.row')?.remove(); return; }
       el.addEventListener('change', () => {
         const it = entries.get(key); if (!it || !el.checkValidity()) { render(); return; }
         const value = lists[name] ? it.opts[lists[name].indexOf(el.value)] : el.type === 'checkbox' ? el.checked : el.value;
@@ -52,9 +51,8 @@
     const host = $('mode-comparison'); if (!host) return;
     const modes = ['game','check','analysis','leak','off'], labels = ['modeGame','modeCheck','modeAnalysis','modeLeak','modeOff'];
     const rows = [['compareCleanup',['yes','yes','yes','yes','no']],['compareOverlay',['no','yes','yes','leakOverlay','no']],['compareReports',['no','yes','yes','noStutterAlert','no']],['compareMod',['no','no','continuous','periodic','no']],['compareCause',['no','no','yes','no','no']],['compareHeavy',['no','no','yes','yes','no']],['compareLeak',['no','no','no','yes','no']],['compareLog',['no','seconds120','seconds30','seconds60','no']]];
-    const costs = modes.map(mode => ((window.TC_MEASURED || {})['compareCost.' + mode] || {})[I.language()] || '');
     const cell = (value, i, tag = 'td') => '<' + tag + (modes[i] === state.memoryMode ? ' class="current-mode-column"' : '') + '>' + esc(value) + '</' + tag + '>';
-    host.innerHTML = '<thead><tr><th>' + esc(t('compareSetting')) + '</th>' + labels.map((key,i) => cell(t(key),i,'th')).join('') + '</tr></thead><tbody>' + rows.map(([label,values]) => '<tr><th>' + esc(t(label)) + '</th>' + values.map((key,i) => cell(t(key),i)).join('') + '</tr>').join('') + (costs.every(Boolean) ? '<tr><th>' + esc(I.language() === 'ko' ? '게임 부담' : 'Game overhead') + '</th>' + costs.map((v,i) => cell(v,i)).join('') + '</tr>' : '') + '</tbody>';
+    host.innerHTML = '<thead><tr><th>' + esc(t('compareSetting')) + '</th>' + labels.map((key,i) => cell(t(key),i,'th')).join('') + '</tr></thead><tbody>' + rows.map(([label,values]) => '<tr><th>' + esc(t(label)) + '</th>' + values.map((key,i) => cell(t(key),i)).join('') + '</tr>').join('') + '</tbody>';
   }
   function render() {
     const flags = { memory: state.memoryMode !== 'off', server: state.serverLevel !== 'off' };
@@ -63,26 +61,22 @@
     document.querySelectorAll('[data-setting], [data-adv]').forEach(el => {
       const name = el.dataset.setting || el.dataset.adv;
       if (['memoryMode','serverLevel'].includes(name)) { el.checked = el.value === state[name]; el.disabled = name === 'serverLevel' ? !state.serverReady : !state.memoryAvailable; return; }
-      const it = entries.get(keys[name]), row = el.closest('.setting-row'); row?.toggleAttribute('hidden', !it); if (!it) return;
+      const it = entries.get(keys[name]), row = el.closest('.row'); row?.toggleAttribute('hidden', !it); if (!it) return;
       const value = lists[name] ? lists[name][it.opts.indexOf(it.v)] : it.type === 'bool' ? it.v.toLowerCase() === 'true' : it.v;
       if (el.type === 'checkbox') el.checked = value; else el.value = value;
       if (el.type === 'number') { if (it.min != null) el.min = it.min; if (it.max != null) el.max = it.max; el.step = it.type === 'int' ? '1' : 'any'; }
       const feature = el.dataset.parentFeature;
-      el.disabled = feature === 'server' ? !state.serverReady : !state.memoryAvailable || !flags.memory;
+      el.disabled = feature === 'server' ? !state.serverReady : !state.memoryAvailable || (feature === 'memory' && !flags.memory);
     });
     document.querySelectorAll('[data-feature-toggle]').forEach(el => { const f = el.dataset.featureToggle; el.checked = flags[f]; el.disabled = f === 'server' ? !state.serverReady : !state.memoryAvailable; });
     document.querySelectorAll('[data-preset]').forEach(el => el.setAttribute('aria-pressed', String(setup === el.dataset.preset)));
-    document.querySelectorAll('[data-preset-selected]').forEach(el => { el.hidden = setup !== el.dataset.presetSelected; });
     document.querySelectorAll('[data-current-setup]').forEach(el => { el.textContent = t({ off:'offSetup', custom:'custom', recommended:'recommended' }[setup]); });
-    document.querySelectorAll('[data-current-features]').forEach(el => { const names = Object.keys(flags).filter(k => flags[k]).map(k => t({ memory:'memFeature', server:'serverFeature' }[k])); el.textContent = names.length ? t('currentFeatures', { names:names.join(' · ') }) : t('noneSelected'); });
     if ($('leak-note')) $('leak-note').hidden = state.memoryMode !== 'leak'; if ($('analysis-note')) $('analysis-note').hidden = state.memoryMode !== 'analysis';
-    document.querySelectorAll('[data-timing]').forEach(el => { el.textContent = t('gameTimingOn'); });
     document.querySelectorAll('[data-server-summary]').forEach(el => { el.textContent = t({ recommended:'serverSummaryRecommended', off:'serverSummaryOff', custom:'serverSummaryCustom' }[state.serverLevel]); });
     // 1.3.1: 게임 언어가 아니라 웹에서 고른 언어로(옛 게임 DLL이면 serverStatus 그대로).
     const serverLine = (I.language() === 'en' ? state.serverStatusEn : state.serverStatusKo) || state.serverStatus || '';
     if ($('server-connection')) $('server-connection').textContent = serverLine + (state.serverResult ? '\n' + state.serverResult : '');
     document.querySelectorAll('[data-shortcut-value]').forEach(el => { el.textContent = read(shortcut) || t('noKey'); });
-    document.querySelectorAll('[data-i18n="modeCost"]').forEach((el,i) => { el.dataset.measure = ['game','check','analysis','leak','off'][i]; });
     I.apply(); renderComparison(); if ($('cleanup-button')) $('cleanup-button').disabled = !state.memoryAvailable || state.gameRunning === false;
   }
   function control(it) {
@@ -95,12 +89,12 @@
     const host = $('diag-list'); host.replaceChildren();
     for (const group of groups) {
       const items = group.items.filter(it => !omit.has(it.key)); if (!items.length) continue;
-      const box = document.createElement('details'); box.className = 'setting-group'; box.open = true; box.innerHTML = '<summary>' + esc(group.cat) + '</summary><div class="setting-group-body"></div>';
+      const box = document.createElement('details'); box.className = 'card fold'; box.open = true; box.innerHTML = '<summary>' + esc(group.cat) + '</summary>';
       for (const it of items) {
-        const row = document.createElement('div'); row.className = 'setting-row'; row.dataset.search = (group.cat+' '+it.name+' '+it.desc+' '+it.key).toLowerCase();
-        row.innerHTML = '<div><strong>' + esc(it.name) + '</strong><p>' + esc(it.desc) + '</p></div><div class="diagnostic-control">' + control(it) + '<button type="button"' + '' + '>' + esc(t('advReset')) + '</button></div>';
+        const row = document.createElement('div'); row.className = 'row'; row.dataset.search = (group.cat+' '+it.name+' '+it.desc+' '+it.key).toLowerCase();
+        row.innerHTML = '<div><strong>' + esc(it.name) + '</strong><p>' + esc(it.desc) + '</p></div><div class="keys"><button type="button" class="btn small"' + (it.v === it.def ? ' hidden' : '') + '>' + esc(t('extReset')) + '</button>' + control(it) + '</div>'; row.classList.toggle('changed', it.v !== it.def);
         const input = row.querySelector('input, select'); input.addEventListener('change', () => { if (input.checkValidity()) queue(() => save(it.key, input.type === 'checkbox' ? input.checked : input.value)); });
-        row.querySelector('button').addEventListener('click', () => queue(() => save(it.key,it.def))); box.querySelector('.setting-group-body').append(row);
+        row.querySelector('button').addEventListener('click', () => queue(() => save(it.key,it.def))); box.append(row);
       }
       host.append(box);
     }
@@ -109,7 +103,7 @@
   function filterDiagnostics() {
     const q = ($('diag-query')?.value || '').toLowerCase(); let count = 0;
     document.querySelectorAll('[data-search]').forEach(row => { row.hidden = !row.dataset.search.includes(q); if (!row.hidden) count++; });
-    document.querySelectorAll('#diag-list .setting-group').forEach(group => { group.hidden = ![...group.querySelectorAll('[data-search]')].some(row => !row.hidden); });
+    document.querySelectorAll('#diag-list details').forEach(group => { group.hidden = ![...group.querySelectorAll('[data-search]')].some(row => !row.hidden); });
     if ($('diag-empty')) $('diag-empty').hidden = count > 0;
   }
   function setupShortcut() {
@@ -131,7 +125,10 @@
   if (page === 'settings') {
     window.TC_ADVANCED.render(); bindControls(); setupShortcut();
     const tabs = [...document.querySelectorAll('[role="tab"]')];
-    function activate(tab) { tabs.forEach(item => { const on = item===tab; item.setAttribute('aria-selected',String(on)); item.tabIndex = on?0:-1; $(item.getAttribute('aria-controls')).hidden=!on; }); }
+    function activate(tab) { tabs.forEach(item => { const on = item===tab; item.setAttribute('aria-selected',String(on)); item.tabIndex = on?0:-1; $(item.getAttribute('aria-controls')).hidden=!on; }); try { history.replaceState(null, '', '#' + tab.id.slice(4)); } catch (error) { /* 주소를 못 바꿔도 탭은 바뀝니다. */ } }
+    const wanted = () => tabs.find(tab => tab.id === 'tab-' + location.hash.slice(1));
+    if (wanted()) activate(wanted());
+    window.addEventListener('hashchange', () => { if (wanted()) activate(wanted()); });
     tabs.forEach((tab,i) => { tab.addEventListener('click',()=>activate(tab)); tab.addEventListener('keydown',event=>{ const n = event.key==='ArrowRight'?(i+1)%tabs.length:event.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:-1; if(n>=0){event.preventDefault();activate(tabs[n]);tabs[n].focus();} }); });
     document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>queue(()=>ui('quick',b.dataset.preset))));
     document.querySelectorAll('[data-feature-toggle]').forEach(el=>el.addEventListener('change',()=>queue(()=>ui('feature',el.dataset.featureToggle+'/'+(el.checked?'on':'off')))));
@@ -141,5 +138,5 @@
     })));
     $('cleanup-button').addEventListener('click',()=>queue(async()=>{ const reply=await window.rcPost('api/action',{name:'gc'});message(reply.msg); }));
   } else $('diag-query')?.addEventListener('input',filterDiagnostics);
-  load().catch(error=>message(error.message));
+  load().catch(error=>window.tcToast(error.message, true));
 })();

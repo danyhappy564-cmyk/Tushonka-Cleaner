@@ -1,5 +1,5 @@
 // Session report page: refreshes itself (every 10 s while a raid is in progress, 30 s otherwise) so the raid in
-// progress grows without F5. Only the content below the nav is swapped; charts are redrawn with window.rcChart.
+// progress grows without F5. Only the content without data-keep is swapped; charts are redrawn with window.rcChart.
 (function () {
   var box = document.getElementById('autoOn'), msg = document.getElementById('autoMsg');
   if (!box) return;
@@ -11,7 +11,7 @@
 
   var timer = null, busy = false;
   function keep(n) {
-    return n.nodeType === 1 && (n.tagName === 'NAV' || n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.id === 'auto' || n.id === 'tip');
+    return n.nodeType === 1 && (n.tagName === 'SCRIPT' || n.hasAttribute('data-keep') || n.id === 'tip');
   }
   function live() { return !!document.querySelector('main .live'); }
   function schedule(ms) {
@@ -41,10 +41,10 @@
         try { window.rcChart(p, JSON.parse(p.getAttribute('data-chart'))); } catch (e) { }
       });
       window.scrollTo(0, y);
-      msg.textContent = window.RC.updated + ' ' + new Date().toLocaleTimeString();
+      msg.textContent = window.TC_I18N.t('updated', { time: new Date().toLocaleTimeString() });
       msg.classList.remove('err');
     }).catch(function () {
-      msg.textContent = window.RC.offline;
+      msg.textContent = window.TC_I18N.t('lost');
       msg.classList.add('err');
     }).then(function () { busy = false; schedule(); });
   }

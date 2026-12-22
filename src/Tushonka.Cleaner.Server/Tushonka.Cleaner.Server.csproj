@@ -20,7 +20,6 @@
     <PackageReference Include="SPTushonka.Server.Core" Version="5.0.0" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="SPTushonka.Server.Web" Version="5.0.0" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="Lib.Harmony" Version="2.4.2" PrivateAssets="all" ExcludeAssets="runtime" />
-    <EmbeddedResource Include="Web\page.html" LogicalName="Tushonka.Cleaner.Server.Web.page.html" />
     <EmbeddedResource Include="MemoryWeb\settings-catalog.json" LogicalName="Tushonka.Cleaner.Server.settings-catalog.json" />
     <EmbeddedResource Include="..\Tushonka.Cleaner.Client\Web\*.css;..\Tushonka.Cleaner.Client\Web\*.js;..\Tushonka.Cleaner.Client\Web\*.html" LogicalName="web.%(Filename)%(Extension)" />
     <None Update="config.json" CopyToOutputDirectory="PreserveNewest" />

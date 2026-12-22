@@ -1,4 +1,25 @@
 {
+ "enginefixes|1. Engine Core Optimizations": [
+  "1. 엔진 코어"
+ ],
+ "enginefixes|2. Visibility, Lighting, and Shadows": [
+  "2. 보이는 범위·조명·그림자"
+ ],
+ "enginefixes|3. Graphics, Textures, and Raid Fixes": [
+  "3. 그래픽·텍스처·레이드 고침"
+ ],
+ "enginefixes|4. Physics and Movement": [
+  "4. 물리·움직임"
+ ],
+ "enginefixes|5. Memory and Stutter Reduction": [
+  "5. 메모리·끊김 줄이기"
+ ],
+ "enginefixes|6. Menu and UI Performance": [
+  "6. 메뉴·화면 성능"
+ ],
+ "enginefixes|7. Troubleshooting and Benchmarks": [
+  "7. 문제 확인·성능 측정"
+ ],
  "enginefixes|1. Engine Core Optimizations|Enable core engine speedups": [
   "엔진 코어 빠르게 전체 켜기",
   "게임 엔진 파일(UnityPlayer·Mono) 안의 느린 반복 코드를 빠른 CPU 명령으로 바꿉니다. 게임 빌드와 바이트가 정확히 맞을 때만 적용하고, 하나라도 다르면 건드리지 않습니다. 레이드·메뉴 FPS가 오릅니다."

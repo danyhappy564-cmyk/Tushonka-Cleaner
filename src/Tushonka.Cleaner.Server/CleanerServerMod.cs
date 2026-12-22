@@ -31,7 +31,7 @@ public record ModMetadata : IModMetadata, SPTarkov.Server.Web.IModBlazorMetadata
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
     public string? Url { get; init; }
 
-    // The launcher's / SPT web panel's "mod pages" list links here (Web/WebPageController).
+    // The launcher's / SPT web panel's "mod pages" list links here (MemoryWeb/PageProxyController).
     public string? WWWRootUrl { get; init; }
     public string? HomePage { get; init; } = "/tushonka-cleaner/";
     public string? HomePageDescription { get; init; } = "메모리·서버 최적화 설정 · Memory and server settings";

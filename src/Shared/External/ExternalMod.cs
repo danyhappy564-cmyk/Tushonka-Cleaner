@@ -47,6 +47,8 @@ public enum ExternalState
 public sealed record ExternalSetting
 {
     public string Section { get; init; } = "";
+    /// <summary>화면에 보이는 분류 제목. 비어 있으면 <see cref="Section"/>을 그대로 보인다.</summary>
+    public string SectionName { get; init; } = "";
     public string Key { get; init; } = "";
     public string Name { get; init; } = "";
     public string Description { get; init; } = "";

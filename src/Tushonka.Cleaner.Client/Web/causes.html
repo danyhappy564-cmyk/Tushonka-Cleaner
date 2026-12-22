@@ -1,0 +1,12 @@
+<header class="page-head"><div><h1 data-i18n="navCauses"></h1><p id="sub" role="status"></p></div><div id="mode-banner"></div></header>
+<section class="card empty" id="offline-card" hidden><h2 data-i18n="closedTitle"></h2><p data-i18n="closedCauses"></p><div class="actions"><a class="btn pri" href="settings#memory" data-i18n="closedMode"></a><a class="btn" href="report" data-i18n="closedReport"></a></div></section>
+<div class="stack" id="live-body">
+  <div class="grid2">
+    <section class="card"><h2 data-i18n="barHitch"></h2><p class="hint" data-i18n="barHitchHelp"></p><div class="bars" id="hitch"></div></section>
+    <section class="card"><h2 data-i18n="barMods"></h2><p class="hint" data-i18n="barModsHelp"></p><div class="bars" id="mods"></div></section>
+    <section class="card"><h2 data-i18n="barAlloc"></h2><p class="hint" data-i18n="barAllocHelp"></p><div class="bars" id="alloc"></div></section>
+    <section class="card"><h2 data-i18n="barHeavy"></h2><p class="hint" data-i18n="barHeavyHelp"></p><div class="bars" id="heavy"></div></section>
+  </div>
+  <section class="card"><h2 data-i18n="leakTitle"></h2><p class="hint" data-i18n="leakHelp"></p><ul class="lines" id="suspects"></ul><div class="actions"><button type="button" class="btn" data-act="leak" data-i18n="actLeak"></button></div></section>
+  <details class="card fold"><summary data-i18n="liveDetail"></summary><pre class="status-text" id="status"></pre></details>
+</div>

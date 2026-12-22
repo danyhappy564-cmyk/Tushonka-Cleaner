@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -29,7 +29,6 @@ namespace Tushonka.Cleaner.Client
         private float _webNextSample;
         private float _webRestartAt = -1f;
         private int _webLivePending; // 1 while a live update waits for the main thread (a long load screen must not pile them up)
-        private static Dictionary<string, string> s_webAssets;
 
         private void StartWebServer()
         {
@@ -225,19 +224,10 @@ namespace Tushonka.Cleaner.Client
             {
                 switch (path)
                 {
-                    case "/":
-                    case "/index.html":
-                        return new TinyHttp.Response { Body = OnMain(SettingsPage) };
-                    case "/live":
-                        return new TinyHttp.Response { Body = OnMain(DashboardPage) };
-                    case "/diagnostics":
-                        return new TinyHttp.Response { Body = OnMain(DiagnosticsPage) };
                     case "/report":
                         return new TinyHttp.Response { Body = OnMain(ReportPage) };
                     case "/history":
                         return new TinyHttp.Response { Body = OnMain(HistoryPage) };
-                    case "/settings":
-                        return new TinyHttp.Response { Status = 302, Location = "./" };
                     case "/api/live":
                         if (Interlocked.Exchange(ref _webLivePending, 1) == 1)
                         {
@@ -260,7 +250,7 @@ namespace Tushonka.Cleaner.Client
                         string value = WebServer.Form(body, "value");
                         return TinyHttp.Response.Json(post ? OnMain(() => ApplyWebSetting(key, value)) : OnMain(BuildSettingsJson));
                     case "/server":
-                        return new TinyHttp.Response { Status = 302, Location = "./" };
+                        return new TinyHttp.Response { Status = 302, Location = "settings" };
                     case "/api/ui":
                         return post ? TinyHttp.Response.Json(OnMain(() => ApplyUiSetting(WebServer.Form(body, "key"), WebServer.Form(body, "value")))) : TinyHttp.Response.Json(OnMain(BuildUiState));
                     case "/api/cp/settings":
@@ -280,7 +270,9 @@ namespace Tushonka.Cleaner.Client
                     case "/favicon.ico":
                         return new TinyHttp.Response { Status = 204, ContentType = "image/x-icon" };
                     default:
-                        return path.StartsWith("/reports/", StringComparison.Ordinal) ? PastReport(path.Substring("/reports/".Length)) : null;
+                        if (path.StartsWith("/reports/", StringComparison.Ordinal)) return PastReport(path.Substring("/reports/".Length));
+                        string page = path.StartsWith("/api/", StringComparison.Ordinal) ? null : OnMain(Site).Page(path.TrimStart('/'));
+                        return page == null ? null : new TinyHttp.Response { Body = page };
                 }
             }
             catch (Exception ex)
@@ -288,100 +280,16 @@ namespace Tushonka.Cleaner.Client
                 string message = ex is InvalidOperationException && ex.InnerException != null ? ex.InnerException.Message : ex.Message;
                 return path.StartsWith("/api/", StringComparison.Ordinal)
                     ? TinyHttp.Response.Json("{\"error\":" + WebServer.Str(message) + "}", 503)
-                    : new TinyHttp.Response { Status = 503, Body = Shell(Loc.L("Tushonka Cleaner", "Tushonka Cleaner"), null, "<p class=\"sub\">" + WebUtility.HtmlEncode(message) + "</p>", null, null) };
+                    : new TinyHttp.Response { Status = 503, Body = new SiteShell(Loc.En, true, PluginVersion, "{}").Wrap("error", "<section class=\"card empty\"><p>" + WebUtility.HtmlEncode(message) + "</p></section>") };
             }
         }
 
         // ---------------------------------------------------------------- pages
 
-        private static string Asset(string name)
-        {
-            if (s_webAssets == null)
-            {
-                var assets = new Dictionary<string, string>();
-                var assembly = typeof(CleanerPlugin).Assembly;
-                foreach (string resource in assembly.GetManifestResourceNames().Where(n => n.StartsWith("web.", StringComparison.Ordinal)))
-                {
-                    using (Stream stream = assembly.GetManifestResourceStream(resource))
-                        assets[resource.Substring(4)] = stream == null ? string.Empty : new StreamReader(stream, Encoding.UTF8).ReadToEnd();
-                }
+        private static string PluginVersion => typeof(CleanerPlugin).Assembly.GetName().Version.ToString(3);
 
-                s_webAssets = assets;
-            }
-
-            return s_webAssets[name];
-        }
-
-        private string Nav(string active)
-        {
-            string Link(string href, string id, string ko, string en) => "<a href=\"" + href + "\"" +
-                (active == id ? " aria-current=\"page\"" : "") + ">" + Loc.L(ko, en) + "</a>";
-            return "<header id=\"site-header\"><div class=\"header-inner\"><a class=\"brand\" href=\"./\"><span class=\"brand-mark\">T</span>Tushonka Cleaner</a><nav class=\"screen-nav\">" +
-                Link("./", "settings", "설정", "Settings") + Link("live", "live", "실시간 분석", "Live analysis") +
-                Link("report", "report", "레이드 보고서", "Raid report") + Link("history", "history", "지난 기록", "History") +
-                "</nav><label class=\"language-picker\">" + Loc.L("언어", "Language") +
-                "<select data-language aria-label=\"Language\"><option value=\"auto\">" + Loc.L("자동", "Auto") +
-                "</option><option value=\"ko\">한국어</option><option value=\"en\">English</option></select></label>" +
-                "<label class=\"language-picker\">" + Loc.L("화면", "Theme") + "<select data-theme-select aria-label=\"" + Loc.L("화면", "Theme") + "\"><option value=\"auto\">" + Loc.L("자동", "Auto") +
-                "</option><option value=\"light\">" + Loc.L("밝게", "Light") + "</option><option value=\"dark\">" + Loc.L("어둡게", "Dark") + "</option></select></label></div></header>";
-        }
-
-        private string BootScript() => "<script>window.TC_BOOT=" + BuildUiState().Replace("<", "\\u003c") + ";</script>";
-
-        private string Shell(string title, string active, string content, string strings, string script)
-        {
-            var sb = new StringBuilder(32 * 1024);
-            sb.Append("<!doctype html><html lang=\"").Append(Loc.L("ko", "en")).Append("\"><head><meta charset=\"utf-8\">")
-              .Append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>").Append(WebUtility.HtmlEncode(title)).Append("</title>")
-              .Append(SessionReport.ThemeBoot).Append("<style>").Append(SessionReport.Css).Append('\n').Append(Asset("web.css")).Append("</style></head><body data-page=\"").Append(active).Append("\">")
-              .Append(Nav(active)).Append("<main class=\"shell viz-root\">").Append(content).Append("<div id=\"tip\" role=\"tooltip\"></div></main><footer class=\"shell\">Tushonka Cleaner</footer>")
-              .Append(BootScript()).Append("<script>").Append(SessionReport.Js).Append("</script>");
-            if (strings != null) sb.Append("<script>window.RC=").Append(strings).Append(";</script>");
-            foreach (string file in new[] { "measured.js", "i18n.js", "common.js" }) sb.Append("<script>").Append(Asset(file)).Append("</script>");
-            if (active == "settings") sb.Append("<script>").Append(Asset("advanced.js")).Append("</script>");
-            if (script != null) sb.Append("<script>").Append(Asset(script)).Append("</script>");
-            return sb.Append("</body></html>").ToString();
-        }
-
-        private static string Strings(params string[] pairs)
-        {
-            var sb = new StringBuilder("{");
-            for (int i = 0; i + 1 < pairs.Length; i += 2)
-            {
-                sb.Append(i > 0 ? "," : string.Empty).Append(WebServer.Str(pairs[i])).Append(':').Append(WebServer.Str(pairs[i + 1]));
-            }
-
-            return sb.Append('}').ToString();
-        }
-
-        private static string Offline => Loc.L("게임과 연결이 끊겼습니다 — 게임이 꺼졌거나 웹 페이지 설정이 꺼졌을 수 있습니다. 다시 연결을 시도하는 중...",
-                                               "Lost the connection to the game — it was closed or the web page was turned off. Retrying...");
-
-        private string DashboardPage() => Shell("Tushonka Cleaner", "live", Asset("live.html"),
-            Strings("offline", Offline, "collecting", Loc.L("기록을 모으는 중입니다. 2초마다 한 점씩 쌓입니다.", "Collecting data, one point every 2 seconds.")), "dashboard.js");
-
-        private string SettingsPage() => Shell("Tushonka Cleaner", "settings", Asset("index.html"), null, "settings.js");
-        private string DiagnosticsPage() => Shell("Tushonka Cleaner", "diagnostics", Asset("diagnostics.html"), null, "settings.js");
-
-        private static string SettingsStrings(string api, string statusApi, string sentNote = null, bool reloadAll = false)
-        {
-            return Strings(
-                "api", api,
-                "statusApi", statusApi ?? string.Empty,
-                "offline", Offline,
-                "saving", Loc.L("저장 중", "saving"),
-                "saved", Loc.L("✓ 적용됨", "✓ applied"),
-                "failed", Loc.L("실패", "failed"),
-                "reset", Loc.L("기본값으로", "Reset"),
-                "defaultIs", Loc.L("기본값:", "Default:"),
-                "on", Loc.L("켜짐", "on"),
-                "off", Loc.L("꺼짐", "off"),
-                "presetApplied", Loc.L("모드를 적용했습니다 — 아래 값들이 바뀌었습니다.", "Mode applied — the values below changed."),
-                "moving", Loc.L("포트를 {0}(으)로 바꿨습니다. 새 주소로 이동합니다...", "Port changed to {0}. Moving to the new address..."),
-                "webOff", Loc.L("웹 페이지를 껐습니다. 다시 켜려면 F12 '18. 웹 페이지'에서 켜세요.", "The web page is off now. Turn it back on in F12 '18. Web page'."),
-                "cpSent", sentNote ?? string.Empty,
-                "reloadAll", reloadAll ? "1" : string.Empty);
-        }
+        /// <summary>메인 스레드: 지금 상태를 담은 페이지 틀.</summary>
+        private SiteShell Site() => new SiteShell(Loc.En, true, PluginVersion, BuildUiState());
 
         /// <summary>Main thread: the session report including the raid in progress.</summary>
         private string ReportPage()
@@ -392,23 +300,22 @@ namespace Tushonka.Cleaner.Client
             }
 
             float now = Time.realtimeSinceStartup;
-            string html = _sessionReport.BuildLive(
-                r => FillSessionRaid(r, CurrentSuspects(), _raidStartedAt >= 0f ? (now - _raidStartedAt) / 60.0 : 0.0),
-                "<style>" + Asset("web.css") + "</style>" + Nav("report") + ReportToolbar() + BootScript() + "<script>" + Asset("common.js") + "</script>" +
-                "<script>window.RC=" + Strings("offline", Offline, "updated", Loc.L("자동 갱신:", "updated:")) + ";</script><script>" + Asset("report.js") + "</script>");
-            return _sessionReportEnabled.Value
-                ? html
-                : html.Replace("<h1>", "<p class=\"alert\">" + WebUtility.HtmlEncode(Loc.L("이 메모리 모드에서는 레이드 그래프를 기록하지 않습니다.",
+            string html = _sessionReport.BuildLive(r => FillSessionRaid(r, CurrentSuspects(), _raidStartedAt >= 0f ? (now - _raidStartedAt) / 60.0 : 0.0));
+            if (!_sessionReportEnabled.Value)
+            {
+                html = html.Replace("<h1>", "<p class=\"alert\">" + WebUtility.HtmlEncode(Loc.L("이 메모리 모드에서는 레이드 그래프를 기록하지 않습니다.",
                     "This memory mode does not record raid charts.")) + "</p><h1>");
+            }
+
+            return Site().WrapReport(html, "report", false, ReportToolbar(), "<script>" + SiteShell.Asset("report.js") + "</script>");
         }
 
-        /// <summary>Auto refresh switch above the report (report.js) and the way to older sessions.</summary>
+        /// <summary>Auto refresh switch above the report (report.js).</summary>
         private static string ReportToolbar()
         {
-            return "<div class=\"toolbar\" id=\"auto\"><label><input type=\"checkbox\" id=\"autoOn\" checked>" +
+            return "<div id=\"auto\" data-keep><label class=\"check\"><input type=\"checkbox\" id=\"autoOn\" checked>" +
                    WebUtility.HtmlEncode(Loc.L("자동 새로고침 (레이드 중 10초마다)", "Auto refresh (every 10 s in raid)")) +
-                   "</label><span class=\"msg\" id=\"autoMsg\" role=\"status\"></span><a class=\"btn\" href=\"history\">" +
-                   WebUtility.HtmlEncode(Loc.L("지난 세션 기록 보기", "Past sessions")) + "</a></div>";
+                   "</label><span id=\"autoMsg\" role=\"status\"></span></div>";
         }
 
         /// <summary>
@@ -417,41 +324,13 @@ namespace Tushonka.Cleaner.Client
         /// </summary>
         private string HistoryPage()
         {
-            string H(string text) => WebUtility.HtmlEncode(text);
             FileInfo[] files = Directory.Exists(_sessionReport.Directory)
                 ? new DirectoryInfo(_sessionReport.Directory).GetFiles("RamCleaner-report-*.html").OrderByDescending(f => f.Name, StringComparer.Ordinal).ToArray()
                 : new FileInfo[0];
             string current = Path.GetFileName(_sessionReport.FilePath);
-            var sb = new StringBuilder();
-            sb.Append("<h1>").Append(H(Loc.L("지난 기록", "History"))).Append("</h1><p class=\"sub\">")
-              .Append(H(Loc.L("세션(게임을 켠 동안)마다 보고서 파일 하나가 레이드가 끝날 때마다 저장됩니다. 최근 15개까지 보관 — BepInEx\\RamCleaner\\",
-                  "One report file per game session, saved after every finished raid. The latest 15 are kept — BepInEx\\RamCleaner\\")))
-              .Append("</p>");
-            if (files.Length == 0)
-            {
-                sb.Append("<section class=\"card\"><p>").Append(H(Loc.L("아직 저장된 보고서가 없습니다. 레이드 한 판이 끝나면 생깁니다.",
-                    "No saved reports yet. One appears once a raid has finished."))).Append("</p></section>");
-            }
-            else
-            {
-                sb.Append("<section><div class=\"scroll\"><table class=\"hist\"><thead><tr><th>")
-                  .Append(H(Loc.L("세션 시작", "session started"))).Append("</th><th>")
-                  .Append(H(Loc.L("마지막 저장", "last saved"))).Append("</th><th class=n>KB</th></tr></thead><tbody>");
-                foreach (FileInfo f in files)
-                {
-                    string stamp = f.Name.Substring("RamCleaner-report-".Length, f.Name.Length - "RamCleaner-report-".Length - ".html".Length);
-                    string started = DateTime.TryParseExact(stamp, "yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture,
-                        System.Globalization.DateTimeStyles.None, out DateTime t) ? t.ToString("yyyy-MM-dd HH:mm") : stamp;
-                    bool now = f.Name == current;
-                    sb.Append("<tr><td><a href=\"").Append(now ? "report" : "reports/" + Uri.EscapeDataString(f.Name)).Append("\">").Append(H(started)).Append("</a>")
-                      .Append(now ? " <span class=\"live\">" + H(Loc.L("이번 세션", "this session")) + "</span>" : string.Empty)
-                      .Append("</td><td>").Append(f.LastWriteTime.ToString("yyyy-MM-dd HH:mm")).Append("</td><td class=n>").Append(f.Length / 1024).Append("</td></tr>");
-                }
-
-                sb.Append("</tbody></table></div></section>");
-            }
-
-            return Shell(Loc.L("Tushonka Cleaner — 지난 기록", "Tushonka Cleaner — history"), "history", sb.ToString(), null, null);
+            SiteShell site = OnMain(Site);
+            return site.Wrap("history", site.History(files.Select(f => (f.Name == current ? "report" : "reports/" + Uri.EscapeDataString(f.Name),
+                SiteShell.ReportStart(f.Name), f.LastWriteTime.ToString("yyyy-MM-dd HH:mm"), f.Length / 1024, f.Name == current))));
         }
 
         /// <summary>Web thread: one saved report with the nav bar added (null = not one of ours).</summary>
@@ -472,13 +351,7 @@ namespace Tushonka.Cleaner.Client
                 html = reader.ReadToEnd();
             }
 
-            // Served under /reports/, so the nav's relative links need "../".
-            const string root = "<main class=\"viz-root\">";
-            html = html.Replace("<head>", "<head><base href=\"../\">");
-            string nav = OnMain(() => "<style>" + Asset("web.css") + "</style>" + Nav("history") + BootScript() +
-                         "<script>" + Asset("common.js") + "</script>");
-            int at = html.IndexOf(root, StringComparison.Ordinal);
-            return new TinyHttp.Response { Body = CleanUiText(at < 0 ? html : html.Insert(at + root.Length, nav)) };
+            return new TinyHttp.Response { Body = CleanUiText(OnMain(Site).WrapReport(html, "history", true)) };
         }
 
         // ---------------------------------------------------------------- live data (main thread)
@@ -490,25 +363,8 @@ namespace Tushonka.Cleaner.Client
             bool inRaid = _inGame && _raidStartedAt >= 0f;
             var tiles = new List<string>();
 
-            void Tile(string label, string value, string note, int level) =>
-                tiles.Add("{\"k\":" + WebServer.Str(label) + ",\"v\":" + WebServer.Str(value) + ",\"n\":" + WebServer.Str(note ?? string.Empty) + ",\"lv\":" + level + "}");
-
-            Tile(Loc.L("게임 메모리", "Game memory"), MemoryStats.Gb(s.PrivateBytes) + " GB",
-                Loc.L($"실제 RAM {MemoryStats.Gb(s.WorkingSet)} GB · 관리 {MemoryStats.Gb(s.GameUsed)} GB", $"RAM in use {MemoryStats.Gb(s.WorkingSet)} GB · managed {MemoryStats.Gb(s.GameUsed)} GB"), 0);
-            if (s.SystemTotal > 0)
-            {
-                float pct = s.SystemAvailablePercent;
-                Tile(Loc.L("시스템 여유 RAM", "System free RAM"), MemoryStats.Gb(s.SystemAvailable) + " GB",
-                    Loc.L($"전체 {MemoryStats.Gb(s.SystemTotal)} GB 중 {pct:0}%", $"{pct:0}% of {MemoryStats.Gb(s.SystemTotal)} GB"), pct < 7 ? 2 : pct < 15 ? 1 : 0);
-            }
-
-            if (s.CommitLimit > 0)
-            {
-                long floor = CommitFloor(s);
-                Tile(Loc.L("튕김 한도까지 여유", "Room before a crash"), MemoryStats.Gb(s.CommitAvailable) + " GB",
-                    Loc.L($"한도 {MemoryStats.Gb(s.CommitLimit)} GB · 경고선 {MemoryStats.Gb(floor)} GB", $"limit {MemoryStats.Gb(s.CommitLimit)} GB · warning line {MemoryStats.Gb(floor)} GB"),
-                    s.CommitAvailable < floor ? 2 : s.CommitAvailable < floor * 2 ? 1 : 0);
-            }
+            void Tile(string label, string value, string note, int level, string group = "play") =>
+                tiles.Add("{\"g\":\"" + group + "\",\"k\":" + WebServer.Str(label) + ",\"v\":" + WebServer.Str(value) + ",\"n\":" + WebServer.Str(note ?? string.Empty) + ",\"lv\":" + level + "}");
 
             Tile("FPS", _frames.CurrentFps.ToString("0"),
                 _frames.Frames > 0
@@ -522,19 +378,12 @@ namespace Tushonka.Cleaner.Client
                     _hitch.Suspect != null ? 1 : 0);
             }
 
-            if (_vram.Dedicated >= 0)
+            if (s.CommitLimit > 0)
             {
-                string cards = _vram.CardSummary();
-                Tile(Loc.L("VGA 메모리", "VRAM"), MemoryStats.Gb(_vram.Dedicated) + " GB",
-                    Loc.L($"그래픽카드 {SystemInfo.graphicsMemorySize / 1024f:0.0} GB · 공유 {MemoryStats.Gb(_vram.Shared)} GB", $"graphics card {SystemInfo.graphicsMemorySize / 1024f:0.0} GB · shared {MemoryStats.Gb(_vram.Shared)} GB") +
-                    (cards.Length > 0 ? " · " + cards : string.Empty), 0);
-            }
-
-            if (_serverEnabled.Value)
-            {
-                Tile(Loc.L("SPT 서버 메모리", "SPT server memory"), _server.Found ? MemoryStats.Gb(_server.PrivateBytes) + " GB" : "-",
-                    _server.Found ? Loc.L($"실제 RAM {MemoryStats.Gb(_server.WorkingSet)} GB · {_server.ProcessName}", $"RAM in use {MemoryStats.Gb(_server.WorkingSet)} GB · {_server.ProcessName}")
-                                  : Loc.L("프로세스를 찾는 중 (30초마다)", "looking for the process (every 30 s)"), 0);
+                long floor = CommitFloor(s);
+                Tile(Loc.L("튕김 한도까지 여유", "Room before a crash"), MemoryStats.Gb(s.CommitAvailable) + " GB",
+                    Loc.L($"한도 {MemoryStats.Gb(s.CommitLimit)} GB · 경고선 {MemoryStats.Gb(floor)} GB", $"limit {MemoryStats.Gb(s.CommitLimit)} GB · warning line {MemoryStats.Gb(floor)} GB"),
+                    s.CommitAvailable < floor ? 2 : s.CommitAvailable < floor * 2 ? 1 : 0);
             }
 
             if (_forecastEnabled.Value)
@@ -556,6 +405,35 @@ namespace Tushonka.Cleaner.Client
                     _forecast.RestartText, left == 0 ? 2 : left == 1 ? 1 : 0);
             }
 
+            Tile(Loc.L("게임 전체", "Whole game"), MemoryStats.Gb(s.PrivateBytes) + " GB",
+                Loc.L($"지금 RAM에 올라온 양 {MemoryStats.Gb(s.WorkingSet)} GB", $"{MemoryStats.Gb(s.WorkingSet)} GB of it in RAM now"), 0, "mem");
+            Tile(Loc.L("게임 데이터", "Game data"), MemoryStats.Gb(s.GameUsed) + " GB",
+                Loc.L($"자동 정리가 비우는 곳 · 잡아 둔 공간 {MemoryStats.Gb(s.GameHeap)} GB", $"what cleanup frees · {MemoryStats.Gb(s.GameHeap)} GB reserved"), 0, "mem");
+            Tile(Loc.L("모드 데이터", "Mod data"), $"{s.ModManaged / 1048576.0:0} MB",
+                Loc.L("설치한 모드들이 만든 것의 합계", "everything your mods created"), 0, "mem");
+
+            if (s.SystemTotal > 0)
+            {
+                float pct = s.SystemAvailablePercent;
+                Tile(Loc.L("시스템 여유 RAM", "System free RAM"), MemoryStats.Gb(s.SystemAvailable) + " GB",
+                    Loc.L($"전체 {MemoryStats.Gb(s.SystemTotal)} GB 중 {pct:0}%", $"{pct:0}% of {MemoryStats.Gb(s.SystemTotal)} GB"), pct < 7 ? 2 : pct < 15 ? 1 : 0, "mem");
+            }
+
+            if (_vram.Dedicated >= 0)
+            {
+                string cards = _vram.CardSummary();
+                Tile(Loc.L("VGA 메모리", "VRAM"), MemoryStats.Gb(_vram.Dedicated) + " GB",
+                    Loc.L($"그래픽카드 {SystemInfo.graphicsMemorySize / 1024f:0.0} GB · 공유 {MemoryStats.Gb(_vram.Shared)} GB", $"graphics card {SystemInfo.graphicsMemorySize / 1024f:0.0} GB · shared {MemoryStats.Gb(_vram.Shared)} GB") +
+                    (cards.Length > 0 ? " · " + cards : string.Empty), 0, "mem");
+            }
+
+            if (_serverEnabled.Value)
+            {
+                Tile(Loc.L("SPT 서버 메모리", "SPT server memory"), _server.Found ? MemoryStats.Gb(_server.PrivateBytes) + " GB" : "-",
+                    _server.Found ? Loc.L($"실제 RAM {MemoryStats.Gb(_server.WorkingSet)} GB · {_server.ProcessName}", $"RAM in use {MemoryStats.Gb(_server.WorkingSet)} GB · {_server.ProcessName}")
+                                  : Loc.L("프로세스를 찾는 중 (30초마다)", "looking for the process (every 30 s)"), 0, "mem");
+            }
+
             var alerts = new List<string>(CurrentSuspects());
             if (inRaid && _forecastEnabled.Value && !double.IsNaN(_forecast.MinutesLeft) && _forecast.MinutesLeft < _forecastWarnMinutes.Value)
             {
@@ -566,13 +444,13 @@ namespace Tushonka.Cleaner.Client
             string where = inRaid
                 ? Loc.L($"레이드 중 — {_map ?? "?"} {(now - _raidStartedAt) / 60f:0}분째", $"in raid — {_map ?? "?"}, {(now - _raidStartedAt) / 60f:0} min")
                 : _inGame ? Loc.L("레이드 로딩·시작 대기", "raid loading / waiting to start") : Loc.L("메뉴·은신처", "menu / hideout");
-            json.Append("{\"sub\":").Append(WebServer.Str(Loc.L($"{DateTime.Now:HH:mm:ss} 갱신 · {where} · 모드: {PresetShortName()}",
-                $"updated {DateTime.Now:HH:mm:ss} · {where} · mode: {PresetShortName()}")));
+            json.Append("{\"sub\":").Append(WebServer.Str(Loc.L($"{where} · {DateTime.Now:HH:mm:ss} 갱신", $"{where} · updated {DateTime.Now:HH:mm:ss}")));
             json.Append(",\"state\":").Append(BuildUiState());
             json.Append(",\"raidFreedGb\":").Append(WebServer.Num((_raidFreedGc + _raidFreedAssets) / MemoryStats.BytesPerGb));
             json.Append(",\"inRaid\":").Append(WebServer.Bool(inRaid));
             json.Append(",\"tiles\":[").Append(string.Join(",", tiles)).Append(']');
             json.Append(",\"alerts\":[").Append(string.Join(",", alerts.Select(WebServer.Str))).Append(']');
+            json.Append(",\"suspects\":[").Append(string.Join(",", CurrentSuspects().Select(WebServer.Str))).Append(']');
             AppendHistory(json, now);
 
             if (_hitchEnabled.Value)
@@ -640,7 +518,23 @@ namespace Tushonka.Cleaner.Client
 
             json.Append(",\"mem\":").Append(Chart("GB", memory.ToArray()));
             json.Append(",\"fps\":").Append(Chart("fps", Series("FPS", 1, p => p[4])));
+
+            double utc = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000d;
+            double span = _webHistory.Count > 0 ? now - _webHistory[0][0] : 0;
+            json.Append(",\"marks\":").Append(MarksJson(utc - span, utc, utc));
         }
+
+        /// <summary>그 사이에 바꾼 설정. x는 <paramref name="origin"/>에서 몇 분 떨어졌는지(그래프 가로축과 같음).</summary>
+        internal static string MarksJson(double from, double to, double origin) =>
+            "[" + string.Join(",", ExternalModBridge.Marks.Between(from, to).Select(m =>
+            {
+                ExternalMod mod = ExternalMod.All.FirstOrDefault(x => x.Id == m.Mod) ?? new ExternalMod { Id = m.Mod, Name = m.Mod };
+                string[] key = m.Key.Split(new[] { '|' }, 2);
+                var setting = new ExternalSetting { Section = key[0], Key = key[key.Length - 1], Name = key[key.Length - 1] };
+                if (!Loc.En) setting = ExternalTexts.Korean.Apply(mod, setting);
+                return "{\"x\":" + WebServer.Num((m.AtSec - origin) / 60.0, "0.##") + ",\"mod\":" + WebServer.Str(mod.Name) + ",\"name\":" + WebServer.Str(setting.Name) +
+                       ",\"from\":" + WebServer.Str(m.From) + ",\"to\":" + WebServer.Str(m.To) + "}";
+            })) + "]";
 
         private string PresetShortName()
         {
@@ -667,23 +561,23 @@ namespace Tushonka.Cleaner.Client
             switch (name)
             {
                 case "gc":
-                    message = _gc.Running ? Loc.L("이미 GC 정리 중입니다.", "GC is already running.")
-                        : _gc.Start("manual", true, false) ? Loc.L("GC 정리를 시작했습니다. 결과는 아래 '자세한 상태'의 '마지막 GC 정리'에 나옵니다.", "GC started. The result shows under 'last GC' in the full status.")
-                        : Loc.L("GC 정리를 시작하지 못했습니다.", "GC could not start.");
+                    message = _gc.Running ? Loc.L("이미 메모리를 정리하는 중입니다.", "Cleanup is already running.")
+                        : _gc.Start("manual", true, false) ? Loc.L("메모리 정리를 시작했습니다. 결과는 '원인 찾기'의 '자세한 상태'에 나옵니다.", "Cleanup started. The result shows under Full status on Find causes.")
+                        : Loc.L("메모리 정리를 시작하지 못했습니다.", "Cleanup could not start.");
                     break;
                 case "assets":
                     if (_assetPhase != AssetPhase.Idle)
                     {
-                        message = Loc.L("이미 에셋 정리 중입니다.", "Assets are already being unloaded.");
+                        message = Loc.L("이미 그림·모델을 정리하는 중입니다.", "Textures and models are already being cleaned.");
                         break;
                     }
 
                     StartAssetUnload("manual", _unloadGcFirst.Value);
-                    message = Loc.L("에셋 정리를 시작했습니다 (게임이 1~3초 멈출 수 있음).", "Asset unload started (the game may pause for 1-3 s).");
+                    message = Loc.L("그림·모델 정리를 시작했습니다. 게임이 1~3초 멈출 수 있습니다.", "Texture and model cleanup started. The game may pause for 1-3 s.");
                     break;
                 case "leak":
                     RunLeakSnapshot("manual");
-                    message = Loc.L("누수 추적 기록을 남겼습니다 (전용 로그).", "Leak snapshot taken (dedicated log).");
+                    message = Loc.L("누수 기록을 전용 로그에 남겼습니다.", "Leak snapshot saved to the dedicated log.");
                     break;
                 case "diag":
                     _diagMode.Value = !_diagMode.Value;

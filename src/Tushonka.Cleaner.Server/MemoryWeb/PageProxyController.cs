@@ -58,7 +58,8 @@ public sealed class PageProxyController : ControllerBase
     [HttpGet("reports/{name}")]
     public IActionResult Report(string name)
     {
-        var dir = PluginFiles.Read().DataDir;
+        var files = PluginFiles.Read();
+        var dir = files.DataDir;
         if (dir is null || Path.GetFileName(name) != name || !name.StartsWith("RamCleaner-report-", StringComparison.Ordinal) ||
             !name.EndsWith(".html", StringComparison.Ordinal) || !System.IO.File.Exists(Path.Combine(dir, name)))
         {
@@ -66,7 +67,7 @@ public sealed class PageProxyController : ControllerBase
         }
 
         Response.Headers.CacheControl = "no-store";
-        return PhysicalFile(Path.Combine(dir, name), "text/html; charset=utf-8");
+        return Content(new OfflineSite(files).PastReport(Path.Combine(dir, name)), "text/html; charset=utf-8");
     }
 
     // ---------------------------------------------------------------- game running: forward
@@ -164,9 +165,9 @@ public sealed class PageProxyController : ControllerBase
             }
         }
 
-        if (path is "settings" or "server")
+        if (path == "server")
         {
-            return Redirect("./");
+            return Redirect("settings");
         }
 
         if (path == "favicon.ico")

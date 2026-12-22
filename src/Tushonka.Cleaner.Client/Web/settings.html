@@ -1,0 +1,60 @@
+<header class="page-head"><div><h1 data-i18n="navSettings"></h1><p data-i18n="homeIntro"></p></div><span class="chip" data-current-setup></span></header>
+<div class="tabs" role="tablist" data-i18n-aria="tabLabel">
+  <button id="tab-quick" type="button" role="tab" aria-selected="true" aria-controls="panel-quick" data-i18n="quickTitle"></button>
+  <button id="tab-memory" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="panel-memory" data-i18n="memFeature"></button>
+  <button id="tab-server" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="panel-server" data-i18n="serverFeature"></button>
+  <button id="tab-screen" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="panel-screen" data-i18n="screenFeature"></button>
+</div>
+
+<div class="stack" id="panel-quick" role="tabpanel" aria-labelledby="tab-quick" tabindex="0">
+  <section class="card"><h2 data-i18n="quickTitle"></h2><p class="hint" data-i18n="quickIntro"></p>
+    <div class="choices three">
+      <button class="choice" type="button" data-preset="recommended" aria-pressed="false"><strong data-i18n="recommended"></strong><span data-i18n="recommendedDesc"></span></button>
+      <button class="choice" type="button" data-preset="off" aria-pressed="false"><strong data-i18n="offPreset"></strong><span data-i18n="offDesc"></span></button>
+    </div>
+  </section>
+  <section class="card"><h2 data-i18n="pickFeatures"></h2><p class="hint" data-i18n="pickHelp"></p>
+    <div class="row"><div><label for="pick-memory" data-i18n="memFeature"></label><p data-i18n="quickMemory"></p></div><label class="switch"><input id="pick-memory" type="checkbox" data-feature-toggle="memory"><span></span></label></div>
+    <div class="row"><div><label for="pick-server" data-i18n="serverFeature"></label><p data-i18n="quickServer"></p></div><label class="switch"><input id="pick-server" type="checkbox" data-feature-toggle="server"><span></span></label></div>
+  </section>
+</div>
+
+<div class="stack" id="panel-memory" role="tabpanel" aria-labelledby="tab-memory" tabindex="0" hidden>
+  <fieldset class="card"><legend data-i18n="modeLegend"></legend><p class="hint" data-i18n="modeIntro"></p>
+    <div class="choices" id="memory-modes">
+      <label class="choice"><input type="radio" name="memory-mode" value="game" data-setting="memoryMode"><strong data-i18n="modeGame"></strong><span data-i18n="modeGameUse"></span><small data-i18n="modeGameDoes"></small></label>
+      <label class="choice"><input type="radio" name="memory-mode" value="check" data-setting="memoryMode"><strong data-i18n="modeCheck"></strong><span data-i18n="modeCheckUse"></span><small data-i18n="modeCheckDoes"></small></label>
+      <label class="choice"><input type="radio" name="memory-mode" value="analysis" data-setting="memoryMode"><strong data-i18n="modeAnalysis"></strong><span data-i18n="modeAnalysisUse"></span><small data-i18n="modeAnalysisDoes"></small></label>
+      <label class="choice"><input type="radio" name="memory-mode" value="leak" data-setting="memoryMode"><strong data-i18n="modeLeak"></strong><span data-i18n="modeLeakUse"></span><small data-i18n="modeLeakDoes"></small></label>
+      <label class="choice"><input type="radio" name="memory-mode" value="off" data-setting="memoryMode"><strong data-i18n="modeOff"></strong><span data-i18n="modeOffUse"></span><small data-i18n="modeOffDoes"></small></label>
+    </div>
+    <p id="leak-note" class="notice warn" data-i18n="modeCaution" hidden></p><p id="analysis-note" class="notice" data-i18n="analysisCaution" hidden></p>
+    <details class="fold plain"><summary data-i18n="modeCompareOpen"></summary><div class="scroll" role="region" tabindex="0" data-i18n-aria="modeCompare"><table id="mode-comparison"></table></div></details>
+  </fieldset>
+  <section class="card"><h2 data-i18n="whenClean"></h2>
+    <div class="row"><div><label for="combat-wait" data-i18n="waitCombat"></label><p data-i18n="waitHelp"></p></div><label class="switch"><input id="combat-wait" type="checkbox" data-setting="waitCombat" data-parent-feature="memory"><span></span></label></div>
+    <div class="row"><div><label for="after-raid" data-i18n="afterRaid"></label><p data-i18n="afterRaidHelp"></p></div><label class="switch"><input id="after-raid" type="checkbox" data-setting="afterRaid" data-parent-feature="memory"><span></span></label></div>
+    <div class="row"><div><label for="raid-start-assets" data-i18n="raidStartAssets"></label><p data-i18n="raidStartAssetsHelp"></p></div><label class="switch"><input id="raid-start-assets" type="checkbox" data-setting="raidStartAssets" data-parent-feature="memory"><span></span></label></div>
+    <div class="row"><div><strong data-i18n="cleanNow"></strong><p id="cleanup-requires-game" data-i18n="requiresGame"></p></div><button id="cleanup-button" class="btn" type="button" data-i18n="cleanNow" aria-describedby="cleanup-requires-game"></button></div>
+  </section>
+  <details class="card fold adv" id="advanced-memory"><summary data-i18n="advanced"></summary><div data-advanced="memory"></div></details>
+</div>
+
+<div class="stack" id="panel-server" role="tabpanel" aria-labelledby="tab-server" tabindex="0" hidden>
+  <fieldset class="card"><legend data-i18n="serverLegend"></legend><p class="hint" id="server-connection"></p>
+    <div class="choices three">
+      <label class="choice"><input type="radio" name="server-level" value="recommended" data-setting="serverLevel"><strong data-i18n="recommended"></strong><span data-i18n="serverRecommended"></span></label>
+      <label class="choice"><input type="radio" name="server-level" value="off" data-setting="serverLevel"><strong data-i18n="offPreset"></strong><span data-i18n="serverOff"></span></label>
+    </div>
+    <p class="notice" data-server-summary aria-live="polite"></p>
+  </fieldset>
+  <details class="card fold adv" id="advanced-server"><summary data-i18n="advanced"></summary><p class="hint" data-i18n="advServerNote"></p><div data-advanced="server"></div></details>
+</div>
+
+<div class="stack" id="panel-screen" role="tabpanel" aria-labelledby="tab-screen" tabindex="0" hidden>
+  <section class="card"><h2 data-i18n="shortcut"></h2>
+    <div class="row"><div><strong data-i18n="shortcutKey"></strong><p data-i18n="shortcutHelp"></p></div><div class="keys"><kbd data-shortcut-value></kbd><button type="button" class="btn" data-shortcut-capture data-i18n="shortcutChange"></button><button type="button" class="btn" data-shortcut-clear data-i18n="shortcutClear"></button></div></div>
+  </section>
+  <section class="card"><h2 data-i18n="screenGroups"></h2><div data-advanced="screen"></div></section>
+  <section class="card"><h2 data-i18n="navDiag"></h2><p class="hint" data-i18n="diagLead"></p><a class="btn" href="diagnostics" data-i18n="openDiag"></a></section>
+</div>

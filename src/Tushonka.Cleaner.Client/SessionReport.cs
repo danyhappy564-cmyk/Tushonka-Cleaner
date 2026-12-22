@@ -80,9 +80,9 @@ namespace Tushonka.Cleaner.Client
 
         /// <summary>
         /// The same page for the web dashboard (main thread): includes the raid in progress (filled with live numbers by
-        /// <paramref name="fillCurrent"/>) and the dashboard's navigation bar.
+        /// <paramref name="fillCurrent"/>).
         /// </summary>
-        public string BuildLive(Action<Raid> fillCurrent, string nav)
+        public string BuildLive(Action<Raid> fillCurrent)
         {
             if (_current != null)
             {
@@ -90,7 +90,7 @@ namespace Tushonka.Cleaner.Client
                 _current.InProgress = true;
             }
 
-            return Build(_heavyMods, _heavyBundles, _current, nav);
+            return Build(_heavyMods, _heavyBundles, _current);
         }
 
         public void BeginRaid(string map, double serverGb)
@@ -189,7 +189,7 @@ namespace Tushonka.Cleaner.Client
             string html;
             try
             {
-                html = Build(_heavyMods, _heavyBundles, unfinished, null);
+                html = Build(_heavyMods, _heavyBundles, unfinished);
             }
             catch (Exception ex)
             {
@@ -264,7 +264,7 @@ namespace Tushonka.Cleaner.Client
 
         // ---------------------------------------------------------------- HTML
 
-        private string Build(List<HeavyItemTracker.Stat> heavyMods, List<HeavyItemTracker.Stat> heavyBundles, Raid live, string nav)
+        private string Build(List<HeavyItemTracker.Stat> heavyMods, List<HeavyItemTracker.Stat> heavyBundles, Raid live)
         {
             var raids = new List<Raid>(_raids);
             if (live != null)
@@ -275,7 +275,7 @@ namespace Tushonka.Cleaner.Client
             var sb = new StringBuilder(64 * 1024);
             sb.Append("<!doctype html><html lang=\"" + Loc.L("ko", "en") + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
             string title = Loc.L("Tushonka Cleaner 세션 보고서", "Tushonka Cleaner session report");
-            sb.Append($"<title>{title}</title>{ThemeBoot}<style>{Css}</style></head><body><main class=\"viz-root\">{nav}");
+            sb.Append($"<title>{title}</title>{ThemeBoot}<style>{Css}</style></head><body><main class=\"viz-root\">");
             sb.Append($"<h1>{title}</h1><p class=\"sub\">" +
                       Loc.L($"세션 시작 {_sessionStart:yyyy-MM-dd HH:mm} · 레이드 {_raids.Count}판" + (live != null ? " + 진행 중 1판" : string.Empty) + $" · 마지막 갱신 {DateTime.Now:HH:mm:ss}",
                             $"session started {_sessionStart:yyyy-MM-dd HH:mm} · {_raids.Count} raids" + (live != null ? " + 1 in progress" : string.Empty) + $" · updated {DateTime.Now:HH:mm:ss}") + "</p>");
@@ -355,9 +355,11 @@ namespace Tushonka.Cleaner.Client
                         memory.Add(Series(Loc.L("SPT 서버", "SPT server"), 3, r.Points.Select(p => p[3] > 0 ? p[3] : double.NaN)));
                     }
 
+                    double started = new DateTimeOffset(r.Start).ToUnixTimeMilliseconds() / 1000d;
+                    string marks = CleanerPlugin.MarksJson(started, started + x[x.Count - 1] * 60, started);
                     sb.Append("<div class=\"grid2\">");
-                    AppendChart(sb, $"mem{i}", Loc.L("메모리 (GB)", "Memory (GB)"), "GB", x, false, memory.ToArray());
-                    AppendChart(sb, $"fps{i}", Loc.L("FPS (10초 평균)", "FPS (10 s average)"), "fps", x, false, new[] { Series("FPS", 1, r.Points.Select(p => p[4])) });
+                    AppendChart(sb, $"mem{i}", Loc.L("메모리 (GB)", "Memory (GB)"), "GB", x, false, memory.ToArray(), marks);
+                    AppendChart(sb, $"fps{i}", Loc.L("FPS (10초 평균)", "FPS (10 s average)"), "fps", x, false, new[] { Series("FPS", 1, r.Points.Select(p => p[4])) }, marks);
                     sb.Append("</div>");
                 }
 
@@ -491,7 +493,7 @@ namespace Tushonka.Cleaner.Client
         }
 
         /// <param name="perRaid">x is a raid number (ticks "3판" / "raid 3") rather than minutes into the raid.</param>
-        private static void AppendChart(StringBuilder sb, string id, string title, string unit, List<double> x, bool perRaid, string[] series)
+        private static void AppendChart(StringBuilder sb, string id, string title, string unit, List<double> x, bool perRaid, string[] series, string marks = "[]")
         {
             string pre = perRaid ? Loc.L("", "raid ") : string.Empty;
             string suf = perRaid ? Loc.L("판", "") : Loc.L("분", " min");
@@ -499,7 +501,7 @@ namespace Tushonka.Cleaner.Client
               .Append("{\"unit\":\"").Append(JsonEscape(unit)).Append("\",\"raid\":").Append(perRaid ? "true" : "false")
               .Append(",\"pre\":\"").Append(JsonEscape(pre)).Append("\",\"suf\":\"").Append(JsonEscape(suf)).Append("\",\"x\":[")
               .Append(string.Join(",", x.Select(v => v.ToString("0.##", Inv)))).Append("],\"series\":[")
-              .Append(string.Join(",", series)).Append("]}'></div></figure>");
+              .Append(string.Join(",", series)).Append("],\"marks\":").Append(marks.Replace("'", "\\u0027").Replace("<", "\\u003c").Replace("&", "\\u0026")).Append("}'></div></figure>");
         }
 
         private static string Tile(string label, string value, string note)
