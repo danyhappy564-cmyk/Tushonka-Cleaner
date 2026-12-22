@@ -14,17 +14,9 @@ namespace Tushonka.Cleaner.Server.Features;
 /// <see cref="CompressionLevel.Fastest"/> costs several times less CPU for a few percent
 /// more bytes that never leave the machine.
 ///
-/// <para>Verified still present in 4.1.5: both <c>SptHttpListener.SendZlibJsonAsync</c>
-/// and <c>SptHttpListener.SendStreamedJsonAsync</c> construct
-/// <c>new ZLibStream(resp.Body, CompressionLevel.SmallestSize)</c>.</para>
-///
-/// <para><b>4.0 → 4.1</b>: this was a DI <c>TypeOverride</c> subclass of
-/// <c>SptHttpListener</c> backed by a Harmony body detour. 4.1 renamed the method
-/// (<c>SendZlibJson</c> → <c>SendZlibJsonAsync</c>), added a second streamed path, and
-/// left neither virtual. Rather than replace two method bodies, the patch now rewrites
-/// only the constant: the <c>CompressionLevel</c> operand pushed immediately before each
-/// <c>ZLibStream</c> constructor becomes a call to <see cref="CurrentLevel"/>. Everything
-/// else about the response path is untouched, and the level stays runtime-configurable.</para>
+/// <para>Both <c>SptHttpListener.SendZlibJsonAsync</c> and <c>SendStreamedJsonAsync</c> build a
+/// <see cref="ZLibStream"/> with a literal level. The patch rewrites only that constant into a call to
+/// <see cref="CurrentLevel"/>, so the rest of the response path stays as it is and the level can change at runtime.</para>
 ///
 /// <para>Both methods are <c>async</c>, so the IL lives in the compiler-generated state
 /// machine — the patch targets <c>AccessTools.AsyncMoveNext</c>, not the stub.</para>
@@ -47,6 +39,10 @@ internal static class FastCompression
     public static string Status { get; private set; } = "not installed";
 
     public static void Apply(Harmony harmony, ISptLogger<CleanerServerMod> logger)
+        => Install(harmony, text => logger.Warning(text));
+
+    /// <summary>응답 경로에 겁니다. 돌려주는 값은 실제로 바뀐 경로 수입니다.</summary>
+    internal static int Install(Harmony harmony, Action<string> warn)
     {
         var transpiler = new HarmonyMethod(AccessTools.Method(typeof(FastCompression), nameof(Transpiler)));
 
@@ -55,14 +51,14 @@ internal static class FastCompression
             var stub = AccessTools.Method(typeof(SptHttpListener), name);
             if (stub is null)
             {
-                logger.Warning($"[CompoundingPerf/S9] SptHttpListener.{name} not found — SPT internals moved. That response path stays at vanilla compression.");
+                warn($"[CompoundingPerf/S9] SptHttpListener.{name} not found — SPT internals moved. That response path stays at vanilla compression.");
                 continue;
             }
 
             var moveNext = AccessTools.AsyncMoveNext(stub);
             if (moveNext is null)
             {
-                logger.Warning($"[CompoundingPerf/S9] SptHttpListener.{name} is no longer an async state machine — cannot reach its IL. That response path stays at vanilla compression.");
+                warn($"[CompoundingPerf/S9] SptHttpListener.{name} is no longer an async state machine — cannot reach its IL. That response path stays at vanilla compression.");
                 continue;
             }
 
@@ -70,51 +66,45 @@ internal static class FastCompression
             harmony.Patch(moveNext, transpiler: transpiler);
             if (_rewrites == before)
             {
-                logger.Warning($"[CompoundingPerf/S9] no ZLibStream level operand found in {name} — that response path stays at vanilla compression.");
+                warn($"[CompoundingPerf/S9] no ZLibStream level operand found in {name} — that response path stays at vanilla compression.");
             }
         }
 
         Status = _rewrites == 0 ? "inactive (no ZLibStream level found)" : $"ok ({_rewrites} of {TargetMethods.Length} response paths)";
+        return _rewrites;
     }
 
     private static int _rewrites;
 
     private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
-        var zlibCtor = AccessTools.Constructor(typeof(ZLibStream), [typeof(Stream), typeof(CompressionLevel)]);
         var currentLevel = AccessTools.Method(typeof(FastCompression), nameof(CurrentLevel));
-
-        // The level is the last thing pushed before the constructor, so hold each
-        // instruction back one step and rewrite it once we see what it feeds.
-        CodeInstruction? previous = null;
-
-        foreach (var instruction in instructions)
+        var code = instructions.ToList();
+        for (var i = 0; i < code.Count; i++)
         {
-            if (previous is not null)
+            if (code[i].opcode != OpCodes.Newobj || code[i].operand is not ConstructorInfo ctor || ctor.DeclaringType != typeof(ZLibStream))
             {
-                var feedsZlibCtor = instruction.opcode == OpCodes.Newobj && ReferenceEquals(instruction.operand, zlibCtor);
-
-                // Only a literal level is safe to swap - anything else is already
-                // computed and not ours to second-guess.
-                if (feedsZlibCtor && previous.opcode.Name is { } name && name.StartsWith("ldc.i4", StringComparison.Ordinal))
-                {
-                    _rewrites++;
-                    yield return new CodeInstruction(OpCodes.Call, currentLevel) { labels = previous.labels, blocks = previous.blocks };
-                }
-                else
-                {
-                    yield return previous;
-                }
+                continue;
             }
 
-            previous = instruction;
+            // (stream, level) or (stream, level, leaveOpen): the level sits as many instructions back as there are
+            // arguments from it to the end. Only literals are safe to swap; anything else is not ours to second-guess.
+            var arguments = ctor.GetParameters();
+            var fromEnd = arguments.Length - Array.FindIndex(arguments, p => p.ParameterType == typeof(CompressionLevel));
+            if (fromEnd > arguments.Length || i < fromEnd || !code.Skip(i - fromEnd).Take(fromEnd).All(IsLiteral))
+            {
+                continue;
+            }
+
+            var level = code[i - fromEnd];
+            _rewrites++;
+            code[i - fromEnd] = new CodeInstruction(OpCodes.Call, currentLevel) { labels = level.labels, blocks = level.blocks };
         }
 
-        if (previous is not null)
-        {
-            yield return previous;
-        }
+        return code;
     }
+
+    private static bool IsLiteral(CodeInstruction instruction) => instruction.opcode.Name?.StartsWith("ldc.i4", StringComparison.Ordinal) == true;
 
     /// <summary>Replaces the literal <c>CompressionLevel</c> operand at each patched call site.</summary>
     public static CompressionLevel CurrentLevel()
@@ -139,8 +129,12 @@ internal static class FastCompression
     public static void Configure(FastCompressionOptions options, ISptLogger<CleanerServerMod>? logger)
     {
         Level = ParseLevel(options.Level);
-        IsEnabled = options.Enabled;
-        if (options.Enabled)
+        IsEnabled = options.Enabled && _rewrites > 0;
+        if (options.Enabled && !IsEnabled)
+        {
+            logger?.Warning($"[CompoundingPerf/S9] fast response compression is on in settings but NOT working: {Status}");
+        }
+        else if (IsEnabled)
         {
             logger?.Success($"[CompoundingPerf/S9] fast response compression ACTIVE — zlib level {Level} (vanilla: SmallestSize)");
         }
