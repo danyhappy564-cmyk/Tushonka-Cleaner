@@ -81,32 +81,7 @@ namespace Tushonka.Cleaner.Client
 
         private static string FindBackendUrl()
         {
-            // spt-common has already parsed the launch argument (the same value every SPT request uses).
-            try
-            {
-                string host = Type.GetType("SPT.Common.Http.RequestHandler, spt-common")?
-                    .GetField("Host", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)?.GetValue(null) as string;
-                if (!string.IsNullOrEmpty(host))
-                {
-                    return host.TrimEnd('/');
-                }
-            }
-            catch (Exception)
-            {
-                // read the argument ourselves
-            }
-
-            // Quotes may be stripped by Windows argument parsing: {BackendUrl:https://127.0.0.1:6969,...}.
-            foreach (string arg in Environment.GetCommandLineArgs())
-            {
-                System.Text.RegularExpressions.Match match = System.Text.RegularExpressions.Regex.Match(arg, "BackendUrl[\"']?\\s*:\\s*[\"']?([^\"',}\\s]+)");
-                if (match.Success)
-                {
-                    return match.Groups[1].Value.TrimEnd('/');
-                }
-            }
-
-            return null;
+            return Performance.ServerLink.BackendUrl;
         }
 
         /// <summary>The SPT server's port (6969 unless the launch argument says otherwise); the page never uses it.</summary>
@@ -240,7 +215,7 @@ namespace Tushonka.Cleaner.Client
 
         // ---------------------------------------------------------------- routing (web thread)
 
-        private WebServer.Response HandleWeb(string method, string path, string body)
+        private TinyHttp.Response HandleWeb(string method, string path, string body)
         {
             bool post = method == "POST";
             try
@@ -249,24 +224,24 @@ namespace Tushonka.Cleaner.Client
                 {
                     case "/":
                     case "/index.html":
-                        return new WebServer.Response { Body = OnMain(SettingsPage) };
+                        return new TinyHttp.Response { Body = OnMain(SettingsPage) };
                     case "/live":
-                        return new WebServer.Response { Body = OnMain(DashboardPage) };
+                        return new TinyHttp.Response { Body = OnMain(DashboardPage) };
                     case "/diagnostics":
-                        return new WebServer.Response { Body = OnMain(DiagnosticsPage) };
+                        return new TinyHttp.Response { Body = OnMain(DiagnosticsPage) };
                     case "/report":
-                        return new WebServer.Response { Body = OnMain(ReportPage) };
+                        return new TinyHttp.Response { Body = OnMain(ReportPage) };
                     case "/history":
-                        return new WebServer.Response { Body = OnMain(HistoryPage) };
+                        return new TinyHttp.Response { Body = OnMain(HistoryPage) };
                     case "/settings":
-                        return new WebServer.Response { Status = 302, Location = "./" };
+                        return new TinyHttp.Response { Status = 302, Location = "./" };
                     case "/api/live":
                         if (Interlocked.Exchange(ref _webLivePending, 1) == 1)
                         {
-                            return WebServer.Response.Json("{\"busy\":true}", 503);
+                            return TinyHttp.Response.Json("{\"busy\":true}", 503);
                         }
 
-                        return WebServer.Response.Json(OnMain(() =>
+                        return TinyHttp.Response.Json(OnMain(() =>
                         {
                             try
                             {
@@ -280,22 +255,22 @@ namespace Tushonka.Cleaner.Client
                     case "/api/settings":
                         string key = WebServer.Form(body, "key");
                         string value = WebServer.Form(body, "value");
-                        return WebServer.Response.Json(post ? OnMain(() => ApplyWebSetting(key, value)) : OnMain(BuildSettingsJson));
+                        return TinyHttp.Response.Json(post ? OnMain(() => ApplyWebSetting(key, value)) : OnMain(BuildSettingsJson));
                     case "/server":
-                        return new WebServer.Response { Status = 302, Location = "./" };
+                        return new TinyHttp.Response { Status = 302, Location = "./" };
                     case "/api/ui":
-                        return post ? WebServer.Response.Json(OnMain(() => ApplyUiSetting(WebServer.Form(body, "key"), WebServer.Form(body, "value")))) : WebServer.Response.Json(OnMain(BuildUiState));
+                        return post ? TinyHttp.Response.Json(OnMain(() => ApplyUiSetting(WebServer.Form(body, "key"), WebServer.Form(body, "value")))) : TinyHttp.Response.Json(OnMain(BuildUiState));
                     case "/api/cp/settings":
                         string cpKey = WebServer.Form(body, "key");
                         string cpValue = WebServer.Form(body, "value");
-                        return WebServer.Response.Json(post ? OnMain(() => ApplyCompoundingPerfSetting(cpKey, cpValue)) : OnMain(BuildCompoundingPerfSettingsJson));
+                        return TinyHttp.Response.Json(post ? OnMain(() => ApplyCompoundingPerfSetting(cpKey, cpValue)) : OnMain(BuildCompoundingPerfSettingsJson));
                     case "/api/cp/status":
-                        return WebServer.Response.Json(OnMain(() => BuildCompoundingPerfStatusJson(post)));
+                        return TinyHttp.Response.Json(OnMain(() => BuildCompoundingPerfStatusJson(post)));
                     case "/api/action":
                         string name = WebServer.Form(body, "name");
-                        return post ? WebServer.Response.Json(OnMain(() => RunWebAction(name))) : null;
+                        return post ? TinyHttp.Response.Json(OnMain(() => RunWebAction(name))) : null;
                     case "/favicon.ico":
-                        return new WebServer.Response { Status = 204, ContentType = "image/x-icon" };
+                        return new TinyHttp.Response { Status = 204, ContentType = "image/x-icon" };
                     default:
                         return path.StartsWith("/reports/", StringComparison.Ordinal) ? PastReport(path.Substring("/reports/".Length)) : null;
                 }
@@ -304,8 +279,8 @@ namespace Tushonka.Cleaner.Client
             {
                 string message = ex is InvalidOperationException && ex.InnerException != null ? ex.InnerException.Message : ex.Message;
                 return path.StartsWith("/api/", StringComparison.Ordinal)
-                    ? WebServer.Response.Json("{\"error\":" + WebServer.Str(message) + "}", 503)
-                    : new WebServer.Response { Status = 503, Body = Shell(Loc.L("Tushonka Cleaner", "Tushonka Cleaner"), null, "<p class=\"sub\">" + WebUtility.HtmlEncode(message) + "</p>", null, null) };
+                    ? TinyHttp.Response.Json("{\"error\":" + WebServer.Str(message) + "}", 503)
+                    : new TinyHttp.Response { Status = 503, Body = Shell(Loc.L("Tushonka Cleaner", "Tushonka Cleaner"), null, "<p class=\"sub\">" + WebUtility.HtmlEncode(message) + "</p>", null, null) };
             }
         }
 
@@ -472,7 +447,7 @@ namespace Tushonka.Cleaner.Client
         }
 
         /// <summary>Web thread: one saved report with the nav bar added (null = not one of ours).</summary>
-        private WebServer.Response PastReport(string name)
+        private TinyHttp.Response PastReport(string name)
         {
             name = Uri.UnescapeDataString(name);
             string file = Path.Combine(_sessionReport.Directory, name);
@@ -495,7 +470,7 @@ namespace Tushonka.Cleaner.Client
             string nav = OnMain(() => "<style>" + Asset("web.css") + "</style>" + Nav("history") + BootScript() +
                          "<script>" + Asset("common.js") + "</script>");
             int at = html.IndexOf(root, StringComparison.Ordinal);
-            return new WebServer.Response { Body = CleanUiText(at < 0 ? html : html.Insert(at + root.Length, nav)) };
+            return new TinyHttp.Response { Body = CleanUiText(at < 0 ? html : html.Insert(at + root.Length, nav)) };
         }
 
         // ---------------------------------------------------------------- live data (main thread)
@@ -511,7 +486,7 @@ namespace Tushonka.Cleaner.Client
                 tiles.Add("{\"k\":" + WebServer.Str(label) + ",\"v\":" + WebServer.Str(value) + ",\"n\":" + WebServer.Str(note ?? string.Empty) + ",\"lv\":" + level + "}");
 
             Tile(Loc.L("게임 메모리", "Game memory"), MemoryStats.Gb(s.PrivateBytes) + " GB",
-                Loc.L($"실제 RAM {MemoryStats.Gb(s.WorkingSet)} GB · 관리 {MemoryStats.Gb(s.MonoUsed)} GB", $"RAM in use {MemoryStats.Gb(s.WorkingSet)} GB · managed {MemoryStats.Gb(s.MonoUsed)} GB"), 0);
+                Loc.L($"실제 RAM {MemoryStats.Gb(s.WorkingSet)} GB · 관리 {MemoryStats.Gb(s.GameUsed)} GB", $"RAM in use {MemoryStats.Gb(s.WorkingSet)} GB · managed {MemoryStats.Gb(s.GameUsed)} GB"), 0);
             if (s.SystemTotal > 0)
             {
                 float pct = s.SystemAvailablePercent;

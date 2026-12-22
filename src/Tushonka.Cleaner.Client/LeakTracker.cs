@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using BepInEx.Logging;
+using Il2CppInterop.Runtime;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -24,13 +25,13 @@ namespace Tushonka.Cleaner.Client
         private const int TopCount = 12;
 
         private readonly ManualLogSource _log;
-        private Dictionary<Type, int> _firstTypes;
+        private Dictionary<IntPtr, int> _firstTypes;
         private Dictionary<string, int> _firstNames;
         private Dictionary<string, int> _firstRoots;
         private int _firstInactive;
         private int _firstCorpses;
         private int _firstPooledIdle;
-        private Dictionary<Type, int> _lastTypes;
+        private Dictionary<IntPtr, int> _lastTypes;
         private int _firstObjects;
         private float _firstTime;
         private int _snapshots;
@@ -59,9 +60,10 @@ namespace Tushonka.Cleaner.Client
         public void Snapshot(string reason)
         {
             var watch = Stopwatch.StartNew();
-            Object[] all = Resources.FindObjectsOfTypeAll<Object>();
+            IntPtr[] all = GameObjects.All<Object>(out object keep);
 
-            var types = new Dictionary<Type, int>(512);
+            var types = new Dictionary<IntPtr, int>(512);
+            var kinds = new Dictionary<IntPtr, Kind>(512);
             var names = new Dictionary<string, int>(4096);
             var roots = new Dictionary<string, int>(1024);
             int sceneObjects = 0;
@@ -74,18 +76,23 @@ namespace Tushonka.Cleaner.Client
 
             for (int i = 0; i < all.Length; i++)
             {
-                Object obj = all[i];
-                if (obj == null)
+                IntPtr obj = all[i];
+                if (obj == IntPtr.Zero)
                 {
                     continue;
                 }
 
-                Type type = obj.GetType();
+                IntPtr type = GameObjects.ClassOf(obj);
                 types.TryGetValue(type, out int count);
                 types[type] = count + 1;
-
-                if (obj is GameObject go)
+                if (!kinds.TryGetValue(type, out Kind kind))
                 {
+                    kinds[type] = kind = KindOf(type);
+                }
+
+                if (kind == Kind.GameObject)
+                {
+                    var go = new GameObject(obj);
                     // Only instances living in a scene (DontDestroyOnLoad included); prefabs/assets have no scene.
                     if (!go.scene.IsValid())
                     {
@@ -107,12 +114,13 @@ namespace Tushonka.Cleaner.Client
                     roots.TryGetValue(root, out int r);
                     roots[root] = r + 1;
                 }
-                else if (obj is EFT.Interactive.Corpse)
+                else if (kind == Kind.Corpse)
                 {
                     corpses++;
                 }
-                else if (obj is EFT.AssetsManager.AssetPoolObject pooled)
+                else if (kind == Kind.Pooled)
                 {
+                    var pooled = new EFT.AssetsManager.AssetPoolObject(obj);
                     // Pool objects sitting disabled = returned to the pool and waiting for reuse.
                     if (pooled.gameObject.activeInHierarchy)
                     {
@@ -123,13 +131,15 @@ namespace Tushonka.Cleaner.Client
                         pooledIdle++;
                     }
                 }
-                else if (obj is RenderTexture rt)
+                else if (kind == Kind.RenderTexture)
                 {
+                    var rt = new RenderTexture(obj);
                     renderTextures++;
                     renderTexturePixels += (long)rt.width * rt.height * Math.Max(1, rt.volumeDepth);
                 }
             }
 
+            GC.KeepAlive(keep);
             watch.Stop();
             _snapshots++;
             float now = Time.realtimeSinceStartup;
@@ -162,15 +172,15 @@ namespace Tushonka.Cleaner.Client
             sb.Append($"pool objects active {pooledActive} / idle {pooledIdle} ({Signed(pooledIdle - _firstPooledIdle)} idle)\n");
 
             sb.Append("  types grown since baseline (since last snapshot): ");
-            AppendTop(sb, types, _firstTypes, t => t.FullName, _lastTypes);
+            AppendTop(sb, types, _firstTypes, GameObjects.ClassName, _lastTypes);
             sb.Append("\n  scene GameObject names grown since baseline: ");
             AppendTop(sb, names, _firstNames, s => s, null);
             sb.Append("\n  top-level (root) objects that gained children since baseline: ");
             AppendTop(sb, roots, _firstRoots, s => s, null);
             _log.LogInfo(sb.ToString());
 
-            KeyValuePair<Type, int> topType = types
-                .Select(kv => new KeyValuePair<Type, int>(kv.Key, kv.Value - Get(_firstTypes, kv.Key)))
+            KeyValuePair<IntPtr, int> topType = types
+                .Select(kv => new KeyValuePair<IntPtr, int>(kv.Key, kv.Value - Get(_firstTypes, kv.Key)))
                 .OrderByDescending(kv => kv.Value)
                 .FirstOrDefault();
             KeyValuePair<string, int> topName = names
@@ -179,12 +189,30 @@ namespace Tushonka.Cleaner.Client
                 .FirstOrDefault();
             LastSummary = Loc.L(
                 $"{DateTime.Now:HH:mm:ss} {minutes:0}분 동안 오브젝트 {Signed(all.Length - _firstObjects)}개 — " +
-                $"가장 많이 는 종류 {topType.Key?.Name ?? "-"} {Signed(topType.Value)}, " +
+                $"가장 많이 는 종류 {(topType.Key != IntPtr.Zero ? GameObjects.ClassName(topType.Key) : "-")} {Signed(topType.Value)}, " +
                 $"이름 '{topName.Key ?? "-"}' {Signed(topName.Value)} ({watch.ElapsedMilliseconds}ms, 자세한 건 로그의 [leak])",
                 $"{DateTime.Now:HH:mm:ss} objects {Signed(all.Length - _firstObjects)} in {minutes:0} min — " +
-                $"fastest-growing type {topType.Key?.Name ?? "-"} {Signed(topType.Value)}, " +
+                $"fastest-growing type {(topType.Key != IntPtr.Zero ? GameObjects.ClassName(topType.Key) : "-")} {Signed(topType.Value)}, " +
                 $"name '{topName.Key ?? "-"}' {Signed(topName.Value)} ({watch.ElapsedMilliseconds} ms, details in the log's [leak] lines)");
             _lastTypes = types;
+        }
+
+        private enum Kind
+        {
+            Other,
+            GameObject,
+            Corpse,
+            Pooled,
+            RenderTexture,
+        }
+
+        private static Kind KindOf(IntPtr klass)
+        {
+            if (klass == Il2CppClassPointerStore<GameObject>.NativeClassPtr) return Kind.GameObject;
+            if (GameObjects.Inherits(klass, Il2CppClassPointerStore<EFT.Interactive.Corpse>.NativeClassPtr)) return Kind.Corpse;
+            if (GameObjects.Inherits(klass, Il2CppClassPointerStore<EFT.AssetsManager.AssetPoolObject>.NativeClassPtr)) return Kind.Pooled;
+            if (GameObjects.Inherits(klass, Il2CppClassPointerStore<RenderTexture>.NativeClassPtr)) return Kind.RenderTexture;
+            return Kind.Other;
         }
 
         private static void AppendTop<TKey>(StringBuilder sb, Dictionary<TKey, int> now, Dictionary<TKey, int> baseline,

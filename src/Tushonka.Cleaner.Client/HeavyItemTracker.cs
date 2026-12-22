@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -8,9 +7,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using BepInEx.Logging;
-using Diz.Jobs;
 using EFT;
-using HarmonyLib;
 using UnityEngine;
 
 namespace Tushonka.Cleaner.Client
@@ -87,22 +84,7 @@ namespace Tushonka.Cleaner.Client
             _installed = true;
             try
             {
-                MethodInfo target = AccessTools.Method(typeof(ObjectsFactory), nameof(ObjectsFactory.LoadBundlesAndCreatePools),
-                    new[]
-                    {
-                        typeof(ObjectsFactory.Pools), typeof(List<ObjectsFactory.PoolResourceInfo>), typeof(ObjectsFactory.AssemblyType),
-                        typeof(YieldDelegate), typeof(IProgress<InitLevelProgress>), typeof(CancellationToken),
-                    });
-                if (target == null)
-                {
-                    Status = Loc.L("설치 실패: 게임의 번들 로드 함수를 못 찾음", "install failed: the game's bundle loading function was not found");
-                    return;
-                }
-
-                var harmony = new Harmony("com.zzap.tushonka.cleaner.heavyitems");
-                harmony.Patch(target,
-                    prefix: new HarmonyMethod(AccessTools.Method(typeof(HeavyItemTracker), nameof(Prefix))),
-                    postfix: new HarmonyMethod(AccessTools.Method(typeof(HeavyItemTracker), nameof(Postfix))));
+                new BundleLoadPatch().Enable();
                 Status = Loc.L("설치됨 — 레이드 중 봇 장비 로드를 측정", "installed — measuring bot gear loads in raid");
                 _log.LogInfo("[heavy items] experimental bundle-load measurement installed");
             }
@@ -113,44 +95,50 @@ namespace Tushonka.Cleaner.Client
             }
         }
 
-        private static void Prefix(List<ObjectsFactory.PoolResourceInfo> resources, out object __state)
+        internal static object OnLoadStart(Il2CppSystem.Collections.Generic.List<ObjectsFactory.PoolResourceInfo> resources)
         {
-            __state = null;
             HeavyItemTracker self = s_instance;
             if (self == null || !self.Active || resources == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                return self.Begin(resources);
+            }
+            catch (Exception)
+            {
+                return null; // measurement only
+            }
+        }
+
+        internal static void OnLoadTask(object state, Il2CppSystem.Threading.Tasks.Task result)
+        {
+            HeavyItemTracker self = s_instance;
+            if (self == null || state is not Pending pending || result == null)
             {
                 return;
             }
 
             try
             {
-                __state = self.Begin(resources);
+                result.AsManaged().ContinueWith(_ => self.End(pending), TaskContinuationOptions.ExecuteSynchronously);
             }
             catch (Exception)
             {
-                // measurement only
+                self.End(pending);
             }
         }
 
-        private static void Postfix(object __state, Task __result)
-        {
-            if (!(__state is Pending pending) || __result == null)
-            {
-                return;
-            }
-
-            HeavyItemTracker self = s_instance;
-            __result.ContinueWith(_ => self?.End(pending), TaskContinuationOptions.ExecuteSynchronously);
-        }
-
-        private Pending Begin(List<ObjectsFactory.PoolResourceInfo> resources)
+        private Pending Begin(Il2CppSystem.Collections.Generic.List<ObjectsFactory.PoolResourceInfo> resources)
         {
             var fresh = new List<string>();
             lock (_gate)
             {
-                foreach (ObjectsFactory.PoolResourceInfo info in resources)
+                for (int i = 0; i < resources.Count; i++)
                 {
-                    string path = info.ResourceKey?.path;
+                    string path = resources[i].ResourceKey?.path;
                     if (!string.IsNullOrEmpty(path) && _seenThisRaid.Add(path))
                     {
                         fresh.Add(path);
@@ -261,30 +249,12 @@ namespace Tushonka.Cleaner.Client
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                Type manager = AccessTools.TypeByName("SPT.Custom.Utils.BundleManager");
-                object bundles = manager == null ? null : AccessTools.Field(manager, "Bundles")?.GetValue(null);
-                if (!(bundles is IEnumerable entries))
+                foreach (var bundle in SPTushonka.Custom.Utils.BundleManager.Bundles)
                 {
-                    _log.LogInfo("[heavy items] SPT BundleManager not found - every bundle counts as the game's own");
-                    return map;
-                }
-
-                FieldInfo modPathField = null;
-                foreach (object entry in entries)
-                {
-                    Type entryType = entry.GetType();
-                    string key = entryType.GetProperty("Key")?.GetValue(entry) as string;
-                    object item = entryType.GetProperty("Value")?.GetValue(entry);
-                    if (key == null || item == null)
-                    {
-                        continue;
-                    }
-
-                    modPathField = modPathField ?? AccessTools.Field(item.GetType(), "ModPath");
-                    string modPath = modPathField?.GetValue(item) as string;
+                    string modPath = bundle.Value.ModPath;
                     if (!string.IsNullOrEmpty(modPath))
                     {
-                        map[key] = Path.GetFileName(modPath.TrimEnd('/', '\\'));
+                        map[bundle.Key] = Path.GetFileName(modPath.TrimEnd('/', '\\'));
                     }
                 }
 

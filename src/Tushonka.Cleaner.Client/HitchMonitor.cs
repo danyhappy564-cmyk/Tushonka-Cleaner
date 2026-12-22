@@ -27,11 +27,13 @@ namespace Tushonka.Cleaner.Client
         private bool _prevAssetUnload;
         private double _prevServerMs;
         private string _prevServerPath;
+        private bool _prevGameGc;
 
         // Cause names are shown as-is (and used as keys), so they follow the language setting.
         public static string CauseRamCleaner => Loc.L("Tushonka Cleaner (GC 등)", "Tushonka Cleaner (GC etc.)");
         public static string CauseSpawn => Loc.L("봇 스폰", "bot spawn");
         public static string CauseGcIndirect => Loc.L("GC 진행 중 (간접)", "GC in progress (indirect)");
+        public static string CauseGameGc => Loc.L("게임 메모리 청소", "game memory cleanup (GC)");
         public static string CauseGame => Loc.L("게임 자체 / 측정 밖", "the game itself / unmeasured");
         public static string CauseServerPrefix => Loc.L("서버 응답 대기", "waiting on server");
 
@@ -103,6 +105,12 @@ namespace Tushonka.Cleaner.Client
             _prevLeakMs += ms;
         }
 
+        /// <summary>The game's own garbage collector ran during the previous frame.</summary>
+        public void NoteGameGc()
+        {
+            _prevGameGc = true;
+        }
+
         public void NoteAssetUnload()
         {
             _prevAssetUnload = true;
@@ -134,6 +142,7 @@ namespace Tushonka.Cleaner.Client
             _prevGcMs = _prevLeakMs = _prevServerMs = 0;
             _prevServerPath = null;
             _prevAssetUnload = false;
+            _prevGameGc = false;
         }
 
         private void Judge(float frameMs, float thresholdMs, System.Func<string> context, ModCostProfiler profiler, bool spawnRecent, bool gcInProgress)
@@ -167,6 +176,10 @@ namespace Tushonka.Cleaner.Client
             else if (attributed && topMod != null && topMs >= System.Math.Max(8f, frameMs * 0.3f))
             {
                 cause = topMod;
+            }
+            else if (_prevGameGc && !gcInProgress)
+            {
+                cause = CauseGameGc;
             }
             else if (gcInProgress)
             {

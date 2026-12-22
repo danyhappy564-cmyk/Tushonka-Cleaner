@@ -51,12 +51,12 @@ namespace Tushonka.Cleaner.Client
 
         public string LastResult { get => _lastResult ?? Loc.L("아직 없음", "none yet"); private set => _lastResult = value; }
 
-        /// <summary>Mono "used" bytes right after the last collection finished (-1 = none yet).</summary>
+        /// <summary>Game heap "used" bytes right after the last collection finished (-1 = none yet).</summary>
         public long LastUsedAfter { get; private set; } = -1;
 
         public float LastFinishTime { get; private set; } = -1f;
 
-        /// <summary>Mono "used" bytes when the last finished collection started.</summary>
+        /// <summary>Game heap "used" bytes when the last finished collection started.</summary>
         public long LastUsedBefore { get; private set; } = -1;
 
         /// <summary>Longest single frame of the last finished collection (ms). For a blocking GC: the whole freeze.</summary>
@@ -96,7 +96,7 @@ namespace Tushonka.Cleaner.Client
             }
 
             _reason = reason;
-            _usedBefore = MemoryStats.MonoUsed();
+            _usedBefore = MemoryStats.GameUsed();
             _startTime = Time.realtimeSinceStartup;
             _frames = 0;
             _workMs = 0;
@@ -195,7 +195,7 @@ namespace Tushonka.Cleaner.Client
             Running = false;
             RestoreMode(inGame);
 
-            long usedAfter = MemoryStats.MonoUsed();
+            long usedAfter = MemoryStats.GameUsed();
             float seconds = Time.realtimeSinceStartup - _startTime;
             LastUsedAfter = usedAfter;
             LastUsedBefore = _usedBefore;
@@ -238,7 +238,7 @@ namespace Tushonka.Cleaner.Client
         {
             // Game built without incremental GC: the only option is one full, blocking collection.
             // On a multi-GB heap this can freeze the game for a second or more, hence opt-in only.
-            long before = MemoryStats.MonoUsed();
+            long before = MemoryStats.GameUsed();
             GarbageCollector.Mode previous = GarbageCollector.GCMode;
             var watch = Stopwatch.StartNew();
 
@@ -249,7 +249,7 @@ namespace Tushonka.Cleaner.Client
 
             try
             {
-                GC.Collect();
+                Il2CppSystem.GC.Collect();
             }
             finally
             {
@@ -260,7 +260,7 @@ namespace Tushonka.Cleaner.Client
             }
 
             watch.Stop();
-            long after = MemoryStats.MonoUsed();
+            long after = MemoryStats.GameUsed();
             LastUsedAfter = after;
             LastUsedBefore = before;
             LastMaxSliceMs = watch.Elapsed.TotalMilliseconds;

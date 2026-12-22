@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
 
 namespace Tushonka.Cleaner.Client
 {
@@ -44,7 +44,7 @@ namespace Tushonka.Cleaner.Client
 
             s_built = true;
             var pluginNames = new Dictionary<Assembly, string>();
-            foreach (var info in Chainloader.PluginInfos.Values)
+            foreach (var info in IL2CPPChainloader.Instance.Plugins.Values)
             {
                 Assembly assembly = info?.Instance != null ? info.Instance.GetType().Assembly : null;
                 if (assembly != null && !pluginNames.ContainsKey(assembly))
@@ -85,8 +85,8 @@ namespace Tushonka.Cleaner.Client
                     continue; // another profiler: its wrappers would be measured twice
                 }
 
-                string name = location.IndexOf(Path.DirectorySeparatorChar + "spt" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                              assemblyName.StartsWith("spt-", StringComparison.OrdinalIgnoreCase)
+                string name = location.IndexOf(Path.DirectorySeparatorChar + "sptushonka" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                              assemblyName.StartsWith("SPTushonka.", StringComparison.OrdinalIgnoreCase)
                     ? "SPT"
                     : pluginNames.TryGetValue(assembly, out string pluginName) ? pluginName : assemblyName;
 
@@ -113,7 +113,7 @@ namespace Tushonka.Cleaner.Client
         public static List<string> Fingerprint()
         {
             var list = new List<string>();
-            foreach (var info in Chainloader.PluginInfos.Values.OrderBy(i => i.Metadata.GUID, StringComparer.Ordinal))
+            foreach (var info in IL2CPPChainloader.Instance.Plugins.Values.OrderBy(i => i.Metadata.GUID, StringComparer.Ordinal))
             {
                 string stamp = "0";
                 try
@@ -132,6 +132,22 @@ namespace Tushonka.Cleaner.Client
             }
 
             return list;
+        }
+
+        internal static IEnumerable<Type> SafeTypes(Assembly assembly)
+        {
+            try
+            {
+                return assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException ex)
+            {
+                return ex.Types.Where(t => t != null);
+            }
+            catch (Exception)
+            {
+                return Enumerable.Empty<Type>();
+            }
         }
 
         private static string Clean(string value)

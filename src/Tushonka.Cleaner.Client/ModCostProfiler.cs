@@ -24,7 +24,6 @@ namespace Tushonka.Cleaner.Client
     /// </summary>
     internal sealed class ModCostProfiler
     {
-        private const string HarmonyId = "com.zzap.tushonka.cleaner.profiler";
         private const int MaxDepth = 256;
 
         private static readonly Dictionary<MethodBase, int> s_methodMod = new Dictionary<MethodBase, int>();
@@ -34,7 +33,6 @@ namespace Tushonka.Cleaner.Client
         private static readonly long[] s_selfAlloc = new long[ModRegistry.MaxMods];
         private static readonly long[] s_allocStartStack = new long[MaxDepth];
         private static readonly long[] s_allocChildStack = new long[MaxDepth];
-        private static Func<long> s_allocReader = () => 0;
 
         // Per-frame self time, for "which mod caused this long frame". Swapped at the end of every frame.
         private static readonly long[] s_frameTicks = new long[ModRegistry.MaxMods];
@@ -45,7 +43,6 @@ namespace Tushonka.Cleaner.Client
 
         private readonly ManualLogSource _log;
         private Queue<KeyValuePair<MethodBase, int>> _toPatch;
-        private Harmony _harmony;
         private int _patched;
         private int _failed;
         private int _windowFrames;
@@ -92,9 +89,6 @@ namespace Tushonka.Cleaner.Client
 
         public string AllocSuspect { get; private set; }
 
-        /// <summary>Which counter the allocation numbers come from (exact per-thread counter, or heap-size deltas).</summary>
-        public string AllocMethod { get; private set; } = "?";
-
         // ------------------------------------------------------------------ install
 
         /// <summary>Collects what to wrap. Call in the main menu; then call <see cref="InstallStep"/> every frame.</summary>
@@ -120,9 +114,7 @@ namespace Tushonka.Cleaner.Client
                 _log.LogError($"Profiler: collecting methods failed: {ex}");
             }
 
-            DetectAllocReader();
             _toPatch = new Queue<KeyValuePair<MethodBase, int>>(targets);
-            _harmony = new Harmony(HarmonyId);
             _log.LogInfo($"Profiler: wrapping {targets.Count} mod methods across {ModRegistry.Count} mods (in the menu, spread over frames)");
         }
 
@@ -134,23 +126,23 @@ namespace Tushonka.Cleaner.Client
                 return Status == State.Ready;
             }
 
-            var prefix = new HarmonyMethod(typeof(ModCostProfiler).GetMethod(nameof(Prefix), BindingFlags.Static | BindingFlags.NonPublic));
-            var finalizer = new HarmonyMethod(typeof(ModCostProfiler).GetMethod(nameof(Finalizer), BindingFlags.Static | BindingFlags.NonPublic));
-
-            for (int i = 0; i < batch && _toPatch.Count > 0; i++)
+            ModTimingPatch.Quietly(() =>
             {
-                KeyValuePair<MethodBase, int> target = _toPatch.Dequeue();
-                try
+                for (int i = 0; i < batch && _toPatch.Count > 0; i++)
                 {
-                    _harmony.Patch(target.Key, prefix: prefix, finalizer: finalizer);
-                    s_methodMod[target.Key] = target.Value;
-                    _patched++;
+                    KeyValuePair<MethodBase, int> target = _toPatch.Dequeue();
+                    try
+                    {
+                        s_methodMod[target.Key] = target.Value;
+                        new ModTimingPatch(target.Key).Enable();
+                        _patched++;
+                    }
+                    catch (Exception)
+                    {
+                        _failed++;
+                    }
                 }
-                catch (Exception)
-                {
-                    _failed++;
-                }
-            }
+            });
 
             if (_toPatch.Count > 0)
             {
@@ -160,50 +152,6 @@ namespace Tushonka.Cleaner.Client
             Status = State.Ready;
             _log.LogInfo($"Profiler: ready, {_patched} methods wrapped ({_failed} skipped)");
             return true;
-        }
-
-        /// <summary>
-        /// Picks how to read "bytes allocated so far". GC.GetAllocatedBytesForCurrentThread is exact but may be
-        /// missing or return 0 on Unity's Boehm GC; then fall back to the used-heap size, which only moves in
-        /// heap-block steps but, summed over thousands of calls, still attributes allocations to the right mods
-        /// (the GC is off during raids, so the heap only grows while mods run).
-        /// </summary>
-        private void DetectAllocReader()
-        {
-            try
-            {
-                if (TestPerThreadCounter())
-                {
-                    s_allocReader = ReadPerThread;
-                    AllocMethod = "per-thread counter";
-                    _log.LogInfo("Profiler: allocations measured with GC.GetAllocatedBytesForCurrentThread");
-                    return;
-                }
-            }
-            catch (Exception)
-            {
-                // missing in this runtime
-            }
-
-            s_allocReader = () => GC.GetTotalMemory(false);
-            AllocMethod = "heap size";
-            _log.LogInfo("Profiler: allocations measured from heap-size deltas (approximate, block-sized steps)");
-        }
-
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static bool TestPerThreadCounter()
-        {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            byte[] probe = new byte[64 * 1024];
-            long after = GC.GetAllocatedBytesForCurrentThread();
-            GC.KeepAlive(probe);
-            return after - before >= 60 * 1024;
-        }
-
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static long ReadPerThread()
-        {
-            return GC.GetAllocatedBytesForCurrentThread();
         }
 
         private static void CollectHarmonyPatches(Dictionary<MethodBase, int> targets)
@@ -218,7 +166,7 @@ namespace Tushonka.Cleaner.Client
 
                 foreach (Patch patch in info.Prefixes.Concat(info.Postfixes).Concat(info.Finalizers))
                 {
-                    if (patch.owner == HarmonyId)
+                    if (patch.owner == ModTimingPatch.Id)
                     {
                         continue;
                     }
@@ -239,7 +187,7 @@ namespace Tushonka.Cleaner.Client
                     continue;
                 }
 
-                foreach (Type type in SafeTypes(assembly))
+                foreach (Type type in ModRegistry.SafeTypes(assembly))
                 {
                     if (type.IsAbstract || type.ContainsGenericParameters || !typeof(MonoBehaviour).IsAssignableFrom(type))
                     {
@@ -283,7 +231,7 @@ namespace Tushonka.Cleaner.Client
                     continue;
                 }
 
-                foreach (Type type in SafeTypes(assembly))
+                foreach (Type type in ModRegistry.SafeTypes(assembly))
                 {
                     if (type.IsAbstract || type.ContainsGenericParameters || !bases.Any(b => b.IsAssignableFrom(type)))
                     {
@@ -315,25 +263,9 @@ namespace Tushonka.Cleaner.Client
             }
         }
 
-        private static IEnumerable<Type> SafeTypes(Assembly assembly)
-        {
-            try
-            {
-                return assembly.GetTypes();
-            }
-            catch (ReflectionTypeLoadException ex)
-            {
-                return ex.Types.Where(t => t != null);
-            }
-            catch (Exception)
-            {
-                return Enumerable.Empty<Type>();
-            }
-        }
-
         // ------------------------------------------------------------------ timing wrappers
 
-        private static void Prefix(out long __state)
+        internal static void Enter(out long __state)
         {
             if (!s_measuring || s_depth >= MaxDepth || Thread.CurrentThread.ManagedThreadId != s_mainThreadId)
             {
@@ -341,7 +273,7 @@ namespace Tushonka.Cleaner.Client
                 return;
             }
 
-            s_allocStartStack[s_depth] = s_allocReader();
+            s_allocStartStack[s_depth] = GC.GetAllocatedBytesForCurrentThread();
             s_allocChildStack[s_depth] = 0;
             long now = Stopwatch.GetTimestamp();
             s_startStack[s_depth] = now;
@@ -350,7 +282,7 @@ namespace Tushonka.Cleaner.Client
             __state = now;
         }
 
-        private static void Finalizer(long __state, MethodBase __originalMethod)
+        internal static void Leave(long __state, MethodBase __originalMethod)
         {
             if (__state == 0 || s_depth == 0)
             {
@@ -361,7 +293,7 @@ namespace Tushonka.Cleaner.Client
             s_depth--;
             long elapsed = now - s_startStack[s_depth];
             long self = elapsed - s_childStack[s_depth];
-            long allocated = Math.Max(0, s_allocReader() - s_allocStartStack[s_depth]);
+            long allocated = Math.Max(0, GC.GetAllocatedBytesForCurrentThread() - s_allocStartStack[s_depth]);
             long selfAllocated = allocated - s_allocChildStack[s_depth];
             if (s_depth > 0)
             {
@@ -586,7 +518,7 @@ namespace Tushonka.Cleaner.Client
             _log.LogInfo($"[mods] {seconds:0}s window, {_windowFrames} frames, frame {LastFrameMs:0.0}ms ({1000f / LastFrameMs:0} fps) | " +
                          $"main-thread self time per frame: {(top.Length > 0 ? top : "(none measurable)")}" +
                          (Suspect != null ? $" | SUSPECT: {Suspect}" : string.Empty) +
-                         $" | managed allocations MB/min ({AllocMethod}, total {allocTotal:0}): {(topAlloc.Length > 0 ? topAlloc : "(none)")}" +
+                         $" | managed allocations MB/min (total {allocTotal:0}): {(topAlloc.Length > 0 ? topAlloc : "(none)")}" +
                          (AllocSuspect != null ? $" | MEMORY SUSPECT: {AllocSuspect}" : string.Empty));
             LastSummary = $"{DateTime.Now:HH:mm:ss} " + Loc.L("측정 — ", "measured — ") +
                           (Suspect != null ? Loc.L("의심: ", "suspect: ") + Suspect : Loc.L("뚜렷한 의심 모드 없음", "no clear suspect")) +

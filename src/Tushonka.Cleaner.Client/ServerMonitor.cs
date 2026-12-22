@@ -8,7 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using BepInEx.Logging;
 using EFT;
-using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 
 namespace Tushonka.Cleaner.Client
@@ -225,50 +225,31 @@ namespace Tushonka.Cleaner.Client
             }
 
             _installed = true;
-            var harmony = new Harmony("com.zzap.tushonka.cleaner.server");
             var parts = new List<string>();
             bool botsHooked = false;
 
             try
             {
-                MethodBase loadBots = AccessTools.Method(typeof(ClientBackendSession), nameof(ClientBackendSession.LoadBots));
-                if (loadBots != null)
-                {
-                    harmony.Patch(loadBots,
-                        prefix: new HarmonyMethod(AccessTools.Method(typeof(ServerMonitor), nameof(StampPrefix))),
-                        postfix: new HarmonyMethod(AccessTools.Method(typeof(ServerMonitor), nameof(LoadBotsPostfix))));
-                    botsHooked = true;
-                    parts.Add(Loc.L("봇 생성 응답", "bot generation response"));
-                }
+                new BotRequestPatch().Enable();
+                botsHooked = true;
+                parts.Add(Loc.L("봇 생성 응답", "bot generation response"));
             }
             catch (Exception ex)
             {
                 _log.LogWarning($"[server] could not watch bot generation: {ex.Message}");
             }
 
-            Type requestHandler = AccessTools.TypeByName("SPT.Common.Http.RequestHandler");
             int sync = 0;
-            if (requestHandler != null)
+            foreach (string name in new[] { "GetJson", "PostJson", "PutJson", "GetData" })
             {
-                foreach (string name in new[] { "GetJson", "PostJson", "PutJson", "GetData" })
+                try
                 {
-                    try
-                    {
-                        MethodInfo method = AccessTools.Method(requestHandler, name);
-                        if (method == null)
-                        {
-                            continue;
-                        }
-
-                        harmony.Patch(method,
-                            prefix: new HarmonyMethod(AccessTools.Method(typeof(ServerMonitor), nameof(StampPrefix))),
-                            finalizer: new HarmonyMethod(AccessTools.Method(typeof(ServerMonitor), nameof(SyncFinalizer))));
-                        sync++;
-                    }
-                    catch (Exception ex)
-                    {
-                        _log.LogWarning($"[server] could not watch RequestHandler.{name}: {ex.Message}");
-                    }
+                    new ServerWaitPatch(name).Enable();
+                    sync++;
+                }
+                catch (Exception ex)
+                {
+                    _log.LogWarning($"[server] could not watch RequestHandler.{name}: {ex.Message}");
                 }
             }
 
@@ -281,15 +262,11 @@ namespace Tushonka.Cleaner.Client
             _log.LogInfo($"[server] request watch installed: bot generation {(botsHooked ? "yes" : "no")}, synchronous RequestHandler calls {sync}");
         }
 
-        private static void StampPrefix(out long __state)
-        {
-            __state = Stopwatch.GetTimestamp();
-        }
-
-        private static void LoadBotsPostfix(long __state, Task<Profile[]> __result, List<CountTypeBotWave> conditions)
+        internal static void OnBotRequest(long start, Il2CppSystem.Threading.Tasks.Task<Il2CppReferenceArray<Profile>> result,
+            Il2CppSystem.Collections.Generic.List<CountTypeBotWave> conditions)
         {
             ServerMonitor self = s_instance;
-            if (self == null || __result == null)
+            if (self == null || result == null)
             {
                 return;
             }
@@ -297,17 +274,20 @@ namespace Tushonka.Cleaner.Client
             int asked = 0;
             try
             {
-                asked = conditions?.Sum(c => c.Limit) ?? 0;
+                for (int i = 0; conditions != null && i < conditions.Count; i++)
+                {
+                    asked += conditions[i].Limit;
+                }
+
+                result.AsManaged().ContinueWith(task => self.RecordBots(task, start, asked), TaskContinuationOptions.ExecuteSynchronously);
             }
             catch (Exception)
             {
-                // informational only
+                // measurement only
             }
-
-            __result.ContinueWith(task => self.RecordBots(task, __state, asked), TaskContinuationOptions.ExecuteSynchronously);
         }
 
-        private void RecordBots(Task<Profile[]> task, long start, int asked)
+        private void RecordBots(Task<Il2CppReferenceArray<Profile>> task, long start, int asked)
         {
             double ms = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
             lock (_gate)
@@ -331,18 +311,16 @@ namespace Tushonka.Cleaner.Client
             }
         }
 
-        private static Exception SyncFinalizer(Exception __exception, long __state, object[] __args)
+        internal static void OnServerWait(long start, string path)
         {
             try
             {
-                s_instance?.RecordSync(__state, __args != null && __args.Length > 0 ? __args[0] as string : null);
+                s_instance?.RecordSync(start, path);
             }
             catch (Exception)
             {
                 // never interfere with the request itself
             }
-
-            return __exception;
         }
 
         private void RecordSync(long start, string path)

@@ -44,6 +44,8 @@ namespace Tushonka.Cleaner.Client
 
         public string FilePath { get; private set; }
 
+        public LogLevel LogLevelFilter => LogLevel.All;
+
         public void LogEvent(object sender, LogEventArgs eventArgs)
         {
             if (_writer == null || eventArgs.Source != _source)

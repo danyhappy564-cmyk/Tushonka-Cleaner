@@ -158,11 +158,32 @@ namespace Tushonka.Cleaner.Client
             }
         }
 
+        /// <summary>유니티 물체면 그 껍데기, 아니면 null. 인터페이스(IPlayer 등)로 들고 있는 것도 실제 종류를 물어본다.</summary>
+        private static UnityEngine.Object AsUnity(object value)
+        {
+#pragma warning disable P5001 // 껍데기가 이미 유니티 물체 형식이면 그대로 쓰고, 아니면 바로 아래에서 게임에 물어본다
+            if (value is UnityEngine.Object unityObject)
+#pragma warning restore P5001
+            {
+                return unityObject;
+            }
+
+            try
+            {
+                return Il2.As<UnityEngine.Object>(value);
+            }
+            catch (Exception)
+            {
+                return null; // 게임이 이미 치운 객체
+            }
+        }
+
         private static int CountDead(object value, int depth, ref string sample)
         {
-            if (value is UnityEngine.Object unityObject)
+            UnityEngine.Object unityObject = AsUnity(value);
+            if (unityObject is not null)
             {
-                // Unity's == says null for a destroyed object whose C# object is still referenced
+                // Unity's == says null for a destroyed object whose wrapper is still referenced
                 if (unityObject == null)
                 {
                     sample = sample ?? value.GetType().Name;
@@ -248,7 +269,7 @@ namespace Tushonka.Cleaner.Client
                     continue;
                 }
 
-                int found = d.Target is UnityEngine.Object ? CountDead(d.Target, depth + 1, ref sample) : (depth == 0 ? Fields(d.Target, ref sample) : 0);
+                int found = AsUnity(d.Target) is not null ? CountDead(d.Target, depth + 1, ref sample) : (depth == 0 ? Fields(d.Target, ref sample) : 0);
                 if (found > 0)
                 {
                     if (first)
@@ -271,7 +292,7 @@ namespace Tushonka.Cleaner.Client
                 return 0;
             }
 
-            if (element is UnityEngine.Object || element is Delegate)
+            if (element is Delegate || AsUnity(element) is not null)
             {
                 return CountDead(element, depth + 1, ref sample);
             }
@@ -306,7 +327,7 @@ namespace Tushonka.Cleaner.Client
 
             foreach (FieldInfo field in fields)
             {
-                if (!typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType) && field.FieldType != typeof(object))
+                if (!typeof(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase).IsAssignableFrom(field.FieldType) && field.FieldType != typeof(object))
                 {
                     continue;
                 }
@@ -321,7 +342,8 @@ namespace Tushonka.Cleaner.Client
                     continue;
                 }
 
-                if (inner is UnityEngine.Object unityObject && unityObject == null)
+                UnityEngine.Object unityObject = AsUnity(inner);
+                if (unityObject is not null && unityObject == null)
                 {
                     sample = sample ?? $"{type.Name}.{field.Name} -> {inner.GetType().Name}";
                     return 1;

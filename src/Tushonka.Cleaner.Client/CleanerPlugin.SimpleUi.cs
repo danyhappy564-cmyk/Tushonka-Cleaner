@@ -6,7 +6,7 @@ using System.Reflection;
 using BepInEx.Configuration;
 using Comfort.Common;
 using EFT.UI;
-using Newtonsoft.Json;
+using System.Text.Json;
 using Tushonka.Cleaner.Client.Performance;
 using UnityEngine;
 
@@ -104,7 +104,7 @@ namespace Tushonka.Cleaner.Client
             if (GUILayout.Button(Loc.L("웹 설정 열기", "Open web settings"))) OpenWebPage();
         }
 
-        private string BuildUiState() => JsonConvert.SerializeObject(new
+        private string BuildUiState() => JsonSerializer.Serialize(new
         {
             memoryMode = _preset.Value == PresetAuto ? "game" : _preset.Value == PresetQuick ? "check" : _preset.Value == PresetDeep ? "analysis" :
                 _preset.Value == PresetLeak ? "leak" : _preset.Value == PresetOff ? "off" : "custom",
@@ -151,19 +151,7 @@ namespace Tushonka.Cleaner.Client
         {
             try
             {
-                // EFT는 게임 설정을 SettingsManager 싱글턴에 보관합니다. 접근은 주 스레드에서만 합니다.
-                var assembly = typeof(EFT.GameWorld).Assembly;
-                Type type = assembly.GetType("EFT.Settings.SettingsManager");
-                if (type == null) return null;
-                object current = typeof(Singleton<>).MakeGenericType(type).GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
-                foreach (string name in new[] { "Game", "Settings", "Language", "Value" })
-                {
-                    if (current == null) return null;
-                    if (current is string text) return text;
-                    var t = current.GetType();
-                    current = t.GetProperty(name)?.GetValue(current) ?? t.GetField(name)?.GetValue(current);
-                }
-                return current?.ToString();
+                return Singleton<EFT.Settings.SettingsManager>.Instance?.Game?.Settings?.Language?.Value;
             }
             catch { return null; }
         }
@@ -209,7 +197,7 @@ namespace Tushonka.Cleaner.Client
             }
             float width = Math.Min(820, Screen.width - 32), height = Math.Min(680, Screen.height - 24);
             _welcomeRect = new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height);
-            if (_welcomeDrawer == null) _welcomeDrawer = DrawWelcomeContent;
+            if (_welcomeDrawer == null) _welcomeDrawer = (Action<int>)DrawWelcomeContent;
             GUI.ModalWindow(697703, _welcomeRect, _welcomeDrawer, "Tushonka Cleaner", _welcomeBox);
         }
 

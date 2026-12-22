@@ -7,8 +7,10 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using BepInEx;
-using BepInEx.Bootstrap;
 using BepInEx.Configuration;
+using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using BepInEx.Unity.IL2CPP.Utils.Collections;
 using Comfort.Common;
 using EFT;
 using UnityEngine;
@@ -17,8 +19,12 @@ using UnityEngine.Scripting;
 namespace Tushonka.Cleaner.Client
 {
     [BepInPlugin(ModGuid, ModName, ModVersion)]
-    public partial class CleanerPlugin : BaseUnityPlugin
+    public partial class CleanerPlugin : BasePlugin
     {
+        internal static CleanerPlugin Instance { get; private set; }
+
+        private ManualLogSource Logger => Log;
+
         private const float RaidStartFallbackSeconds = 120f;
         private const float UnloadMeasureDelaySeconds = 6f;
         private const float LeakFirstSnapshotDelay = 60f;
@@ -45,6 +51,7 @@ namespace Tushonka.Cleaner.Client
         private MemoryWarnings _warnings;
         private Func<string> _hitchContext;
         private int _leakFrame = -1;
+        private int _gameGcCount;
         private double _leakMs;
         private int _assetActiveFrame = -1;
         private string _lastReport;
@@ -105,6 +112,7 @@ namespace Tushonka.Cleaner.Client
         private float _leakPendingSince = -1f;
 
         private MemorySnapshot _snapshot;
+        private GarbageCollector.Mode _gcMode;
         private float _nextSample;
         private float _nextLog;
         private bool _inGame;
@@ -140,7 +148,7 @@ namespace Tushonka.Cleaner.Client
         // 30 min raids reported as 4-5 deaths at 3033 / 1961 MB each). The world is kept by instance id, not by reference,
         // so the last raid's GameWorld isn't held after the raid.
         private readonly HashSet<string> _deadProfiles = new HashSet<string>();
-        private readonly HashSet<Player> _aliveScratch = new HashSet<Player>();
+        private readonly HashSet<IntPtr> _aliveScratch = new HashSet<IntPtr>();
         private int _deadWorldId;
         private long _nativeAtStart = -1;
         private long _nativeBaseline = -1;
@@ -156,8 +164,9 @@ namespace Tushonka.Cleaner.Client
         private PropertyInfo _f12WindowRect;
         private object _f12Manager;
 
-        internal void Awake()
+        public override void Load()
         {
+            Instance = this;
             PrepareIntegration();
             _gc = new GcRunner(Logger);
             _gc.Finished += OnGcFinished;
@@ -183,7 +192,9 @@ namespace Tushonka.Cleaner.Client
             BindSettings();
             CompleteIntegrationSettings();
             StartWebServer();
-            StartCoroutine(EndOfFrameLoop());
+            PluginRunner runner = PluginRunner.Start(this, update: Update, onGui: OnGUI);
+            runner.StartCoroutine(EndOfFrameLoop().WrapToIl2Cpp());
+            Application.add_quitting((Il2CppSystem.Action)(Action)OnQuitting);
 
             _sessionLog = new SessionLog(Logger);
             BepInEx.Logging.Logger.Listeners.Add(_sessionLog);
@@ -193,21 +204,21 @@ namespace Tushonka.Cleaner.Client
                 _diagStartedAt = 0f;
             }
 
-            GarbageCollector.GCModeChanged += OnGcModeChanged;
-
+            _gcMode = GarbageCollector.GCMode;
             Logger.LogInfo($"Loaded. incremental GC supported={GarbageCollector.isIncremental}, " +
                            $"slice default {GarbageCollector.incrementalTimeSliceNanoseconds / 1000000f:0.0}ms, " +
                            $"system RAM {SystemInfo.systemMemorySize} MB, VRAM {SystemInfo.graphicsMemorySize} MB, GC mode {GarbageCollector.GCMode}");
         }
 
         /// <summary>Alt+F4 / closing the game during a raid: save what the raid recorded so far.</summary>
-        internal void OnApplicationQuit()
+        private void OnQuitting()
         {
-            _performance.Shutdown();
             if (_sessionReport != null && _sessionReportEnabled.Value && _inGame && _raidStartedAt >= 0f)
             {
                 SaveUnfinishedRaid(Time.realtimeSinceStartup, true);
             }
+
+            Release();
         }
 
         private void SaveUnfinishedRaid(float now, bool quitting)
@@ -228,9 +239,8 @@ namespace Tushonka.Cleaner.Client
             }
         }
 
-        internal void OnDestroy()
+        private void Release()
         {
-            GarbageCollector.GCModeChanged -= OnGcModeChanged;
             _web?.Stop();
             _combat?.Unbind();
             _vram?.Dispose();
@@ -241,7 +251,7 @@ namespace Tushonka.Cleaner.Client
             }
         }
 
-        internal void Update()
+        private void Update()
         {
             _performance.Tick();
             float now = Time.realtimeSinceStartup;
@@ -293,6 +303,7 @@ namespace Tushonka.Cleaner.Client
 
             _combat.Poll();
             _snapshot = MemoryStats.Sample();
+            WatchGcMode();
             SampleWorld();
             EvaluateServerAndForecast(now);
             TickWeb(now);
@@ -448,7 +459,7 @@ namespace Tushonka.Cleaner.Client
                 _postRaid = PostRaidPhase.None;
                 _postRaidLogUntil = -1f;
                 _warnedNoIncremental = false;
-                _monoBeforeRaid = MemoryStats.MonoUsed();
+                _monoBeforeRaid = MemoryStats.GameUsed();
                 _nativeBeforeRaid = _snapshot.Native;
                 _privateBeforeRaid = _snapshot.PrivateBytes;
                 _server.ResetRaid();
@@ -457,7 +468,7 @@ namespace Tushonka.Cleaner.Client
                 _runwayWarnedThisRaid = false;
                 _restartEvalAt = -1f;
                 Logger.LogInfo($"Raid loading: GC mode {GarbageCollector.GCMode}, incremental={GarbageCollector.isIncremental}, " +
-                               $"mono used {MemoryStats.Gb(MemoryStats.MonoUsed())} GB");
+                               $"game heap {MemoryStats.Gb(MemoryStats.GameUsed())} GB");
             }
             else
             {
@@ -568,7 +579,7 @@ namespace Tushonka.Cleaner.Client
                 return;
             }
 
-            long used = _snapshot.MonoUsed;
+            long used = _snapshot.GameUsed;
             if (GarbageCollector.GCMode == GarbageCollector.Mode.Enabled)
             {
                 // SPT turns the GC back on when the inventory opens. Then the game collects by itself and a second pass adds nothing.
@@ -941,6 +952,12 @@ namespace Tushonka.Cleaner.Client
                 _hitch.NoteAssetUnload();
             }
 
+            int gameGc = Il2CppSystem.GC.CollectionCount(0);
+            if (gameGc != _gameGcCount)
+            {
+                _gameGcCount = gameGc;
+                _hitch.NoteGameGc();
+            }
 
             double serverWait = _server.WaitInFrame(previousFrame, out string serverPath);
             if (serverWait > 0)
@@ -1169,7 +1186,7 @@ namespace Tushonka.Cleaner.Client
 
             if (_profiler.LastAlloc.Count > 0)
             {
-                sb.Append(Loc.L($"모드별 메모리 생성(MB/분, {_profiler.AllocMethod}): ", $"per-mod memory creation (MB/min, {_profiler.AllocMethod}): "))
+                sb.Append(Loc.L($"모드별 메모리 생성(MB/분): ", $"per-mod memory creation (MB/min): "))
                   .Append(string.Join(", ", _profiler.LastAlloc.Take(8).Select(kv => $"{kv.Key} {kv.Value:0}"))).Append('\n');
             }
 
@@ -1376,7 +1393,7 @@ namespace Tushonka.Cleaner.Client
 
         private string DescribeForLog(MemorySnapshot s)
         {
-            return $"mono used {MemoryStats.Gb(s.MonoUsed)} / reserved {MemoryStats.Gb(s.MonoReserved)} GB | " +
+            return $"game heap {MemoryStats.Gb(s.GameUsed)} / reserved {MemoryStats.Gb(s.GameHeap)} GB | mods {MemoryStats.Gb(s.ModManaged)} GB | " +
                    $"native {MemoryStats.Gb(s.Native)} GB | working set {MemoryStats.Gb(s.WorkingSet)} GB | private {MemoryStats.Gb(s.PrivateBytes)} GB | " +
                    $"VRAM {MemoryStats.Gb(_vram.Dedicated)} GB (+shared {MemoryStats.Gb(_vram.Shared)}{_vram.LogText()}) | " +
                    $"system free {MemoryStats.Gb(s.SystemAvailable)}/{MemoryStats.Gb(s.SystemTotal)} GB";
@@ -1439,13 +1456,13 @@ namespace Tushonka.Cleaner.Client
             {
                 if (player != null)
                 {
-                    _aliveScratch.Add(player);
+                    _aliveScratch.Add(player.Pointer);
                 }
             }
 
-            foreach (Player player in world.AllPlayersEverExisted)
+            foreach (Player player in world.AllPlayersEverExisted.ToManagedList())
             {
-                if (player != null && !_aliveScratch.Contains(player) && !string.IsNullOrEmpty(player.ProfileId))
+                if (player != null && !_aliveScratch.Contains(player.Pointer) && !string.IsNullOrEmpty(player.ProfileId))
                 {
                     _deadProfiles.Add(player.ProfileId);
                 }
@@ -1588,10 +1605,12 @@ namespace Tushonka.Cleaner.Client
                    $"(non-streaming {MemoryStats.Gb((long)Texture.nonStreamingTextureMemory)})";
         }
 
-        private void OnGcModeChanged(GarbageCollector.Mode mode)
+        private void WatchGcMode()
         {
-            if (!GcRunner.ChangingMode)
+            GarbageCollector.Mode mode = _snapshot.GcMode;
+            if (mode != _gcMode && !_gc.Running)
             {
+                _gcMode = mode;
                 Logger.LogInfo($"Game switched GC mode to {mode}");
             }
         }
@@ -1605,8 +1624,9 @@ namespace Tushonka.Cleaner.Client
             var sb = new StringBuilder(768);
             sb.Append(Loc.L("모드: ", "mode: ")).Append(PresetShortName())
               .Append(Loc.L($" — {_diagHotkey.Value}로 바꾸기\n", $" — {_diagHotkey.Value} to switch\n"));
-            sb.Append(Loc.L("관리 메모리(Mono 힙): 사용 ", "managed memory (Mono heap): used ")).Append(MemoryStats.Gb(s.MonoUsed))
-              .Append(Loc.L(" GB / 확보 ", " GB / reserved ")).Append(MemoryStats.Gb(s.MonoReserved)).Append(" GB\n");
+            sb.Append(Loc.L("게임 메모리: 사용 ", "game memory: used ")).Append(MemoryStats.Gb(s.GameUsed))
+              .Append(Loc.L(" GB / 확보 ", " GB / reserved ")).Append(MemoryStats.Gb(s.GameHeap)).Append(" GB\n")
+              .Append(Loc.L("모드 메모리: ", "mod memory: ")).Append(MemoryStats.Gb(s.ModManaged)).Append(" GB\n");
             if (s.SystemTotal > 0)
             {
                 sb.Append(Loc.L("네이티브 메모리(에셋·엔진·모드): ", "native memory (assets · engine · mods): ")).Append(MemoryStats.Gb(s.Native)).Append(" GB");
@@ -1757,7 +1777,7 @@ namespace Tushonka.Cleaner.Client
 
             if (_profilerEnabled.Value && _profiler.LastAlloc.Count > 0)
             {
-                sb.Append(Loc.L("모드별 메모리 생성(MB/분, ", "per-mod memory creation (MB/min, ")).Append(_profiler.AllocMethod).Append("): ");
+                sb.Append(Loc.L("모드별 메모리 생성(MB/분): ", "per-mod memory creation (MB/min): "));
                 for (int i = 0; i < Math.Min(6, _profiler.LastAlloc.Count); i++)
                 {
                     if (i > 0)
@@ -1905,7 +1925,7 @@ namespace Tushonka.Cleaner.Client
             // --- memory
             _panel.Header(Loc.L("메모리", "Memory"), OverlayPanel.Blue, $"GC {gcState}");
             string vramText = vram >= 0 ? MemoryStats.Gb(vram) : "?";
-            _panel.Text(Loc.L($"힙 {MemoryStats.Gb(s.MonoUsed)} · 네이티브 {MemoryStats.Gb(s.Native)} · VRAM {vramText} · 시스템 여유 {MemoryStats.Gb(s.SystemAvailable)} (GB)", $"heap {MemoryStats.Gb(s.MonoUsed)} · native {MemoryStats.Gb(s.Native)} · VRAM {vramText} · system free {MemoryStats.Gb(s.SystemAvailable)} (GB)"));
+            _panel.Text(Loc.L($"힙 {MemoryStats.Gb(s.GameUsed)} · 네이티브 {MemoryStats.Gb(s.Native)} · VRAM {vramText} · 시스템 여유 {MemoryStats.Gb(s.SystemAvailable)} (GB)", $"heap {MemoryStats.Gb(s.GameUsed)} · native {MemoryStats.Gb(s.Native)} · VRAM {vramText} · system free {MemoryStats.Gb(s.SystemAvailable)} (GB)"));
             if (_inGame)
             {
                 double slope = GcFloorSlopeMbPerMin();
@@ -2177,7 +2197,7 @@ namespace Tushonka.Cleaner.Client
         {
             try
             {
-                if (_f12WindowRect == null && Chainloader.PluginInfos.TryGetValue("com.bepis.bepinex.configurationmanager", out BepInEx.PluginInfo info) && info.Instance != null)
+                if (_f12WindowRect == null && IL2CPPChainloader.Instance.Plugins.TryGetValue("com.bepis.bepinex.configurationmanager", out BepInEx.PluginInfo info) && info.Instance != null)
                 {
                     _f12Manager = info.Instance;
                     _f12WindowRect = _f12Manager.GetType().GetProperty("SettingWindowRect", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -2196,7 +2216,7 @@ namespace Tushonka.Cleaner.Client
             return 590f;
         }
 
-        internal void OnGUI()
+        private void OnGUI()
         {
             DrawWelcome();
             if (!OverlayOn || Event.current.type != EventType.Repaint)

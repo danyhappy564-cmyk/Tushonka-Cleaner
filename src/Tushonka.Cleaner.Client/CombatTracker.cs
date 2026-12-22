@@ -1,25 +1,31 @@
 using System;
 using Comfort.Common;
 using EFT;
-using EFT.Ballistics;
 using UnityEngine;
 
 namespace Tushonka.Cleaner.Client
 {
     /// <summary>
     /// Tells whether "now" is a good moment for work that can hitch the game (the final GC phase,
-    /// UnloadUnusedAssets, working set trim): the player has not shot, been hit or aimed recently.
+    /// UnloadUnusedAssets): the player has not shot, been hit or aimed recently.
     /// Also reports when the inventory is open, which is the best moment of all - nobody notices a
     /// hitch while looking at a grid.
     ///
-    /// Everything comes from events the game already raises on the main player (no Harmony patches):
-    /// Player.BeingHitAction, Player.OnInventoryOpened, FirearmController.OnShot.
+    /// Read once per second from the main player (no patches). Only shots come from a game event, because a
+    /// single shot between two reads would be missed.
     /// </summary>
     internal sealed class CombatTracker
     {
+        private readonly Il2CppSystem.Action _onShot;
         private Player _player;
         private Player.FirearmController _firearm;
         private float _lastActivity = float.NegativeInfinity;
+        private float _health = -1f;
+
+        public CombatTracker()
+        {
+            _onShot = (Action)MarkActivity;
+        }
 
         public bool InventoryOpen { get; private set; }
 
@@ -29,19 +35,40 @@ namespace Tushonka.Cleaner.Client
         /// <summary>Raised on the main thread when the inventory opens.</summary>
         public event Action InventoryOpened;
 
-        /// <summary>Call once per second. Re-binds to a new main player (raid start) and samples aiming.</summary>
+        /// <summary>Call once per second. Re-binds to a new main player (raid start) and samples aiming, health and the inventory.</summary>
         public void Poll()
         {
             GameWorld world = Singleton<GameWorld>.Instance;
             Player player = world != null ? world.MainPlayer : null;
-            if (!ReferenceEquals(player, _player))
+            if (!Il2.Same(player, _player))
             {
                 Bind(player);
             }
 
+            if (_player == null)
+            {
+                return;
+            }
+
+            SetFirearm(Il2.As<Player.FirearmController>(_player.HandsController));
             if (_firearm != null && _firearm.IsAiming)
             {
                 MarkActivity();
+            }
+
+            float health = _player.HealthController?.GetBodyPartHealth(EBodyPart.Common, false).Current ?? -1f;
+            if (health >= 0f && _health - health >= 1f)
+            {
+                MarkActivity();
+            }
+
+            _health = health;
+            bool open = _player.IsInventoryOpened;
+            bool opened = open && !InventoryOpen;
+            InventoryOpen = open;
+            if (opened)
+            {
+                InventoryOpened?.Invoke();
             }
         }
 
@@ -57,59 +84,29 @@ namespace Tushonka.Cleaner.Client
 
         private void Bind(Player player)
         {
-            if (_player != null)
-            {
-                _player.BeingHitAction -= OnBeingHit;
-                _player.OnInventoryOpened -= OnInventoryOpenedEvent;
-                _player.OnHandsControllerChanged -= OnHandsChanged;
-            }
-
             SetFirearm(null);
             _player = player;
+            _health = -1f;
             InventoryOpen = false;
             _lastActivity = float.NegativeInfinity;
-
-            if (_player == null)
-            {
-                return;
-            }
-
-            _player.BeingHitAction += OnBeingHit;
-            _player.OnInventoryOpened += OnInventoryOpenedEvent;
-            _player.OnHandsControllerChanged += OnHandsChanged;
-            SetFirearm(_player.HandsController as Player.FirearmController);
-        }
-
-        private void OnHandsChanged(Player.AbstractHandsController oldController, Player.AbstractHandsController newController)
-        {
-            SetFirearm(newController as Player.FirearmController);
         }
 
         private void SetFirearm(Player.FirearmController firearm)
         {
-            if (_firearm != null)
+            if (Il2.Same(firearm, _firearm))
             {
-                _firearm.OnShot -= MarkActivity;
+                return;
+            }
+
+            if (_firearm != null) // false once Unity destroyed it: then there is nothing left to unsubscribe from
+            {
+                _firearm.remove_OnShot(_onShot);
             }
 
             _firearm = firearm;
             if (_firearm != null)
             {
-                _firearm.OnShot += MarkActivity;
-            }
-        }
-
-        private void OnBeingHit(DamageInfo damage, EBodyPart part, float amount)
-        {
-            MarkActivity();
-        }
-
-        private void OnInventoryOpenedEvent(Player player, bool opened)
-        {
-            InventoryOpen = opened;
-            if (opened)
-            {
-                InventoryOpened?.Invoke();
+                _firearm.add_OnShot(_onShot);
             }
         }
 

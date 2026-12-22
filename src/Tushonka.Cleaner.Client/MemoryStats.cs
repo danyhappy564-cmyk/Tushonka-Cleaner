@@ -1,6 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
-using UnityEngine.Profiling;
+using Il2CppInterop.Runtime;
 using UnityEngine.Scripting;
 
 namespace Tushonka.Cleaner.Client
@@ -11,8 +11,12 @@ namespace Tushonka.Cleaner.Client
     /// </summary>
     internal struct MemorySnapshot
     {
-        public long MonoUsed;
-        public long MonoReserved;
+        /// <summary>게임(IL2CPP) 메모리: 살아 있는 물체 + 아직 안 치운 쓰레기 / 게임이 잡아 둔 전체.</summary>
+        public long GameUsed;
+        public long GameHeap;
+
+        /// <summary>모드(.NET) 메모리. 게임 메모리와 따로 관리되고 따로 청소된다.</summary>
+        public long ModManaged;
         public long WorkingSet;
         public long PrivateBytes;
         public long SystemTotal;
@@ -24,9 +28,9 @@ namespace Tushonka.Cleaner.Client
         public long CommitAvailable;
         public GarbageCollector.Mode GcMode;
 
-        /// <summary>Everything the process committed that is not the Mono heap: Unity objects, textures,
-        /// meshes, audio, physics, native plugin memory. This is where "the game keeps growing" usually is.</summary>
-        public long Native => PrivateBytes > 0 ? Math.Max(0, PrivateBytes - MonoReserved) : -1;
+        /// <summary>Everything the process committed that is neither the game's heap nor the mods' .NET heap: Unity objects,
+        /// textures, meshes, audio, physics, native plugin memory. This is where "the game keeps growing" usually is.</summary>
+        public long Native => PrivateBytes > 0 ? Math.Max(0, PrivateBytes - GameHeap - ModManaged) : -1;
 
         public float SystemAvailablePercent =>
             SystemTotal > 0 ? SystemAvailable * 100f / SystemTotal : 100f;
@@ -82,40 +86,18 @@ namespace Tushonka.Cleaner.Client
         [DllImport("psapi.dll", SetLastError = true)]
         private static extern bool GetProcessMemoryInfo(IntPtr process, ref ProcessMemoryCountersEx counters, uint size);
 
-        public static long MonoUsed()
-        {
-            try
-            {
-                long used = Profiler.GetMonoUsedSizeLong();
-                if (used > 0)
-                {
-                    return used;
-                }
-            }
-            catch
-            {
-                // fall through
-            }
-
-            return GC.GetTotalMemory(false);
-        }
+        /// <summary>게임(IL2CPP) 메모리 사용량. 주 스레드에서만.</summary>
+        public static long GameUsed() => IL2CPP.il2cpp_gc_get_used_size();
 
         public static MemorySnapshot Sample()
         {
             var snapshot = new MemorySnapshot
             {
-                MonoUsed = MonoUsed(),
+                GameUsed = GameUsed(),
+                GameHeap = IL2CPP.il2cpp_gc_get_heap_size(),
+                ModManaged = GC.GetTotalMemory(false),
                 GcMode = GarbageCollector.GCMode,
             };
-
-            try
-            {
-                snapshot.MonoReserved = Profiler.GetMonoHeapSizeLong();
-            }
-            catch
-            {
-                snapshot.MonoReserved = snapshot.MonoUsed;
-            }
 
             if (_win32Failed)
             {

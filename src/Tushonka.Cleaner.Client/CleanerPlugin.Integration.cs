@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -12,7 +12,7 @@ namespace Tushonka.Cleaner.Client
     {
         public const string ModGuid = "com.zzap.tushonka.cleaner";
         public const string ModName = "Tushonka Cleaner";
-        public const string ModVersion = "1.3.2";
+        public const string ModVersion = "2.0.0";
 
         private readonly PerformanceModule _performance = new PerformanceModule();
         private Dictionary<string, string> _legacyValues;

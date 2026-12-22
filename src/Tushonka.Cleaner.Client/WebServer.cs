@@ -1,9 +1,7 @@
 using System;
 using System.Globalization;
-using System.IO;
 using System.Net;
 using System.Text;
-using System.Threading;
 using BepInEx.Logging;
 
 namespace Tushonka.Cleaner.Client
@@ -12,8 +10,8 @@ namespace Tushonka.Cleaner.Client
     /// Small local web server (http://127.0.0.1:port/) so the live dashboard, the session report and the settings can
     /// be opened in a browser while the game runs - the way the SPT server's own pages are. It only moves bytes: requests
     /// are answered on a background thread, and the plugin's handler hands anything that touches the game to the main
-    /// thread. Mono's HttpListener is fully managed, so no admin rights or URL reservation are needed, and the default
-    /// 127.0.0.1 binding is not reachable from other PCs (no firewall prompt).
+    /// thread. <see cref="TinyHttp"/> is a plain socket server, so no admin rights or URL reservation are needed, and the
+    /// default 127.0.0.1 binding is not reachable from other PCs (no firewall prompt).
     ///
     /// <para>Safety: requests whose Host is not 127.0.0.1 are refused (DNS rebinding), and changes (POST) need a custom
     /// header that a browser only sends from this page itself, so another website cannot change settings
@@ -22,29 +20,16 @@ namespace Tushonka.Cleaner.Client
     internal sealed class WebServer
     {
         internal const string ChangeHeader = "X-RamCleaner";
-        private const int MaxBody = 64 * 1024;
-
-        internal sealed class Response
-        {
-            public int Status = 200;
-            public string Location;
-            public string ContentType = "text/html; charset=utf-8";
-            public string Body = string.Empty;
-
-            public static Response Json(string json, int status = 200) =>
-                new Response { Status = status, ContentType = "application/json; charset=utf-8", Body = json };
-        }
-
         private readonly ManualLogSource _log;
-        private readonly Func<string, string, string, Response> _handler; // method, path, body
+        private readonly Func<string, string, string, TinyHttp.Response> _handler; // method, path, body
         private readonly object _gate = new object();
-        private HttpListener _listener;
+        private TinyHttp _listener;
         private int _port;
         private bool _lan;
         private string _status;
         private int _lastRequestTick = int.MinValue;
 
-        public WebServer(ManualLogSource log, Func<string, string, string, Response> handler)
+        public WebServer(ManualLogSource log, Func<string, string, string, TinyHttp.Response> handler)
         {
             _log = log;
             _handler = handler;
@@ -73,40 +58,24 @@ namespace Tushonka.Cleaner.Client
                     return;
                 }
 
-                var listener = new HttpListener();
                 try
                 {
-                    // "*" = every network card (LAN); otherwise only this PC. Mono matches the Host header against the
-                    // prefix, so the local page is http://127.0.0.1:port/ exactly (not "localhost").
-                    listener.Prefixes.Add(lan ? $"http://*:{port}/" : $"http://127.0.0.1:{port}/");
-                    listener.Start();
+                    // LAN = every network card; otherwise only this PC.
+                    _listener = new TinyHttp(lan ? IPAddress.Any : IPAddress.Loopback, port, Handle);
                 }
                 catch (Exception ex)
                 {
-                    try
-                    {
-                        listener.Close();
-                    }
-                    catch (Exception)
-                    {
-                        // already broken
-                    }
-
                     Status = Loc.L($"시작 실패 — 포트 {port}를 다른 프로그램이 쓰는 중일 수 있음 (설정에서 포트 번호를 바꿔 보세요): {ex.Message}",
                                    $"could not start — port {port} may be in use by another program (try another port number in the settings): {ex.Message}");
                     _log.LogWarning($"[web] could not listen on port {port}: {ex.Message}");
                     return;
                 }
 
-                _listener = listener;
                 _port = port;
                 _lan = lan;
                 Status = Loc.L($"켜짐 — http://127.0.0.1:{port}/", $"on — http://127.0.0.1:{port}/") +
                          (lan ? Loc.L(" (같은 네트워크의 다른 기기에서도 이 PC의 IP로 접속 가능)", " (other devices on the network can use this PC's IP)") : string.Empty);
                 _log.LogInfo($"[web] dashboard at http://127.0.0.1:{port}/" + (lan ? " (LAN allowed)" : string.Empty));
-
-                var thread = new Thread(() => Loop(listener)) { IsBackground = true, Name = "RamCleaner web" };
-                thread.Start();
             }
         }
 
@@ -119,104 +88,34 @@ namespace Tushonka.Cleaner.Client
                     return;
                 }
 
-                try
-                {
-                    _listener.Stop();
-                    _listener.Close();
-                }
-                catch (Exception)
-                {
-                    // closing anyway
-                }
-
+                _listener.Dispose();
                 _listener = null;
                 Status = null;
             }
         }
 
-        private void Loop(HttpListener listener)
+        private TinyHttp.Response Handle(TinyHttp.Request request)
         {
-            while (listener.IsListening)
+            _lastRequestTick = Environment.TickCount;
+            string host = request.Header("Host") ?? string.Empty;
+            if (!_lan && host != "127.0.0.1" && !host.StartsWith("127.0.0.1:", StringComparison.Ordinal))
             {
-                HttpListenerContext context;
-                try
-                {
-                    context = listener.GetContext();
-                }
-                catch (Exception)
-                {
-                    return; // stopped
-                }
-
-                ThreadPool.QueueUserWorkItem(_ => Handle(context));
+                return TinyHttp.Response.Text("Open http://127.0.0.1:" + _port + "/", 403);
             }
-        }
 
-        private void Handle(HttpListenerContext context)
-        {
-            HttpListenerRequest request = context.Request;
-            Response response;
+            if (request.Method == "POST" && request.Header(ChangeHeader) != "1")
+            {
+                return TinyHttp.Response.Text("Changes are only accepted from the Tushonka Cleaner page", 403);
+            }
+
             try
             {
-                _lastRequestTick = Environment.TickCount;
-                string host = request.UserHostName ?? string.Empty;
-                if (!_lan && host != "127.0.0.1" && !host.StartsWith("127.0.0.1:", StringComparison.Ordinal))
-                {
-                    response = new Response { Status = 403, ContentType = "text/plain; charset=utf-8", Body = "Open http://127.0.0.1:" + _port + "/" };
-                }
-                else if (request.HttpMethod == "POST" && request.Headers[ChangeHeader] != "1")
-                {
-                    response = new Response { Status = 403, ContentType = "text/plain; charset=utf-8", Body = "Changes are only accepted from the Tushonka Cleaner page." };
-                }
-                else
-                {
-                    string body = request.HttpMethod == "POST" ? ReadBody(request) : null;
-                    response = _handler(request.HttpMethod, request.Url.AbsolutePath, body) ??
-                               new Response { Status = 404, ContentType = "text/plain; charset=utf-8", Body = "Not found" };
-                }
+                return _handler(request.Method, request.Path, request.Body) ?? TinyHttp.Response.Text("Not found", 404);
             }
             catch (Exception ex)
             {
-                _log.LogWarning($"[web] {request.HttpMethod} {request.Url?.AbsolutePath}: {ex.Message}");
-                response = new Response { Status = 500, ContentType = "text/plain; charset=utf-8", Body = ex.Message };
-            }
-
-            try
-            {
-                byte[] bytes = Encoding.UTF8.GetBytes(response.Body ?? string.Empty);
-                HttpListenerResponse output = context.Response;
-                output.StatusCode = response.Status;
-                output.ContentType = response.ContentType;
-                if (response.Location != null) output.RedirectLocation = response.Location;
-                output.Headers["Cache-Control"] = "no-store";
-                output.Headers["X-Content-Type-Options"] = "nosniff";
-                output.ContentLength64 = bytes.Length;
-                output.OutputStream.Write(bytes, 0, bytes.Length);
-                output.OutputStream.Close();
-            }
-            catch (Exception)
-            {
-                // the browser went away
-            }
-        }
-
-        private static string ReadBody(HttpListenerRequest request)
-        {
-            using (var reader = new StreamReader(request.InputStream, Encoding.UTF8))
-            {
-                var buffer = new char[4096];
-                var sb = new StringBuilder();
-                int read;
-                while ((read = reader.Read(buffer, 0, buffer.Length)) > 0)
-                {
-                    sb.Append(buffer, 0, read);
-                    if (sb.Length > MaxBody)
-                    {
-                        throw new InvalidDataException("request too large");
-                    }
-                }
-
-                return sb.ToString();
+                _log.LogWarning($"[web] {request.Method} {request.Path}: {ex.Message}");
+                return TinyHttp.Response.Text(ex.Message, 500);
             }
         }
 

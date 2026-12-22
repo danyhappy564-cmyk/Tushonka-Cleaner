@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading;
 using BepInEx.Configuration;
 using BepInEx.Logging;
-using Newtonsoft.Json;
+using System.Text.Json;
 using UnityEngine;
 
 namespace Tushonka.Cleaner.Client.Performance;
@@ -276,7 +276,7 @@ internal sealed class ServerSettingsMenu
         if (_loaded && _dirtyAt >= 0 && now - _dirtyAt >= DebounceSeconds)
         {
             _dirtyAt = -1;
-            var json = JsonConvert.SerializeObject(new { Server = ToServer(), Debug = ToDebug() });
+            var json = JsonSerializer.Serialize(new { Server = ToServer(), Debug = ToDebug() });
             Run("POST", "/tushonka-cleaner/performance/config/set", json, isSet: true);
         }
         else if (now >= _nextFetchAt)
@@ -285,6 +285,8 @@ internal sealed class ServerSettingsMenu
             Run("GET", "/tushonka-cleaner/performance/config/get", null, isSet: false);
         }
     }
+
+    private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
 
     private void Run(string method, string path, string? json, bool isSet)
     {
@@ -296,7 +298,7 @@ internal sealed class ServerSettingsMenu
             var missing = false;
             try
             {
-                reply = JsonConvert.DeserializeObject<ServerSettingsResponse>(ServerLink.Send(method, path, json));
+                reply = JsonSerializer.Deserialize<ServerSettingsResponse>(ServerLink.Send(method, path, json), ReadOptions);
                 if (reply is null || !reply.Ok)
                 {
                     error = reply?.Error ?? L("빈 응답", "empty reply");
@@ -304,8 +306,8 @@ internal sealed class ServerSettingsMenu
             }
             catch (Exception ex)
             {
-                missing = ex is System.Net.WebException { Response: System.Net.HttpWebResponse { StatusCode: System.Net.HttpStatusCode.NotFound } };
-                error = missing ? "no CompoundingPerf route on the server" : ex.Message;
+                missing = ex is System.Net.Http.HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound };
+                error = missing ? "no Tushonka Cleaner route on the server" : ex.Message;
             }
 
             _mainThread.Enqueue(() => OnReply(reply, error, isSet, missing));

@@ -52,29 +52,17 @@ namespace Tushonka.Cleaner.Client
             var watch = Stopwatch.StartNew();
             ModRegistry.Build();
             var counts = new int[ModRegistry.Count];
-            var typeMod = new Dictionary<Type, int>();
-            MonoBehaviour[] all = Resources.FindObjectsOfTypeAll<MonoBehaviour>();
-            for (int i = 0; i < all.Length; i++)
+            Dictionary<IntPtr, int> classes = GameObjects.ModComponentClasses();
+            IntPtr[] all = GameObjects.All<MonoBehaviour>(out object keep);
+            foreach (IntPtr behaviour in all)
             {
-                MonoBehaviour behaviour = all[i];
-                if (behaviour == null)
-                {
-                    continue;
-                }
-
-                Type type = behaviour.GetType();
-                if (!typeMod.TryGetValue(type, out int mod))
-                {
-                    mod = ModRegistry.IndexOf(type.Assembly);
-                    typeMod[type] = mod;
-                }
-
-                if (mod >= 0)
+                if (behaviour != IntPtr.Zero && classes.TryGetValue(GameObjects.ClassOf(behaviour), out int mod))
                 {
                     counts[mod]++;
                 }
             }
 
+            GC.KeepAlive(keep);
             watch.Stop();
             if (_baseline == null)
             {
