@@ -7,6 +7,7 @@
   const groups = {
     memory: [
       ['grpGc', [
+        sw('gcAuto', 'optGcAuto', false, 'optGcAutoHelp'),
         bound('<div class="row"><div><label for="growth-trigger" data-i18n="growth"></label><p data-i18n="growthHelp"></p></div><input id="growth-trigger" type="number" min="0.25" max="16" step="0.25" data-setting="growth" data-parent-feature="memory"></div>'),
         bound('<div class="row"><div><label for="gc-budget" data-i18n="gcBudget"></label><p data-i18n="budgetHelp"></p></div><input id="gc-budget" type="number" min="0.5" max="10" step="0.5" data-setting="budget" data-parent-feature="memory"></div>'),
         num('gcGap', 'optGcGap', 60, 0, 3600), sw('gcBlocking', 'optGcBlocking', false, 'optGcBlockingHelp')]],
@@ -17,6 +18,7 @@
       ['grpForecast', [sw('fcOn', 'optFcOn', true), num('fcMin', 'optFcMin', 15, 1, 120), sw('fcRestart', 'optFcRestart', true)]]
     ],
     screen: [
+      ['grpGrass', [sw('hideGrass', 'optGrass', false, 'optGrassHelp')]],
       ['grpOverlay', [sw('overlayOn', 'optOverlayOn', false), sw('overlayFps', 'optOverlayFps', true), num('overlayCount', 'optOverlayCount', 5, 1, 15)]],
       ['grpWeb', [sw('webOn', 'optWebOn', true), num('webPort', 'optWebPort', 6977, 1024, 65535), sw('webLan', 'optWebLan', false)]]
     ],

@@ -157,7 +157,7 @@ main td.n,main th.n{text-align:right}main tbody tr:last-child>*{border-bottom:0}
   .brand svg,.brand small,.tools span{display:none}.appbar{gap:4px}.brand b{font-size:14px}.tools{gap:6px}.tools select{padding:6px;max-width:92px}
   .btn,select,input[type=number],input[type=text],input[type=search],.check,.tabs button,.seg a{min-height:44px}.btn.small{min-height:40px}
   .seg a{display:inline-flex;align-items:center}.tabs{display:flex;flex-wrap:wrap}.tabs button{flex:1 1 40%;padding:6px 12px}
-  .row:has(.keys input:not([type=checkbox])),.row:has(select){flex-direction:column;align-items:stretch}.keys{max-width:none;justify-content:flex-start}.keys select,.keys input[type=text]{flex:1;min-width:0}
+  .row:has(.keys input:not([type=checkbox])),.row:has(select),.row:has(.keys button){flex-direction:column;align-items:stretch}.keys{max-width:none;justify-content:flex-start}.keys select,.keys input[type=text]{flex:1;min-width:0}
   main .card,fieldset.card{padding:16px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile strong,.tile .val{font-size:20px}
   #ext-count{margin-left:0}.toast{right:16px;left:16px;bottom:16px}
 }

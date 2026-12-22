@@ -212,7 +212,7 @@ namespace Tushonka.Cleaner.Client
             GUILayout.Label(Loc.L("Tushonka Cleaner를 설정합니다.", "Set up Tushonka Cleaner."), _welcomeTitle);
             GUILayout.Label(Loc.L("권장을 누르면 메모리와 서버를 켭니다.", "Recommended turns on memory and server."), _welcomeText);
             GUILayout.Space(10);
-            GUILayout.Label(Loc.L("01  메모리 및 VGA — 게임 중 메모리를 정리하고 부족할 때 알립니다.", "01  Memory & VRAM — Clean up memory while you play and warn when it runs low."), _welcomeText);
+            GUILayout.Label(Loc.L("01  메모리 및 VGA — 메뉴로 돌아올 때 정리하고 부족할 때 알립니다.", "01  Memory & VRAM — Clean up on return to the menu and warn when memory runs low."), _welcomeText);
             GUILayout.Label(Loc.L("02  서버 — 안전한 서버 최적화를 함께 켭니다.", "02  Server — Enable the safe server optimizations."), _welcomeText);
             GUILayout.Space(10);
             GUILayout.Label(Loc.L("자세한 설정은 웹에서 엽니다.", "Fine-tune your setup on the web."), _welcomeText);

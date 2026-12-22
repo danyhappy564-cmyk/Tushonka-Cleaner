@@ -29,10 +29,11 @@ namespace Tushonka.Cleaner.Client
         private const string SessionReportSection = "16. Session report";
         private const string HeavyItemsSection = "17. Experimental heavy items";
         private const string WebSection = "18. Web page";
+        private const string GrassSection = "20. Grass";
         private const string InternalSection = "Internal";
 
         // Bumped when a default has to be forced onto existing .cfg files (a saved value beats a new default).
-        private const int CurrentConfigVersion = 300;
+        private const int CurrentConfigVersion = 500;
 
         private const string ModeCategory = "00. 모드 · 언어";
         private const string GcCategory = "01. 자동 메모리 정리 (GC) — 추천";
@@ -52,12 +53,13 @@ namespace Tushonka.Cleaner.Client
         private const string SessionReportCategory = "16. 세션 보고서 (그래프 페이지)";
         private const string HeavyItemsCategory = "17. [실험] 무거운 모드 아이템 찾기";
         private const string WebCategory = "18. 웹 페이지 (브라우저로 보기·설정, 127.0.0.1)";
+        private const string GrassCategory = "20. 풀 끄기";
 
         // Mode / language. Values are stored in the .cfg, so they are fixed bilingual labels.
         private const string LanguageKorean = "한국어";
         private const string LanguageEnglish = "English";
         private const string PresetCustom = "직접 설정 · Custom";
-        private const string PresetAuto = "자동 정리 · Auto cleanup";
+        private const string PresetAuto = "평소 · Everyday";
         private const string PresetQuick = "간단 확인 · Quick view";
         private const string PresetDeep = "집중 분석 · Deep analysis";
         private const string PresetLeak = "누수 추적 · Leak hunt";
@@ -84,6 +86,7 @@ namespace Tushonka.Cleaner.Client
         }
 
         private ConfigEntry<bool> _gcEnabled;
+        private ConfigEntry<bool> _hideGrass;
         private ConfigEntry<float> _gcGrowthGb;
         private ConfigEntry<float> _gcSliceMs;
         private ConfigEntry<int> _gcCooldownSec;
@@ -165,6 +168,7 @@ namespace Tushonka.Cleaner.Client
         {
             BindModeSettings();
             BindGcSettings();
+            BindGrassSettings();
             BindAssetSettings();
             BindTimingSettings();
             BindGeneralSettings();
@@ -208,15 +212,15 @@ namespace Tushonka.Cleaner.Client
 
             _preset = Bind(ModeSection, ModeCategory, "Preset", "메모리 모드", PresetAuto,
                 "고르면 아래 설정들을 한 번에 바꿉니다(그 뒤 개별 설정은 자유롭게 바꿔도 됩니다).\n" +
-                "• 자동 정리 — 메모리 정리만. 화면 표시 없음, 로그 거의 안 남김. 일반 게임·레이드용, 부담 가장 적음.\n" +
-                "• 간단 확인 — 자동 정리 + 왼쪽 위 화면 표시(메모리·FPS·서버·여유 예상), 끊김 횟수, 레이드 결산, 세션 보고서. 아주 가벼움.\n" +
+                "• 평소 — 메뉴로 돌아올 때 정리 + 메모리 부족 알림. 화면 표시 없음, 로그 거의 안 남김. 부담 가장 적음.\n" +
+                "• 간단 확인 — 평소 + 왼쪽 위 화면 표시(메모리·FPS·서버·여유 예상), 끊김 횟수, 레이드 결산, 세션 보고서. 아주 가벼움.\n" +
                 "• 집중 분석 — 전부 켬: 모드별 부하 상시 측정, 끊김 원인 모드 추적, 원인 추적 로그, [실험] 무거운 아이템 찾기. " +
                 "프레임당 0.1~0.5ms 정도 더 들고 로그가 많이 쌓이니 문제를 찾는 동안만 쓰고 돌아오세요.\n" +
                 "• 누수 추적 — 판마다 메모리가 쌓이는 원인 찾기: 간단 확인 + 모드별 메모리 생성량, '06. 누수 추적', '11. 모드별 오브젝트 증가', [실험] 무거운 아이템 찾기. " +
                 "레이드가 끝날 때마다 메뉴에서 '지난 레이드를 붙잡은 모드'를 검사하고(최대 4초), 근거를 모아 누수 범인 후보 순위를 왼쪽 위 화면·세션 보고서 맨 위·레이드 결산 알림에 보여 줍니다. " +
                 "끊김 원인 추적은 끕니다. 몇 분마다 0.2~1초 끊길 수 있으니 같은 맵 2판 정도만 돌리고 돌아오세요.\n" +
-                "• 꺼짐 — 이 모드가 아무것도 안 함: 자동 정리·경고·화면 표시·측정 전부 멈춤(원래 게임 그대로). 웹 페이지와 단축키만 남습니다.\n" +
-                "게임 중 Ctrl+F9('모드 바꾸기 단축키')를 누르면 자동 정리 → 간단 확인 → 집중 분석 → 누수 추적 → 꺼짐 순서로 바뀝니다.\n" +
+                "• 꺼짐 — 이 모드가 아무것도 안 함: 정리·경고·화면 표시·측정 전부 멈춤(원래 게임 그대로). 웹 페이지와 단축키만 남습니다.\n" +
+                "게임 중 Ctrl+F9('모드 바꾸기 단축키')를 누르면 평소 → 간단 확인 → 집중 분석 → 누수 추적 → 꺼짐 순서로 바뀝니다.\n" +
                 "• 직접 설정 — 지금 설정을 그대로 둡니다.\n" +
                 "참고: 집중 분석에서 다른 모드로 바꿀 때 '모드별 부하 분석'의 측정 장치는 게임을 다시 켜야 완전히 빠집니다(그 전까지는 측정만 멈춤).",
                 new AcceptableValueList<string>(PresetCustom, PresetAuto, PresetQuick, PresetDeep, PresetLeak, PresetOff), 99);
@@ -270,7 +274,7 @@ namespace Tushonka.Cleaner.Client
             bool on = !off;
 
             // Cleaning + safety: the same in every mode except "off".
-            _gcEnabled.Value = on;
+            if (off) _gcEnabled.Value = false; // 켤지는 사용자가 정한다: 5.0은 게임이 레이드 중에도 스스로 청소한다
             _postRaidCleanup.Value = on;
             _waitForQuiet.Value = true;
             _warnEnabled.Value = on;
@@ -324,6 +328,12 @@ namespace Tushonka.Cleaner.Client
                 // 2.8.0: continuous per-mod measuring moved behind the one-key diagnostic mode; normal play stays light.
                 _hitchModTracking.Value = false;
                 Logger.LogInfo("Settings migrated to 2.8.0: '끊김 원인 모드 추적' is now off by default (use the diagnostic mode key)");
+            }
+
+            if (_configVersion.Value < 500 && _gcEnabled.Value)
+            {
+                // 5.0에서는 게임이 레이드 중에도 스스로 청소한다(2026-12-23 세관·숲에서 확인). 옛 설정의 '켜짐'은 이제 뜻이 없다.
+                _gcEnabled.Value = false;
             }
 
             _configVersion.Value = CurrentConfigVersion;
@@ -460,11 +470,11 @@ namespace Tushonka.Cleaner.Client
 
             _allocSuspectMbPerMin = Bind(MemSuspectSection, MemSuspectCategory, "Alloc suspect (MB/min)", "의심 기준: 모드 메모리 (MB/분)", 50f,
                 "한 모드가 분당 이만큼 넘게 만들면서 모드 전체 생성량의 40% 이상이면 의심합니다(레이드 초반보다 2배 늘어도 의심). " +
-                "레이드 중엔 게임이 GC를 꺼 둬서 이게 그대로 메모리 증가가 됩니다(1번 자동 GC가 치우긴 함).",
+                "많이 만들수록 게임이 메모리를 자주 청소해야 해서 끊김이 늘어납니다.",
                 new AcceptableValueRange<float>(5f, 1000f), 9);
 
             _retainedSuspectMbPerMin = Bind(MemSuspectSection, MemSuspectCategory, "Retained suspect (MB/min)", "의심 기준: GC 뒤 남는 양 (MB/분)", 10,
-                "자동 GC가 끝날 때마다 남는 관리 메모리가 분당 이만큼 넘게 계속 오르면 '관리 메모리 누수 의심'으로 표시합니다(GC 3회·10분 이상 기준).",
+                "메모리를 청소한 뒤에도 남는 양이 분당 이만큼 넘게 계속 오르면 '메모리 누수 의심'으로 표시합니다(10분 이상 지켜본 뒤).",
                 new AcceptableValueRange<int>(1, 500), 8);
 
             _perDeathSuspectMb = Bind(MemSuspectSection, MemSuspectCategory, "Per-death suspect (MB)", "의심 기준: 사망 1명당 메모리 (MB)", 200,
@@ -580,10 +590,9 @@ namespace Tushonka.Cleaner.Client
 
         private void BindGcSettings()
         {
-            _gcEnabled = Bind(GcSection, GcCategory, "Enabled", "자동 GC 정리 켜기", true,
-                "레이드 중에는 게임이 GC(안 쓰는 메모리를 치우는 청소부)를 아예 꺼둡니다(RAM 12GB 이상 PC). " +
-                "그래서 레이드가 길어지고 봇이 많을수록 메모리가 계속 늘어납니다. " +
-                "이 기능은 메모리가 일정량 늘 때마다 GC를 잠깐 켜서, 여러 프레임에 조금씩 나눠 치웁니다.",
+            _gcEnabled = Bind(GcSection, GcCategory, "Enabled", "게임이 청소를 멈췄을 때 대신 정리", false,
+                "게임은 보통 레이드 중에도 안 쓰는 메모리를 스스로 청소합니다. " +
+                "게임이 청소를 꺼 둔 동안에만, 메모리가 일정량 늘 때마다 여러 프레임에 나눠 대신 치웁니다. 게임이 청소하는 동안에는 일하지 않습니다.",
                 null, 10);
 
             _gcGrowthGb = Bind(GcSection, GcCategory, "Growth trigger (GB)", "정리 시작 기준: 증가량 (GB)", 1.5f,
@@ -606,6 +615,12 @@ namespace Tushonka.Cleaner.Client
                 "켜면 그 경우 한 번에 전체 GC를 해서, 메모리 양에 따라 1초 이상 멈출 수 있습니다. " +
                 "BepInEx 로그의 'incremental GC supported=True'면 신경 쓰지 않아도 됩니다.",
                 null, 6);
+        }
+
+        private void BindGrassSettings()
+        {
+            _hideGrass = Bind(GrassSection, GrassCategory, "Hide grass", "레이드에서 풀 끄기", false,
+                "레이드에서 풀과 꽃을 그리지 않습니다. 레이드 중에 바꿔도 바로 적용되고, 끄면 원래대로 돌아옵니다.", null, 10);
         }
 
         private void BindAssetSettings()
@@ -654,8 +669,8 @@ namespace Tushonka.Cleaner.Client
                 null, 12);
 
             _diagHotkey = Bind(GeneralSection, GeneralCategory, "Diagnostic mode key", "모드 바꾸기 단축키", new KeyboardShortcut(UnityEngine.KeyCode.F9, UnityEngine.KeyCode.LeftControl),
-                "게임 중 누를 때마다 맨 위 '모드'를 자동 정리 → 간단 확인 → 집중 분석 → 누수 추적 → 꺼짐 → 자동 정리 … 순서로 바꿉니다(게임 알림으로 알려 줌). " +
-                "'직접 설정' 상태에서 누르면 자동 정리부터 시작합니다.",
+                "게임 중 누를 때마다 맨 위 '모드'를 평소 → 간단 확인 → 집중 분석 → 누수 추적 → 꺼짐 → 평소 … 순서로 바꿉니다(게임 알림으로 알려 줌). " +
+                "'직접 설정' 상태에서 누르면 평소부터 시작합니다.",
                 null, 12);
 
             _diagHeavy = Bind(GeneralSection, GeneralCategory, "Diagnostic includes heavy", "원인 추적에 무거운 추적 포함", false,

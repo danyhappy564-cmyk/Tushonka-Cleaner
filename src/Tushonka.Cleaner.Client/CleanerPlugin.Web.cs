@@ -408,7 +408,7 @@ namespace Tushonka.Cleaner.Client
             Tile(Loc.L("게임 전체", "Whole game"), MemoryStats.Gb(s.PrivateBytes) + " GB",
                 Loc.L($"지금 RAM에 올라온 양 {MemoryStats.Gb(s.WorkingSet)} GB", $"{MemoryStats.Gb(s.WorkingSet)} GB of it in RAM now"), 0, "mem");
             Tile(Loc.L("게임 데이터", "Game data"), MemoryStats.Gb(s.GameUsed) + " GB",
-                Loc.L($"자동 정리가 비우는 곳 · 잡아 둔 공간 {MemoryStats.Gb(s.GameHeap)} GB", $"what cleanup frees · {MemoryStats.Gb(s.GameHeap)} GB reserved"), 0, "mem");
+                Loc.L($"게임이 스스로 비우는 곳 · 잡아 둔 공간 {MemoryStats.Gb(s.GameHeap)} GB", $"the game frees this by itself · {MemoryStats.Gb(s.GameHeap)} GB reserved"), 0, "mem");
             Tile(Loc.L("모드 데이터", "Mod data"), $"{s.ModManaged / 1048576.0:0} MB",
                 Loc.L("설치한 모드들이 만든 것의 합계", "everything your mods created"), 0, "mem");
 
@@ -546,7 +546,7 @@ namespace Tushonka.Cleaner.Client
         {
             switch (preset)
             {
-                case PresetAuto: return Loc.L("자동 정리", "Auto cleanup");
+                case PresetAuto: return Loc.L("평소", "Everyday");
                 case PresetQuick: return Loc.L("간단 확인", "Quick view");
                 case PresetDeep: return Loc.L("집중 분석", "Deep analysis");
                 case PresetLeak: return Loc.L("누수 추적", "Leak hunt");

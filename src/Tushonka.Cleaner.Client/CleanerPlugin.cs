@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -52,6 +52,7 @@ namespace Tushonka.Cleaner.Client
         private Func<string> _hitchContext;
         private int _leakFrame = -1;
         private int _gameGcCount;
+        private GrassSwitch _grass;
         private double _leakMs;
         private int _assetActiveFrame = -1;
         private string _lastReport;
@@ -171,6 +172,7 @@ namespace Tushonka.Cleaner.Client
             _gc = new GcRunner(Logger);
             _gc.Finished += OnGcFinished;
             _combat = new CombatTracker();
+            _grass = new GrassSwitch(Logger);
             _combat.InventoryOpened += () => _evaluateNow = true;
             _vram = new VramMonitor(SystemInfo.graphicsDeviceName, (long)SystemInfo.graphicsMemorySize * 1024 * 1024);
             _leak = new LeakTracker(Logger);
@@ -302,6 +304,7 @@ namespace Tushonka.Cleaner.Client
             }
 
             _combat.Poll();
+            _grass.Tick(_inGame && _hideGrass.Value);
             _snapshot = MemoryStats.Sample();
             WatchGcMode();
             SampleWorld();
@@ -631,6 +634,22 @@ namespace Tushonka.Cleaner.Client
             }
         }
 
+        /// <summary>게임이 스스로 청소한 직후. 비운 양과 "청소 뒤에도 남은 양"을 기록한다(누수 의심의 근거).</summary>
+        private void NoteGameCleanup(float now)
+        {
+            if (!_inGame || _raidStartedAt < 0f || _gc.Running)
+            {
+                return;
+            }
+
+            long used = MemoryStats.GameUsed();
+            _raidFreedGc += Math.Max(0, _snapshot.GameUsed - used);
+            if (_gcFloors.Count == 0 || now - _gcFloors[_gcFloors.Count - 1].Key >= 30f)
+            {
+                _gcFloors.Add(new KeyValuePair<float, long>(now, used));
+            }
+        }
+
         private void OnGcFinished()
         {
             if (_inGame && _raidStartedAt >= 0f) _raidFreedGc += Math.Max(0, _gc.LastUsedBefore - _gc.LastUsedAfter);
@@ -957,6 +976,7 @@ namespace Tushonka.Cleaner.Client
             {
                 _gameGcCount = gameGc;
                 _hitch.NoteGameGc();
+                NoteGameCleanup(now);
             }
 
             double serverWait = _server.WaitInFrame(previousFrame, out string serverPath);
@@ -1127,7 +1147,7 @@ namespace Tushonka.Cleaner.Client
             string after = PresetCycle[(Array.IndexOf(PresetCycle, next) + 1) % PresetCycle.Length];
             Logger.LogInfo($"Mode hotkey: {next}");
             string text = next == PresetOff
-                ? Loc.L($"Tushonka Cleaner: 꺼짐 — 자동 정리·표시 모두 멈춤 ({_diagHotkey.Value}: 다시 켜기 → {PresetName(after)})",
+                ? Loc.L($"Tushonka Cleaner: 꺼짐 — 정리·표시 모두 멈춤 ({_diagHotkey.Value}: 다시 켜기 → {PresetName(after)})",
                         $"Tushonka Cleaner: off — cleanup and overlay stopped ({_diagHotkey.Value}: turn on again → {PresetName(after)})")
                 : Loc.L($"Tushonka Cleaner 모드: {PresetName(next)} ({_diagHotkey.Value}: 다음 → {PresetName(after)})",
                         $"Tushonka Cleaner mode: {PresetName(next)} ({_diagHotkey.Value}: next → {PresetName(after)})");
@@ -1530,7 +1550,7 @@ namespace Tushonka.Cleaner.Client
             if (!double.IsNaN(slope) && slope >= _retainedSuspectMbPerMin.Value)
             {
                 string top = _profiler.LastAlloc.Count > 0 ? Loc.L($" — 메모리를 가장 많이 만드는 모드: {_profiler.LastAlloc[0].Key} ({_profiler.LastAlloc[0].Value:0}MB/분)", $" — mod creating the most memory: {_profiler.LastAlloc[0].Key} ({_profiler.LastAlloc[0].Value:0} MB/min)") : string.Empty;
-                _memSuspects.Add(Loc.L($"관리 메모리 누수 의심: GC 뒤에도 분당 {slope:0}MB씩 남음{top}", $"managed memory leak suspect: {slope:0} MB/min stays after every GC{top}"));
+                _memSuspects.Add(Loc.L($"메모리 누수 의심: 청소한 뒤에도 분당 {slope:0}MB씩 남음{top}", $"memory leak suspect: {slope:0} MB/min stays after cleanup{top}"));
             }
 
             double perDeath = RecentPerDeathMb();
@@ -1739,7 +1759,7 @@ namespace Tushonka.Cleaner.Client
 
             AppendPending(sb, now);
 
-            if (_gcBaseline >= 0 && !_gc.Running)
+            if (_gcEnabled.Value && _gcBaseline >= 0 && !_gc.Running && _snapshot.GcMode != GarbageCollector.Mode.Enabled)
             {
                 sb.Append(Loc.L("다음 자동 GC: 사용량 ", "next automatic GC: at "))
                   .Append(MemoryStats.Gb(_gcBaseline + (long)(_gcGrowthGb.Value * MemoryStats.BytesPerGb))).Append(Loc.L(" GB 도달 시\n", " GB used\n"));

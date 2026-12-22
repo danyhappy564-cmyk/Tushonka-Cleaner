@@ -5,7 +5,7 @@
   const page = document.body.dataset.page;
   const keys = {
     waitCombat: '5. Timing|Wait for quiet', afterRaid: '3. General|After raid cleanup', growth: '1. Auto GC|Growth trigger (GB)', budget: '1. Auto GC|Work per frame (ms)',
-    gcGap: '1. Auto GC|Minimum gap (s)', gcBlocking: '1. Auto GC|Allow blocking fallback',
+    gcAuto: '1. Auto GC|Enabled', hideGrass: '20. Grass|Hide grass', gcGap: '1. Auto GC|Minimum gap (s)', gcBlocking: '1. Auto GC|Allow blocking fallback',
     assetGc: '4. Assets|GC first', quiet: '5. Timing|Quiet seconds', defer: '5. Timing|GC max wait (s)', inventory: '5. Timing|Run on inventory', afterDelay: '3. General|After raid delay (s)', onlyRaid: '3. General|Only in raid',
     warnOn: '9. Warnings|Enabled', warnPct: '9. Warnings|Commit free below (%)', vramWarn: '9. Warnings|VRAM warning', vramPct: '9. Warnings|VRAM full at (%)', vramSec: '9. Warnings|VRAM full for (s)', vramSpill: '9. Warnings|VRAM spill at (GB)', warnGame: '9. Warnings|In-game notification',
     fcOn: '15. Forecast|Enabled', fcMin: '15. Forecast|Warn below (min)', fcRestart: '15. Forecast|Restart notification',

@@ -199,6 +199,7 @@ namespace Tushonka.Cleaner.Client
                         MethodInfo method = type.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly,
                             null, Type.EmptyTypes, null);
                         AddTarget(targets, method);
+                        AddCallsOfSmall(targets, method, 3);
                     }
                 }
             }
@@ -245,6 +246,34 @@ namespace Tushonka.Cleaner.Client
                             AddTarget(targets, method);
                         }
                     }
+                }
+            }
+        }
+
+        // 이보다 작은 함수는 .NET이 부르는 쪽에 합쳐 버려서, 함수에 건 시간 재기가 한 번도 불리지 않는다
+        // (2026-12-23 시험: `Update() => 일()`이 0번으로 나옴). 그런 Update는 안에서 부르는 자기 모드 함수까지 같이 건다.
+        private const int SmallBody = 100;
+
+        private static void AddCallsOfSmall(Dictionary<MethodBase, int> targets, MethodInfo method, int depth)
+        {
+            if (depth == 0 || method == null || method.IsAbstract || method.ContainsGenericParameters)
+            {
+                return;
+            }
+
+            byte[] il = method.GetMethodBody()?.GetILAsByteArray();
+            if (il == null || il.Length > SmallBody)
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<System.Reflection.Emit.OpCode, object> code in PatchProcessor.ReadMethodBody(method))
+            {
+                if (code.Value is MethodInfo called && !called.IsSpecialName && called != method &&
+                    ModRegistry.IndexOf(called.DeclaringType?.Assembly) >= 0 && !targets.ContainsKey(called))
+                {
+                    AddTarget(targets, called);
+                    AddCallsOfSmall(targets, called, depth - 1);
                 }
             }
         }

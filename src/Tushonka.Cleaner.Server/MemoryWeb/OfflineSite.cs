@@ -20,7 +20,7 @@ internal sealed class OfflineSite
 
     private static readonly Dictionary<string, string> MemoryModes = new()
     {
-        ["game"] = "자동 정리 · Auto cleanup",
+        ["game"] = "평소 · Everyday",
         ["check"] = "간단 확인 · Quick view",
         ["analysis"] = "집중 분석 · Deep analysis",
         ["leak"] = "누수 추적 · Leak hunt",

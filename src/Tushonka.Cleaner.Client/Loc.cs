@@ -17,6 +17,7 @@ namespace Tushonka.Cleaner.Client
         public static readonly Dictionary<string, string> Categories = new Dictionary<string, string>
         {
             ["00. 모드 · 언어"] = "00. Mode · language",
+            ["20. 풀 끄기"] = "20. Hide grass",
             ["01. 자동 메모리 정리 (GC) — 추천"] = "01. Automatic memory cleanup (GC) — recommended",
             ["03. 에셋·VRAM 정리 "] = "03. Asset · VRAM cleanup ()",
             ["04. 전투 중에는 미루기"] = "04. Wait while fighting",
@@ -44,20 +45,21 @@ namespace Tushonka.Cleaner.Client
             ["0. Mode|Language"] = new[] { "Language", "Language of F12, the top-left overlay, the session report and the web page. F12 shows the new language after you close and reopen it." },
             ["0. Mode|Preset"] = new[] { "Mode",
                 "Picking a mode sets the switches below in one go (you can still change any of them afterwards):\n" +
-                "• Auto cleanup — memory cleanup only, no overlay, almost nothing in the log. For normal play and raids; lowest cost.\n" +
-                "• Quick view — auto cleanup + the top-left overlay (memory, FPS, server, time-left forecast), stutter counter, raid report and session report. Very light.\n" +
+                "• Everyday — cleans up when you return to the menu and warns when memory runs low. No overlay, almost nothing in the log. Lowest cost.\n" +
+                "• Quick view — everyday + the top-left overlay (memory, FPS, server, time-left forecast), stutter counter, raid report and session report. Very light.\n" +
                 "• Deep analysis — everything on: per-mod frame cost measured all the time, stutter causes per mod, the diagnostic log and the [experimental] heavy item finder. " +
                 "Costs about 0.1–0.5 ms per frame and writes a lot to the log — use it while hunting a problem, then go back.\n" +
                 "• Leak hunt — finds what piles up raid after raid: quick view + memory created per mod, '06. Leak tracker', '11. Mod object growth' and the [experimental] heavy item finder. " +
                 "After every raid it checks in the menu which mod still holds that raid (up to 4 s), and ranks the evidence as leak culprits in the top-left overlay, at the top of the session report and in the raid report notice. " +
                 "Stutter-cause tracking stays off. May hitch 0.2–1 s every few minutes, so run about two raids on the same map, then go back.\n" +
                 "• Off — this mod does nothing: automatic cleanup, warnings, overlay and measuring all stop (the plain game). Only the web page and the hotkey stay.\n" +
-                "In game, Ctrl+F9 ('Mode hotkey') steps through auto cleanup → quick view → deep analysis → leak hunt → off.\n" +
+                "In game, Ctrl+F9 ('Mode hotkey') steps through everyday → quick view → deep analysis → leak hunt → off.\n" +
                 "• Custom — leaves your settings as they are.\n" +
                 "Note: when leaving deep analysis, the per-mod cost probe is fully removed only after a game restart (until then it just stops measuring)." },
 
             // 01. GC
-            ["1. Auto GC|Enabled"] = new[] { "Enable automatic GC cleanup", "In raid the game switches the GC (the cleaner that frees unused memory) off completely on 12 GB+ PCs, so memory keeps growing the longer the raid and the more bots there are. This turns the GC on briefly every time memory has grown by a set amount and spreads the work over many frames." },
+            ["1. Auto GC|Enabled"] = new[] { "Clean up when the game stops doing it", "The game normally frees unused memory by itself during raids. Only while the game has that switched off, this frees memory for it each time memory has grown by a set amount, spread over many frames. It stays idle while the game does the job." },
+            ["20. Grass|Hide grass"] = new[] { "Hide grass in raids", "Stops drawing grass and flowers in raids. You can switch it during a raid, and turning it off brings the grass back." },
             ["1. Auto GC|Growth trigger (GB)"] = new[] { "Start cleanup after growth of (GB)", "Cleanup starts when managed memory has grown this much since the last cleanup (or raid start). Lower = more often and shorter, higher = rarer and longer." },
             ["1. Auto GC|Work per frame (ms)"] = new[] { "Work per frame (ms)", "At most this many ms of GC work per frame. Lower = less stutter but cleanup takes longer. For reference: one frame is about 16 ms at 60 fps, 7 ms at 144 fps. The last GC step can't be split and may take 50–150 ms in one frame — that's what 'Wait while fighting' is for." },
             ["1. Auto GC|Minimum gap (s)"] = new[] { "Minimum gap between cleanups (s)", "How long to wait after a cleanup before the next automatic one." },
@@ -77,7 +79,7 @@ namespace Tushonka.Cleaner.Client
             ["3. General|After raid cleanup"] = new[] { "Clean up in the menu after a raid", "Back in the menu after a raid, run one GC. Measured: about 5 GB of managed memory down to 3 GB, about 0.3 s of work split over frames. The check that names mods holding on to raid memory uses this number too." },
             ["3. General|After raid delay (s)"] = new[] { "Wait after the raid (s)", "Time to let the game finish its own cleanup after returning to the menu. If you also use CompoundingPerf, keep its post-raid delay at least 10 s longer than this." },
             ["3. General|Diagnostic mode"] = new[] { "Diagnostic mode (one switch)", "On: overlay + per-mod measurement all the time + stutter cause tracking, regardless of the individual settings. Off: back to the individual settings, and a summary (suspect mods, stutter causes, memory) is saved to the dedicated log (BepInEx\\RamCleaner folder). Picking the 'Deep analysis' mode turns it on too." },
-            ["3. General|Diagnostic mode key"] = new[] { "Mode hotkey", "Each press in game moves the 'Mode' at the top on: auto cleanup → quick view → deep analysis → leak hunt → off → auto cleanup … (an in-game notification confirms it). From 'custom' it starts at auto cleanup." },
+            ["3. General|Diagnostic mode key"] = new[] { "Mode hotkey", "Each press in game moves the 'Mode' at the top on: everyday → quick view → deep analysis → leak hunt → off → everyday … (an in-game notification confirms it). From 'custom' it starts at everyday." },
             ["3. General|Diagnostic includes heavy"] = new[] { "Diagnostic incl. heavy tracking", "On: diagnostic mode also turns on '06. Leak tracker' and '11. Per-mod object growth'. Each may stutter 0.2–1 s every few minutes." },
             ["3. General|Only in raid"] = new[] { "Automatic cleanup only in raid", "On: no automatic cleanup in the hideout or menus. The manual buttons below always work." },
             ["3. General|Manual actions"] = new[] { "Manual actions", "GC: cleans up in slices as set above. Assets: (after a GC if 'GC first' is on) unloads unused textures/models; freezes about 4 s and freed almost nothing when measured. Session report: opens the chart page in your browser." },
