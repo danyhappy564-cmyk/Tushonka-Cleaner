@@ -1,25 +1,25 @@
 /* 관리 페이지 모양. 색과 부품 값은 Gravity 관리 페이지와 같습니다. */
 :root{
-  --bg:#090c12;--bar:#0b0f16dc;--drawer-bg:linear-gradient(180deg,#0e1219,#0a0d13);--card:linear-gradient(180deg,#141a24,#0f141c);--card-line:#1f2835;
-  --surface:#11161f;--inset:#0c1119;--raised:#1a2230;--line:#212a38;--line-2:#2b3647;--text:#e8edf6;--muted:#9aa6ba;--dim:#8490a8;
-  --primary:#6ea8ff;--pri-a:#78b0ff;--pri-b:#4f8ef0;--on-pri:#06101f;--gold:#e8b04b;--green:#5fd4a6;--amber:#f0c070;--red:#f27f8c;--violet:#a78bfa;
+  --bg:#0c0d0b;--bar:#0e100ddc;--drawer-bg:linear-gradient(180deg,#121410,#0d0f0c);--card:linear-gradient(180deg,#191c17,#131511);--card-line:#292d25;
+  --surface:#151813;--inset:#0f110e;--raised:#21251d;--line:#2a2e26;--line-2:#383d32;--text:#eef0e8;--muted:#a8ad9c;--dim:#8f9584;
+  --primary:#b9cb72;--pri-a:#c3d480;--pri-b:#a3b65b;--on-pri:#161a0a;--gold:#e8946a;--green:#5fd4a6;--amber:#f0c070;--red:#f27f8c;--violet:#a78bfa;
   --shadow:0 1px 0 #ffffff07 inset,0 12px 32px #00000040;--drawer:236px;--appbar:64px;--r:14px;color-scheme:dark
 }
 :root[data-theme=light]{
-  --bg:#f3f5f9;--bar:#ffffffe6;--drawer-bg:#fbfcfe;--card:#fff;--card-line:#dde3ec;--surface:#fff;--inset:#f3f6fa;--raised:#e9eef6;--line:#e1e6ee;--line-2:#c6cedb;
-  --text:#17202e;--muted:#4f5b70;--dim:#5f6b80;--primary:#1f5fc4;--pri-a:#2f73de;--pri-b:#1f5fc4;--on-pri:#fff;--gold:#8a5b00;--green:#12734f;--amber:#875700;--red:#b22f40;--violet:#6243bd;
-  --shadow:0 1px 2px #17202e14;color-scheme:light
+  --bg:#f5f6f1;--bar:#ffffffe6;--drawer-bg:#fcfcf9;--card:#fff;--card-line:#e0e3d8;--surface:#fff;--inset:#f4f5ef;--raised:#ebeee2;--line:#e4e7dc;--line-2:#cbd0bf;
+  --text:#1e2119;--muted:#555b4a;--dim:#656b59;--primary:#55681a;--pri-a:#647a22;--pri-b:#55681a;--on-pri:#fff;--gold:#a8481c;--green:#12734f;--amber:#875700;--red:#b22f40;--violet:#6243bd;
+  --shadow:0 1px 2px #1e211914;color-scheme:light
 }
 :root[data-theme] main.viz-root{
   color-scheme:inherit;--page:transparent;--surface-1:var(--surface);--text-primary:var(--text);--text-secondary:var(--muted);--muted:var(--dim);--grid:var(--line);--axis:var(--line-2);
-  --border:var(--card-line);--series-1:var(--primary);--series-2:#eb8a5a;--series-3:#3fbf92;--mark:var(--gold)
+  --border:var(--card-line);--series-1:var(--primary);--series-2:#7db7dd;--series-3:#3fbf92;--mark:var(--gold)
 }
-:root[data-theme=light] main.viz-root{--series-2:#c2521d;--series-3:#17845c}
+:root[data-theme=light] main.viz-root{--series-2:#1f6d99;--series-3:#17845c}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{scroll-padding-top:calc(var(--appbar) + 16px)}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 "Segoe UI","Malgun Gothic",system-ui,sans-serif;font-feature-settings:"tnum" 1}
-:root[data-theme=dark] body{background:radial-gradient(1100px 560px at 8% -12%,#1a2c50 0%,transparent 60%),radial-gradient(900px 520px at 108% 4%,#2a1f3d4d 0%,transparent 60%),var(--bg);background-attachment:fixed}
+:root[data-theme=dark] body{background:radial-gradient(1100px 560px at 8% -12%,#2a321a 0%,transparent 60%),radial-gradient(900px 520px at 108% 4%,#3d25184d 0%,transparent 60%),var(--bg);background-attachment:fixed}
 html:lang(ko) body{word-break:keep-all;overflow-wrap:anywhere}
 a{color:var(--primary)}
 :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
