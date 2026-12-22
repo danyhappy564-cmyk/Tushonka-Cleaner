@@ -17,6 +17,9 @@ namespace Tushonka.Cleaner.Client.External
     /// </summary>
     internal static class ExternalModBridge
     {
+        /// <summary>외부 모드 설정이 바뀐 시점(페이지·F12·원작 자신 모두). 시각은 유닉스 초.</summary>
+        internal static readonly ChangeMarks Marks = new();
+
         private static string SnapshotFolder => Path.Combine(BepInEx.Paths.BepInExRootPath, "RamCleaner", "external");
 
         internal static List<ExternalReport> ReadAll()
@@ -67,8 +70,8 @@ namespace Tushonka.Cleaner.Client.External
             return entry.GetSerializedValue();
         }
 
-        /// <summary>게임이 꺼졌을 때 서버가 볼 목록을 저장하고, 설정 파일을 다시 읽을 때마다 새로 쓴다. 시작할 때 한 번 부른다.</summary>
-        internal static void KeepSnapshots(Action<string> warn)
+        /// <summary>게임이 꺼졌을 때 서버가 볼 목록을 저장하고(설정 파일을 다시 읽을 때마다 새로), 바뀐 시점을 기록한다. 시작할 때 한 번 부른다.</summary>
+        internal static void Watch(Action<string> warn)
         {
             foreach (ExternalMod mod in ExternalMod.All)
             {
@@ -76,6 +79,19 @@ namespace Tushonka.Cleaner.Client.External
                 {
                     SaveSnapshot(mod, plugin, warn);
                     plugin.Config.ConfigReloaded += (_, _) => SaveSnapshot(mod, plugin, warn);
+                    Dictionary<ConfigDefinition, string> values = plugin.Config.ToDictionary(p => p.Key, p => p.Value.GetSerializedValue());
+                    plugin.Config.SettingChanged += (_, change) =>
+                    {
+                        ConfigEntryBase entry = change.ChangedSetting;
+                        string to = entry.GetSerializedValue(), from;
+                        lock (values)
+                        {
+                            from = values.GetValueOrDefault(entry.Definition, "");
+                            values[entry.Definition] = to;
+                        }
+
+                        Marks.Add(mod.Id, entry.Definition.Section + "|" + entry.Definition.Key, from, to, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000d);
+                    };
                 }
             }
         }
