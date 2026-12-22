@@ -12,7 +12,6 @@ internal static class SettingAccess
     {
         "S9 FastCompression|Enabled" => B(s.FastCompression.Enabled),
         "S9 FastCompression|Level" => s.FastCompression.Level,
-        "S12 IsolatedBotRandomisation|Enabled" => B(s.IsolatedBotRandomisation.Enabled),
         "Debug|Enabled" => B(d.Enabled),
         "Debug|SummaryIntervalMinutes" => I(d.SummaryIntervalMinutes),
         "Debug|SlowRequestMs" => I(d.SlowRequestMs),
@@ -32,7 +31,6 @@ internal static class SettingAccess
         {
             "S9 FastCompression|Enabled" => (s with { FastCompression = s.FastCompression with { Enabled = b() } }, d),
             "S9 FastCompression|Level" => (s with { FastCompression = s.FastCompression with { Level = list() } }, d),
-            "S12 IsolatedBotRandomisation|Enabled" => (s with { IsolatedBotRandomisation = s.IsolatedBotRandomisation with { Enabled = b() } }, d),
             "Debug|Enabled" => (s, d with { Enabled = b() }),
             "Debug|SummaryIntervalMinutes" => (s, d with { SummaryIntervalMinutes = i() }),
             "Debug|SlowRequestMs" => (s, d with { SlowRequestMs = i() }),

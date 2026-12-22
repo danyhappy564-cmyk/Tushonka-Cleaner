@@ -17,16 +17,6 @@ using UnityEngine.Scripting;
 namespace Tushonka.Cleaner.Client
 {
     [BepInPlugin(ModGuid, ModName, ModVersion)]
-    [BepInDependency("com.cactuspie.ramcleanerinterval", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInDependency("com.TYR.DeClutter", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInDependency("com.echostarz.compoundingperf.client", BepInDependency.DependencyFlags.SoftDependency)]
-    // darkarchon의 원작이 먼저 로드되어야 설정 키로 누가 맡을지 정할 수 있습니다(DarkarchonGate).
-    [BepInDependency("com.rootdarkarchon.fuckthesephysics", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInDependency("com.rootdarkarchon.fuckthisloadingscreen", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInDependency("com.rootdarkarchon.fuckthesefx", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInDependency("com.rootdarkarchon.fucktheseoptics", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInDependency("com.odt.enginefixes", BepInDependency.DependencyFlags.SoftDependency)]
     public partial class CleanerPlugin : BaseUnityPlugin
     {
         private const float RaidStartFallbackSeconds = 120f;
@@ -192,11 +182,8 @@ namespace Tushonka.Cleaner.Client
 
             BindSettings();
             CompleteIntegrationSettings();
-            StartDarkarchonLoading();
-            StartEngineFixes();
-            if (_ramEnabled) GameFixes.Apply(new HarmonyLib.Harmony("com.zzap.tushonka.cleaner.fixes"), Logger);
             StartWebServer();
-            if (_ramEnabled) StartCoroutine(EndOfFrameLoop());
+            StartCoroutine(EndOfFrameLoop());
 
             _sessionLog = new SessionLog(Logger);
             BepInEx.Logging.Logger.Listeners.Add(_sessionLog);
@@ -217,7 +204,6 @@ namespace Tushonka.Cleaner.Client
         internal void OnApplicationQuit()
         {
             _performance.Shutdown();
-            if (!_ramEnabled) return;
             if (_sessionReport != null && _sessionReportEnabled.Value && _inGame && _raidStartedAt >= 0f)
             {
                 SaveUnfinishedRaid(Time.realtimeSinceStartup, true);
@@ -244,9 +230,6 @@ namespace Tushonka.Cleaner.Client
 
         internal void OnDestroy()
         {
-            if (!_conflicts.Graphics) _sceneCleanup.Shutdown();
-            Darkarchon.PhysicsFixes.PhysicsModule.Uninstall();
-            Darkarchon.Fx.FxModule.Dispose();
             GarbageCollector.GCModeChanged -= OnGcModeChanged;
             _web?.Stop();
             _combat?.Unbind();
@@ -261,7 +244,6 @@ namespace Tushonka.Cleaner.Client
         internal void Update()
         {
             _performance.Tick();
-            if (!_conflicts.Graphics) _sceneCleanup.Tick();
             float now = Time.realtimeSinceStartup;
 
             while (_mainThread.TryDequeue(out Action action))
@@ -269,11 +251,6 @@ namespace Tushonka.Cleaner.Client
                 action();
             }
 
-            if (!_ramEnabled)
-            {
-                if (now >= _nextSample) { _nextSample = now + 1f; TickWeb(now); TickSimpleUi(); }
-                return;
-            }
             CheckHitch(now);
             if (_diagHotkey.Value.IsDown())
             {
@@ -2221,9 +2198,7 @@ namespace Tushonka.Cleaner.Client
 
         internal void OnGUI()
         {
-            DrawLegacyWarning();
             DrawWelcome();
-            if (!_ramEnabled) return;
             if (!OverlayOn || Event.current.type != EventType.Repaint)
             {
                 return;

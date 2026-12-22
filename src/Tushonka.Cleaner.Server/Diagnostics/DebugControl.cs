@@ -78,7 +78,6 @@ internal static class DebugControl
         var s = config.Server;
         DebugLog.Write("selfcheck", "patch = did the code hook land in SPT 4.1.5 | config = is the feature switched on");
         DebugLog.Write("selfcheck", $"S9  fast compression    patch {FastCompression.Status} | config {On(s.FastCompression.Enabled)} level {FastCompression.Level}");
-        DebugLog.Write("selfcheck", $"S12 isolated bot random patch {IsolatedBotRandomisation.Status} | config {On(s.IsolatedBotRandomisation.Enabled)}");
         DebugLog.Write("selfcheck", $"F12     settings route {LiveConfig.RouteStatus}");
         DebugLog.Write("selfcheck", BotModsLine());
         DebugLog.Write("selfcheck", $"debug   bot generation timing {BotGenerationTracker.Status}, slow request ≥ {RequestTracker.SlowRequestMs} ms, summary every {config.Debug.SummaryIntervalMinutes} min");
@@ -93,7 +92,7 @@ internal static class DebugControl
         var names = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName().Name ?? "").ToList();
         var apbs = names.Any(n => n.StartsWith("acidphantasm-progressivebotsystem", StringComparison.OrdinalIgnoreCase));
         var abps = names.Any(n => n.StartsWith("acidphantasm-botplacementsystem", StringComparison.OrdinalIgnoreCase));
-        return "bot mods APBS " + (apbs ? "loaded (its gear generation is inside the [bots] times; S12 leaves its read-only calls alone)" : "not loaded") +
+        return "bot mods APBS " + (apbs ? "loaded (its gear generation is inside the [bots] times)" : "not loaded") +
                " | ABPS " + (abps ? "loaded (its raid start/end hooks are on the same requests: in the [requests] table, not in 'raid-start response built')" : "not loaded");
     }
 

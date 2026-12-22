@@ -42,8 +42,6 @@ public class SettingsRouter(JsonUtil jsonUtil) : StaticRouter(jsonUtil,
 
     private static string Respond(string? changes, bool saved)
     {
-        if (LegacyServerGuard.Conflicts.Performance)
-            return JsonSerializer.Serialize(new ServerSettingsResponse { Ok = false, Error = LegacyServerGuard.Warning });
         var config = LiveConfig.Current;
         var stats = ServerStats.Take();
         return JsonSerializer.Serialize(new ServerSettingsResponse

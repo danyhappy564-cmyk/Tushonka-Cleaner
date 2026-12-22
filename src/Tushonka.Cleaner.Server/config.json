@@ -10,10 +10,6 @@
     "FastCompression": {
       "Enabled": true,
       "Level": "Optimal"
-    },
-    "_IsolatedBotRandomisation_note": "Fixes a vanilla bug: night-raid equipment modifiers are written into SHARED bot config — they compound per generated bot, persist across raids until restart, and race across parallel bot generation. Still present in 4.1.5. With this on, every bot gets a private copy and the modifier applies exactly once.",
-    "IsolatedBotRandomisation": {
-      "Enabled": true
     }
   },
 

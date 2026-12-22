@@ -16,7 +16,6 @@ internal sealed class ServerStats
     private static readonly (string Key, string Label)[] FeatureCounters =
     [
         ("s9.compression.responses", "S9 fast-compressed"),
-        ("s12.randomisation.clones", "S12 clones"),
     ];
 
     private DateTime _at;

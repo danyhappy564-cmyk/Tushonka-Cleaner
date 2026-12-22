@@ -60,7 +60,6 @@ internal static class LiveConfig
     /// ("" when nothing did) and whether config.json was written.</summary>
     public static (string changes, bool saved) Update(ServerToggles? server, DebugOptions? debug)
     {
-        if (LegacyServerGuard.Conflicts.Performance) throw new InvalidOperationException(LegacyServerGuard.Warning);
         lock (Gate)
         {
             var next = _current with
@@ -93,7 +92,6 @@ internal static class LiveConfig
     private static void Push(ServerToggles s, DebugOptions debug, CleanerConfig whole, ISptLogger<CleanerServerMod>? logger)
     {
         FastCompression.Configure(s.FastCompression, logger);
-        IsolatedBotRandomisation.Configure(s.IsolatedBotRandomisation, logger);
         DebugControl.Apply(debug, whole);
     }
 
@@ -103,7 +101,6 @@ internal static class LiveConfig
     internal static ServerToggles Sanitize(ServerToggles s) => s with
     {
         FastCompression = (s.FastCompression ?? new()) with { Level = FastCompression.ParseLevel(s.FastCompression?.Level).ToString() },
-        IsolatedBotRandomisation = s.IsolatedBotRandomisation ?? new(),
     };
 
     internal static DebugOptions Sanitize(DebugOptions d) => d with

@@ -15,7 +15,6 @@ namespace Tushonka.Cleaner.Server.Web;
 /// Changes go through <see cref="LiveConfig.Update"/> — the same path as the client's F12 page.
 /// </summary>
 [Route("tushonka-cleaner/performance")]
-[LegacyPerformanceGuard]
 [Authorize]
 [IgnoreAntiforgeryToken]
 public sealed class WebPageController : ControllerBase

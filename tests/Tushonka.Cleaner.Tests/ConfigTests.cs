@@ -12,7 +12,6 @@ public class ConfigTests
 
         Assert.True(c.Server.FastCompression.Enabled);
         Assert.Equal("Optimal", c.Server.FastCompression.Level);
-        Assert.True(c.Server.IsolatedBotRandomisation.Enabled);
 
         // Debug log opt-in.
         Assert.False(c.Debug.Enabled);

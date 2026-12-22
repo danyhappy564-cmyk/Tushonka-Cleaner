@@ -29,8 +29,6 @@ internal sealed class PerformanceModule
     private ServerSettingsMenu? _menu;
     internal IReadOnlyList<ConfigEntryBase> Settings { get; private set; } = Array.Empty<ConfigEntryBase>();
     internal bool Ready => _menu != null;
-    /// <summary>나중에 Bind된 항목(FuckThisLoadingScreen 설정)을 웹 목록에 더합니다.</summary>
-    internal void AddSettings(IEnumerable<ConfigEntryBase> entries) => Settings = Settings.Concat(entries).ToArray();
     internal bool Connected => _menu?.Connected ?? false;
     internal string Status => _menu?.StatusText ?? "";
     /// <summary>1.3.1: 웹은 자기 언어를 고르므로 상태 줄을 언어별로 따로 줍니다.</summary>
@@ -83,12 +81,6 @@ internal sealed class PerformanceModule
             var previous = new HashSet<ConfigDefinition>(config.Keys);
             _menu = new ServerSettingsMenu(config, logger);
             Settings = config.Keys.Where(k => !previous.Contains(k)).Select(k => config[k]).ToArray();
-            ClientFixes.Apply(logger);
-            Darkarchon.DarkarchonSettings.BindPhysicsDebug(config);
-            Darkarchon.PhysicsFixes.PhysicsModule.Install(logger, ClientFixes.AirdropPhysics, Darkarchon.DarkarchonSettings.Btr,
-                Darkarchon.DarkarchonSettings.Tripwire, Darkarchon.DarkarchonSettings.HeadExtrusion, Darkarchon.DarkarchonSettings.ViewmodelInterp,
-                Darkarchon.DarkarchonSettings.LogGate, Darkarchon.DarkarchonSettings.VerifyExtrusion, Darkarchon.DarkarchonSettings.TracePose);
-            Darkarchon.Fx.FxModule.Install(logger, typeof(PerformanceModule).Assembly.Location);
 
             Log.LogInfo($"{ModName} ready");
         }
@@ -102,10 +94,6 @@ internal sealed class PerformanceModule
     {
         if (_menu == null) return;
         _menu?.Update();
-        ClientFixes.Tick();
-        Darkarchon.PhysicsFixes.PhysicsModule.Tick();
-        if (Darkarchon.DarkarchonSettings.OpticGuardEnabled?.Value ?? false) Darkarchon.Fx.FxModule.OpticGuardTick();
-        Darkarchon.Fx.FxModule.Update();
     }
 
     internal void Shutdown()

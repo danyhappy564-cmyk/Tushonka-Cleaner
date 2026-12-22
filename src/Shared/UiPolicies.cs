@@ -8,9 +8,6 @@ namespace Tushonka.Cleaner;
 public sealed record ServerStage
 {
     public bool S9 { get; init; }
-    public bool S12 { get; init; }
-    public bool C1 { get; init; }
-    public bool C2 { get; init; }
     public string Compression { get; init; } = "Optimal";
 }
 
@@ -18,7 +15,7 @@ public static class ServerLevelPolicy
 {
     private static readonly IReadOnlyDictionary<string, ServerStage> Stages = new Dictionary<string, ServerStage>
     {
-        ["recommended"] = new ServerStage { S9 = true, S12 = true, C1 = true, C2 = true },
+        ["recommended"] = new ServerStage { S9 = true },
         ["off"] = new ServerStage(),
     };
 
@@ -30,7 +27,7 @@ public static class ServerLevelPolicy
         foreach (var pair in Stages)
         {
             var s = pair.Value;
-            if (s.S9 == value.S9 && s.S12 == value.S12 && s.C1 == value.C1 && s.C2 == value.C2 &&
+            if (s.S9 == value.S9 &&
                 (!s.S9 || string.Equals(s.Compression, value.Compression, StringComparison.OrdinalIgnoreCase) ||
                  string.Equals(value.Compression, "Fastest", StringComparison.OrdinalIgnoreCase))) return pair.Key;
         }
@@ -50,17 +47,4 @@ public static class LanguagePolicy
             source.Equals("kr", StringComparison.OrdinalIgnoreCase) || source.Equals("kr-en", StringComparison.OrdinalIgnoreCase) ||
             source.Equals("Korean", StringComparison.OrdinalIgnoreCase) || source == "한국어") ? "ko" : "en";
     }
-}
-
-public static class GraphicsLevelPolicy
-{
-    public static string ToStored(string choice) => choice switch
-    {
-        "off" => "Off", "light" => "LightTouch", "more" => "Balanced", "most" => "Max",
-        _ => throw new ArgumentException("Unknown graphics level", nameof(choice)),
-    };
-    public static string FromStored(string value) => value switch
-    {
-        "LightTouch" => "light", "Balanced" => "more", "Max" => "most", _ => "off",
-    };
 }

@@ -65,19 +65,6 @@ public static class SettingsCatalog
             OptionsKo = new[] { "빠름", "균형 (추천)", "최소 크기 (바닐라)", "압축 안 함" },
             OptionsEn = new[] { "Fastest", "Optimal (recommended)", "Smallest size (vanilla)", "No compression" },
         },
-        new SettingInfo
-        {
-            Section = "S12 IsolatedBotRandomisation",
-            Key = "Enabled",
-            CategoryKo = "05. 봇 장비 버그 수정 (S12)",
-            CategoryEn = "05. Bot gear bug fix (S12)",
-            Order = 10,
-            NameKo = "사용",
-            NameEn = "Enabled",
-            DescriptionKo = "성능이 아니라 바닐라 버그 수정입니다. 야간 레이드 장비 보정이 공용 설정에 계속 누적되는 문제를 막습니다.",
-            DescriptionEn = "A vanilla bug fix, not a speed-up: stops the night-raid gear adjustment from piling up in the shared settings.",
-            Kind = "bool",
-        },
                                 new SettingInfo
         {
             Section = "Debug",

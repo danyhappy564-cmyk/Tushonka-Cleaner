@@ -16,25 +16,12 @@
       ['grpAfter', [num('afterDelay', 'optAfterDelay', 20, 0, 300), sw('onlyRaid', 'optOnlyRaid', true)]],
       ['grpWarn', [sw('warnOn', 'optWarnOn', true), num('warnPct', 'optWarnPct', 10, 1, 50), sw('vramWarn', 'optVramWarn', true), num('vramPct', 'optVramPct', 95, 50, 100), num('vramSec', 'optVramSec', 120, 5, 600), num('vramSpill', 'optVramSpill', 1, 0, 16, .5), sw('warnGame', 'optWarnGame', true)]],
       ['grpForecast', [sw('fcOn', 'optFcOn', true), num('fcMin', 'optFcMin', 15, 1, 120), sw('fcRestart', 'optFcRestart', true)]],
-      ['grpFixes', [sw('fixSpawn', 'optFixSpawn', true), sw('fixBrain', 'optFixBrain', true), sw('fixCoroutine', 'optFixCoroutine', true)]],
       ['grpOverlay', [sw('overlayOn', 'optOverlayOn', false), sw('overlayFps', 'optOverlayFps', true), num('overlayCount', 'optOverlayCount', 5, 1, 15)]],
       ['grpWeb', [sw('webOn', 'optWebOn', true), num('webPort', 'optWebPort', 6977, 1024, 65535), sw('webLan', 'optWebLan', false)]]
     ],
     server: [
       ['grpSrvResponse', [sw('s9', 'optS9On', true, 'serverS9Help'), pick('s9Level', 'optS9Level', 'balanced', [['fast', 'lvlFast'], ['balanced', 'lvlBalanced'], ['small', 'lvlSmall'], ['none', 'lvlNone']])]],
-      ['grpSrvFix', [sw('s12', 'optS12', true, 'serverS12Help')]],
-      ['grpSrvClient', [sw('c1', 'optC1', true), sw('c2', 'optC2', true)]],
-      ['grpDaPhysics', [note('daNote'), sw('p2', 'optP2', true), sw('p3', 'optP3', true), sw('p4', 'optP4', true), sw('p5', 'optP5', true)]],
-      ['grpDaLoading', [sw('l1', 'optL1', true, 'optL1Help')]],
-      ['grpDaFx', [sw('f1', 'optF1', true), num('f2', 'optF2', 66, 1, 100), sw('f3', 'optF3', false), num('f4', 'optF4', 50, 25, 100), sw('f5', 'optF5', true), sw('o1', 'optO1', true)]],
       ['grpSrvLog', [sw('debug', 'optDebug', false), num('debugGap', 'optDebugGap', 5, 0, 60), num('debugSlow', 'optDebugSlow', 250, 50, 5000), num('debugKeep', 'optDebugKeep', 10, 1, 50)]]
-    ],
-    graphics: [
-      ['grpGfxHide', [sw('gfxLitter', 'gfxLitter', true), sw('gfxRubble', 'gfxRubble', true), sw('gfxCasings', 'gfxCasings', true), sw('gfxFood', 'gfxFood', true), sw('gfxPuddles', 'gfxPuddles', true), sw('gfxGlass', 'gfxGlass', true),
-        bound('<div class="setting-row compact"><div><label for="decals" data-i18n="decals"></label><p data-i18n="decalsHelp"></p></div><label class="switch"><input id="decals" type="checkbox" data-setting="decals" data-parent-feature="graphics" data-i18n-aria="decals"><span></span></label></div>'), note('gfxExclude')]],
-      ['grpGfxTune', [note('gfxTuneNote'), sw('gfxParticles', 'gfxParticles', true), sw('gfxSoftParticles', 'gfxSoftParticles', true), sw('gfxSoftVeg', 'gfxSoftVeg', true), sw('gfxReflect', 'gfxReflect', true), sw('gfxShadows', 'gfxShadows', true), sw('gfxLights', 'gfxLights', true), sw('gfxLod', 'gfxLod', true), num('gfxLodMax', 'gfxLodMax', 100, 50, 100), num('gfxLodBal', 'gfxLodBal', 100, 50, 100), sw('gfxGrass', 'gfxGrass', true), sw('gfxMuzzle', 'gfxMuzzle', true)]],
-      ['grpGfxCaps', [sw('gfxShellCap', 'gfxShellCap', true)]],
-      ['grpGfxRun', [num('gfxDelay', 'gfxDelay', 10, 0, 120), num('gfxBudget', 'gfxBudget', 2, .5, 10, .5), { ...num('gfxDistance', 'gfxDistance', 80, 10, 500), help: 'gfxDistanceHelp' }, num('gfxChanges', 'gfxChanges', 24, 1, 256)]]
     ]
   };
   function rowHtml(row, feature) {

@@ -19,7 +19,6 @@ namespace Tushonka.Cleaner.Server;
 /// (POST) need an administrator, like SPT's own config editor, plus the page's own header.
 /// </summary>
 [Route("tushonka-cleaner")]
-[LegacyMemoryGuard]
 [Authorize]
 [IgnoreAntiforgeryToken]
 public sealed class PageProxyController : ControllerBase

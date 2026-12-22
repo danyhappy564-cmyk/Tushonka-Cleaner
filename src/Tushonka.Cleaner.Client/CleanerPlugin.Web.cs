@@ -191,30 +191,11 @@ namespace Tushonka.Cleaner.Client
                     }
                 }
 
-                foreach (ConfigDefinition d in Config.Keys.Where(k => k.Section.StartsWith("Graphics", StringComparison.Ordinal)).ToList())
-                {
-                    ConfigEntryBase e = Config[d];
-                    rows.Add(Row(e, d.Section, "그래픽", "Graphics", d.Key, d.Key, e.Description.Description ?? string.Empty, e.Description.Description ?? string.Empty, 0));
-                }
-
-                Logger.LogInfo("[web] catalog rows " + rows.Count + ", E rows " + rows.Count(r => r.StartsWith("{\"key\":\"E", StringComparison.Ordinal)) + ", client entries " + (Performance.ServerSettingsMenu.Instance?.ClientEntries.Count ?? -1));
                 string json = "{\"version\":" +WebServer.Str(typeof(CleanerPlugin).Assembly.GetName().Version.ToString(3)) +
                               ",\"configFile\":" + WebServer.Str(System.IO.Path.GetFileName(Config.ConfigFilePath)) + ",\"entries\":[" + string.Join(",\n", rows) + "]}";
                 string directory = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "RamCleaner");
                 Directory.CreateDirectory(directory);
                 File.WriteAllText(System.IO.Path.Combine(directory, "settings-catalog.json"), json, new UTF8Encoding(false));
-
-                // 이 PC에서 원작 darkarchon 모드나 겹치는 그래픽 모드가 맡아 잠긴 기능입니다. 게임이 꺼졌을 때 서버의 같은 웹 화면이 읽어
-                // 잠금과 안내를 똑같이 보입니다. 설정 목록과 따로 두어 빌드에 넣는 목록에는 PC마다 다른 상태가 섞이지 않습니다.
-                var locked = new List<string>();
-                if (Performance.ServerSettingsMenu.Instance != null)
-                    foreach (var c in Performance.ServerSettingsMenu.Instance.ClientEntries)
-                        foreach (object tag in c.Entry.Description.Tags ?? Array.Empty<object>())
-                            if (tag is ConfigurationManagerAttributes a && a.ReadOnly == true)
-                                locked.Add(c.Entry.Definition.Section + "|" + c.Entry.Definition.Key);
-                File.WriteAllText(System.IO.Path.Combine(directory, "darkarchon-owners.json"),
-                    Newtonsoft.Json.JsonConvert.SerializeObject(new { version = typeof(CleanerPlugin).Assembly.GetName().Version.ToString(3), web = DarkarchonOwnerNotes(), locked, mods = DetectedMods() }),
-                    new UTF8Encoding(false));
             }
             catch (Exception ex)
             {
@@ -359,17 +340,7 @@ namespace Tushonka.Cleaner.Client
                 "<select data-language aria-label=\"Language\"><option value=\"auto\">" + Loc.L("자동", "Auto") +
                 "</option><option value=\"ko\">한국어</option><option value=\"en\">English</option></select></label>" +
                 "<label class=\"language-picker\">" + Loc.L("화면", "Theme") + "<select data-theme-select aria-label=\"" + Loc.L("화면", "Theme") + "\"><option value=\"auto\">" + Loc.L("자동", "Auto") +
-                "</option><option value=\"light\">" + Loc.L("밝게", "Light") + "</option><option value=\"dark\">" + Loc.L("어둡게", "Dark") + "</option></select></label></div></header>" + LegacyBanner();
-        }
-
-        private string LegacyBanner()
-        {
-            string banner = "";
-            if (_conflicts.Any) banner += "<div class=\"connection-banner offline legacy-warning\" role=\"alert\">" +
-                WebUtility.HtmlEncode(Loc.En ? LegacyConflicts.LegacyWarningEn : LegacyConflicts.LegacyWarningKo) + "</div>";
-            if (_conflicts.Smoothie) banner += "<div class=\"connection-banner offline legacy-warning\" role=\"alert\">" +
-                WebUtility.HtmlEncode(Loc.En ? LegacyConflicts.SmoothieWarningEn : LegacyConflicts.SmoothieWarningKo) + "</div>";
-            return banner;
+                "</option><option value=\"light\">" + Loc.L("밝게", "Light") + "</option><option value=\"dark\">" + Loc.L("어둡게", "Dark") + "</option></select></label></div></header>";
         }
 
         private string BootScript() => "<script>window.TC_BOOT=" + BuildUiState().Replace("<", "\\u003c") + ";</script>";
@@ -709,7 +680,6 @@ namespace Tushonka.Cleaner.Client
 
         private string RunWebAction(string name)
         {
-            if (!_ramEnabled) return "{\"error\":" + WebServer.Str(Loc.En ? LegacyConflicts.LegacyWarningEn : LegacyConflicts.LegacyWarningKo) + "}";
             string message;
             switch (name)
             {
@@ -770,12 +740,7 @@ namespace Tushonka.Cleaner.Client
                     Entry = e.Entry,
                 });
 
-        private IEnumerable<WebSetting> AllWebSettings() => OwnWebSettings().Concat(CompoundingPerfSettings()).Concat(
-            Config.Keys.Where(k => k.Section.StartsWith("Graphics", StringComparison.Ordinal)).Select(k => new WebSetting
-            {
-                Key = k.Section + "|" + k.Key, Category = Loc.L("그래픽", "Graphics"), SortKey = k.Section,
-                Name = k.Key, Description = Config[k].Description.Description, Entry = Config[k],
-            }));
+        private IEnumerable<WebSetting> AllWebSettings() => OwnWebSettings().Concat(CompoundingPerfSettings());
 
         private string BuildSettingsJson()
         {
@@ -785,16 +750,10 @@ namespace Tushonka.Cleaner.Client
 
         private string ApplyWebSetting(string key, string value)
         {
-            if (!_ramEnabled && OwnWebSettings().Any(e => e.Key == key) && key != ModeSection + "|Language")
-                return "{\"ok\":false,\"error\":" + WebServer.Str(Loc.En ? LegacyConflicts.LegacyWarningEn : LegacyConflicts.LegacyWarningKo) + "}";
-            if (_conflicts.Graphics && key != null && key.StartsWith("Graphics", StringComparison.Ordinal))
-                return "{\"ok\":false,\"error\":" + WebServer.Str(Loc.En ? LegacyConflicts.LegacyWarningEn : LegacyConflicts.LegacyWarningKo) + "}";
             return ApplySetting(AllWebSettings(), key, value);
         }
 
-        private static string CleanUiText(string text) => (text ?? "").Replace("Tushonka Cleaner", "Tushonka Cleaner").Replace("Tushonka Cleaner", "Tushonka Cleaner")
-            .Replace("Tushonka Cleaner", "Tushonka Cleaner").Replace("CompoundingPerf", "Tushonka Cleaner").Replace("컴파운드퍼프", "서버 최적화")
-            .Replace("DeClutter", "그래픽 정리").Replace("디클러터", "그래픽 정리");
+        private static string CleanUiText(string text) => (text ?? "").Replace("CompoundingPerf", "Tushonka Cleaner").Replace("컴파운드퍼프", "서버 최적화");
 
         /// <summary>Grouped by category (numbered, so ordinal order is the F12 order), higher Order first like F12.</summary>
         private static string SettingsJson(IEnumerable<WebSetting> settings)
@@ -844,9 +803,6 @@ namespace Tushonka.Cleaner.Client
                 kind = "list";
                 extra = ",\"opts\":[" + string.Join(",", Enum.GetNames(type).Select(WebServer.Str)) + "]";
             }
-            // darkarchon 원작이 맡는 항목은 F12처럼 웹에서도 바꿀 수 없게 합니다.
-            foreach (object tag in entry.Description.Tags ?? Array.Empty<object>())
-                if (tag is ConfigurationManagerAttributes a && a.ReadOnly == true) extra += ",\"locked\":true";
 
             return "{\"key\":" + WebServer.Str(e.Key) + ",\"name\":" + WebServer.Str(CleanUiText(e.Name)) + ",\"desc\":" + WebServer.Str(CleanUiText(e.Description)) +
                    ",\"type\":\"" + kind + "\",\"v\":" + WebServer.Str(entry.GetSerializedValue()) +
@@ -862,10 +818,6 @@ namespace Tushonka.Cleaner.Client
             }
 
             string before = target.Entry.GetSerializedValue();
-            // 원작 darkarchon 모드나 겹치는 그래픽 모드가 맡아 잠긴 항목은 웹에서 바꾸지 않습니다(화면 버튼을 거치지 않은 요청도 포함).
-            foreach (object tag in target.Entry.Description.Tags ?? Array.Empty<object>())
-                if (tag is ConfigurationManagerAttributes locked && locked.ReadOnly == true)
-                    return "{\"ok\":false,\"error\":" + WebServer.Str(Loc.L("다른 모드가 맡고 있어 잠긴 설정입니다.", "This setting is locked because another mod handles it.")) + ",\"v\":" + WebServer.Str(before) + "}";
             try
             {
                 // Parses, clamps to the allowed range, raises SettingChanged (same as F12) and saves the .cfg.

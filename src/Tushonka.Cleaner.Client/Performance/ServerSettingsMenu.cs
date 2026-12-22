@@ -71,7 +71,6 @@ internal sealed class ServerSettingsMenu
     private readonly ConfigEntry<string> _language;
     private readonly ConfigEntry<bool> _s9Enabled;
     private readonly ConfigEntry<string> _s9Level;
-    private readonly ConfigEntry<bool> _s12Enabled;
     private readonly ConfigEntry<bool> _debugEnabled;
     private readonly ConfigEntry<int> _debugSummary;
     private readonly ConfigEntry<int> _debugSlowMs;
@@ -84,16 +83,14 @@ internal sealed class ServerSettingsMenu
 
     internal string CurrentStage => ServerLevelPolicy.Detect(new ServerStage
     {
-        S9 = _s9Enabled.Value, S12 = _s12Enabled.Value,
-        C1 = ClientFixes.MenuVideo.Value, C2 = ClientFixes.AirdropPhysics.Value,
+        S9 = _s9Enabled.Value,
         Compression = ToValue(_s9Level.Value, LevelLabels, LevelValues),
     });
 
     internal void ApplyStage(ServerStage s)
     {
-        Set(_s9Enabled, s.S9); Set(_s12Enabled, s.S12);
+        Set(_s9Enabled, s.S9);
         Set(_s9Level, ToLabel(s.Compression, LevelLabels, LevelValues));
-        Set(ClientFixes.MenuVideo, s.C1); Set(ClientFixes.AirdropPhysics, s.C2);
     }
     internal sealed class ClientEntry
     {
@@ -134,62 +131,13 @@ internal sealed class ServerSettingsMenu
 
         _s9Enabled = Bind(config, "S9 FastCompression", "Enabled", true);
         _s9Level = Bind(config, "S9 FastCompression", "Level", LevelLabels[1], new AcceptableValueList<string>(LevelLabels));
-        _s12Enabled = Bind(config, "S12 IsolatedBotRandomisation", "Enabled", true);
         _debugEnabled = Bind(config, "Debug", "Enabled", false);
         _debugSummary = Bind(config, "Debug", "SummaryIntervalMinutes", 5, new AcceptableValueRange<int>(0, 60));
         _debugSlowMs = Bind(config, "Debug", "SlowRequestMs", 250, new AcceptableValueRange<int>(50, 5000));
         _debugKeep = Bind(config, "Debug", "KeepFiles", 10, new AcceptableValueRange<int>(1, 50));
 
-        // Client-side fixes (ClientFixes): run in the game, never sent to the server.
-        var c9 = new Cat("09. 게임 쪽 CPU 낭비 고치기 (C1·C2, 서버로 안 보냄)", "09. Game-side CPU waste fixes (C1·C2, not sent to the server)");
-        ClientFixes.MenuVideo = Bind(config, "C1 MenuVideo", "Enabled", c9, true, 20,
-            "C1 레이드 중 메뉴 배경 영상 멈추기", "C1 Pause the menu background video in raid",
-            "영상 메뉴 배경(언허드, 사이버, 콘텐츠 백포트 엔딩 배경)을 쓰면 레이드에 들어가도 게임이 배경만 숨기고 영상은 그대로 둬서, 보이지 않는 영상을 계속 디코딩합니다. 측정: 빈 삼림에서 백포트 배경 191.7 → 205.5fps, 언허드 162.7 → 168.2fps. 영상이 없는 기본 배경에서는 할 일이 없어 효과도 없습니다. " +
-            "켜면 2초마다 확인해서 배경이 숨겨져 있는 동안 영상을 일시정지하고, 메뉴로 돌아오면 다시 재생합니다. 게임 함수를 고치지 않는 방식이고 보이는 차이는 없습니다.",
-            "With a video menu background (Unheard, Cyber, the Content Backport ending backgrounds) the game hides only the background in a raid and leaves the videos on, so they keep decoding unseen. Measured on empty Woods: Backport background 191.7 to 205.5 fps, Unheard 162.7 to 168.2 fps. The default backgrounds have no video, so there is nothing to do and no gain. " +
-            "With this on, a check every 2 s pauses them while the background is hidden and plays them again back in the menu. No game code is patched for this and nothing you can see changes.",
-            sendsToServer: false);
-        ClientFixes.AirdropPhysics = Bind(config, "C2 AirdropPhysics", "Enabled", c9, true, 10,
-            "C2 착지한 에어드랍 상자 물리 끄기", "C2 Release a landed airdrop's physics",
-            "에어드랍 상자는 떨어지기 시작할 때 게임의 물리 관리 목록에 등록되고 다시 빠지지 않습니다. 목록에 하나라도 있으면 게임은 맵 전체의 물리를 매 프레임 계산하므로, 에어드랍 하나가 레이드가 끝날 때까지 물리 계산을 계속 돌게 합니다(맵·봇 수에 따라 프레임당 1~3ms). " +
-            "켜면 상자가 땅에 완전히 내려앉은 뒤 목록에서만 뺍니다. 상자 위에 올라가기·루팅은 그대로입니다. 레이드 중에 켜면 그 뒤에 떨어지는 상자부터 적용됩니다. 상자를 시뮬레이션하는 쪽(솔로, Fika 호스트)에서만 동작합니다.",
-            "An airdrop crate is added to the game's physics list when it starts falling and is never taken off. While anything is on that list the game simulates the whole map's physics every frame, so one airdrop keeps it running until the raid ends (1-3 ms a frame depending on map and bots). " +
-            "With this on the crate is taken off the list once it has fully landed. Standing on it and looting work as before. Switched on mid-raid it applies to crates that land afterwards. Works where the crate is simulated (solo, or the Fika host).",
-            sendsToServer: false, ownerId: "P1");
-
-        Darkarchon.DarkarchonSettings.BindPhysics((section, key, order, nameKo, nameEn, descKo, descEn, id) =>
-            Bind(config, section, key, new Cat("10. 물리 계산 낭비 줄이기 (darkarchon)", "10. Physics waste (darkarchon)"), true, order,
-                nameKo, nameEn, descKo, descEn, sendsToServer: false, ownerId: id));
-
-        Darkarchon.DarkarchonSettings.BindFx(new DarkarchonBinder(this, config));
-
         ApplyLanguage();
         _language.SettingChanged += (_, _) => ApplyLanguage();
-    }
-
-    /// <summary>
-    /// 다른 곳에서 Bind한 항목(FuckThisLoadingScreen 설정)을 이 메뉴의 한/영 전환과 웹 목록에 넣습니다. 영어는 원래 이름·설명을 씁니다.
-    /// </summary>
-    /// <param name="lockKo">이 PC에서 잠긴 이유(" — …"). 화면 이름에만 붙고, 빌드에 넣는 설정 목록(BaseName)에는 섞이지 않습니다.</param>
-    internal void Adopt(ConfigEntryBase entry, string catKo, string catEn, string nameKo, string descKo, int order, string lockKo = "", string lockEn = "")
-    {
-        ConfigurationManagerAttributes? attributes = null;
-        foreach (object tag in entry.Description.Tags ?? Array.Empty<object>())
-            if (tag is ConfigurationManagerAttributes a) attributes = a;
-        if (attributes == null || attributes.Browsable == false) return;
-        string nameEn = attributes.DispName ?? entry.Definition.Key;
-        string descEn = attributes.Description ?? entry.Description.Description ?? "";
-        var category = new Cat(catKo, catEn);
-        _texts.Add(new Texts { Attributes = attributes, Category = category, NameKo = nameKo + lockKo, NameEn = nameEn + lockEn, DescKo = descKo, DescEn = descEn });
-        ClientEntries.Add(new ClientEntry { Entry = entry, CategoryKo = catKo, CategoryEn = catEn, Order = order, NameKo = nameKo + lockKo, NameEn = nameEn + lockEn, BaseNameKo = nameKo, BaseNameEn = nameEn, DescKo = descKo, DescEn = descEn });
-        ApplyLanguage();
-    }
-
-    private sealed class DarkarchonBinder(ServerSettingsMenu menu, ConfigFile config) : Darkarchon.DarkarchonSettings.IBinder
-    {
-        public ConfigEntry<T> Bind<T>(string catKo, string catEn, string section, string key, T defaultValue, int order,
-            string nameKo, string nameEn, string descKo, string descEn, AcceptableValueBase range, string ownerId)
-            => menu.Bind(config, section, key, new Cat(catKo, catEn), defaultValue, order, nameKo, nameEn, descKo, descEn, range, sendsToServer: false, ownerId: ownerId);
     }
 
     // ---------------------------------------------------------------- binding helpers
@@ -203,17 +151,10 @@ internal sealed class ServerSettingsMenu
     }
 
     private ConfigEntry<T> Bind<T>(ConfigFile config, string section, string key, Cat category, T defaultValue, int order,
-        string nameKo, string nameEn, string descKo, string descEn, AcceptableValueBase? range = null, bool sendsToServer = true, string? ownerId = null)
+        string nameKo, string nameEn, string descKo, string descEn, AcceptableValueBase? range = null, bool sendsToServer = true)
     {
-        bool locked = false;
         string baseKo = nameKo, baseEn = nameEn;
-        if (ownerId != null && !Darkarchon.DarkarchonGate.Ours(ownerId))
-        {
-            nameKo += " — " + Darkarchon.DarkarchonGate.OwnerText(ownerId, true);
-            nameEn += " — " + Darkarchon.DarkarchonGate.OwnerText(ownerId, false);
-            locked = true;
-        }
-        var attributes = new ConfigurationManagerAttributes { Category = category.Ko, DispName = nameKo, Description = descKo, Order = order, ReadOnly = locked ? true : null };
+        var attributes = new ConfigurationManagerAttributes { Category = category.Ko, DispName = nameKo, Description = descKo, Order = order };
         _texts.Add(new Texts { Attributes = attributes, Category = category, NameKo = nameKo, NameEn = nameEn, DescKo = descKo, DescEn = descEn });
         var entry = config.Bind(section, key, defaultValue, new ConfigDescription(descKo, range, attributes));
         if (section != "Language")
@@ -448,7 +389,6 @@ internal sealed class ServerSettingsMenu
     private ServerToggles ToServer() => new()
     {
         FastCompression = new FastCompressionOptions { Enabled = _s9Enabled.Value, Level = ToValue(_s9Level.Value, LevelLabels, LevelValues) },
-        IsolatedBotRandomisation = new IsolatedBotRandomisationOptions { Enabled = _s12Enabled.Value },
     };
 
     private DebugOptions ToDebug() => new()
@@ -468,7 +408,6 @@ internal sealed class ServerSettingsMenu
             {
                 Set(_s9Enabled, s.FastCompression.Enabled);
                 Set(_s9Level, ToLabel(s.FastCompression.Level, LevelLabels, LevelValues));
-                Set(_s12Enabled, s.IsolatedBotRandomisation.Enabled);
             }
 
             if (reply.Debug is { } d)

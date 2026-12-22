@@ -163,10 +163,7 @@ internal sealed class OfflineSite
         return new ServerStage
         {
             S9 = s.FastCompression.Enabled,
-            S12 = s.IsolatedBotRandomisation.Enabled,
             Compression = s.FastCompression.Level,
-            C1 = !string.Equals(Value("C1 MenuVideo|Enabled", "true"), "false", StringComparison.OrdinalIgnoreCase),
-            C2 = !string.Equals(Value("C2 AirdropPhysics|Enabled", "true"), "false", StringComparison.OrdinalIgnoreCase),
         };
     }
 
@@ -179,7 +176,6 @@ internal sealed class OfflineSite
         {
             memoryMode = MemoryModes.FirstOrDefault(m => m.Value == preset).Key ?? "custom",
             serverLevel = ServerLevelPolicy.Detect(CurrentStage()),
-            graphicsLevel = GraphicsLevelPolicy.FromStored(Value("Graphics|Level", "Off")),
             language = language == Korean ? "ko" : language == English ? "en" : "auto",
             resolvedLanguage = _en ? "en" : "ko",
             serverReady = true,
@@ -187,15 +183,12 @@ internal sealed class OfflineSite
             serverStatus = L("서버 연결됨", "Server connected"),
             serverResult = "",
             memoryAvailable = true,
-            graphicsAvailable = true,
             onboardingDone = string.Equals(Value("Internal|Onboarding completed", "false"), "true", StringComparison.OrdinalIgnoreCase),
             gameRunning = false,
-            daOwners = _files.Owners().Web,
-            detectedMods = _files.DetectedMods(),
         };
     }
 
-    private static bool OnServer(string key) => key.StartsWith("S9 ", StringComparison.Ordinal) || key.StartsWith("S12 ", StringComparison.Ordinal) || key.StartsWith("Debug|", StringComparison.Ordinal);
+    private static bool OnServer(string key) => key.StartsWith("S9 ", StringComparison.Ordinal) || key.StartsWith("Debug|", StringComparison.Ordinal);
 
     private string CurrentValue(JsonElement entry)
     {
@@ -223,7 +216,6 @@ internal sealed class OfflineSite
         var entries = _files.Catalog()?.GetProperty("entries").EnumerateArray().ToList()
                       ?? throw new InvalidOperationException(L("설정 목록을 읽지 못했습니다. 모드를 다시 설치해 주세요.", "Could not read the settings list. Please reinstall the mod."));
         var field = _en ? "En" : "Ko";
-        var locked = _files.Owners().Locked;
         var groups = entries
             .Select((e, i) => (e, i))
             .OrderBy(x => x.e.GetProperty("sortKey").GetString(), StringComparer.Ordinal)
@@ -245,7 +237,6 @@ internal sealed class OfflineSite
                         ["v"] = CurrentValue(e),
                         ["def"] = e.GetProperty("def").GetString(),
                     };
-                    if (locked.Contains(e.GetProperty("key").GetString() ?? "")) item["locked"] = true;
                     foreach (var extra in new[] { "min", "max", "opts" })
                     {
                         if (e.TryGetProperty(extra, out var value)) item[extra] = value;
@@ -264,11 +255,6 @@ internal sealed class OfflineSite
         if (entry is null || entry.Value.ValueKind == JsonValueKind.Undefined)
         {
             return JsonSerializer.Serialize(new { ok = false, error = L("모르는 설정입니다.", "Unknown setting.") });
-        }
-
-        if (_files.Owners().Locked.Contains(key))
-        {
-            return JsonSerializer.Serialize(new { ok = false, error = L("다른 모드가 맡고 있어 잠긴 설정입니다.", "This setting is locked because another mod handles it."), v = CurrentValue(entry.Value) });
         }
 
         try
@@ -306,9 +292,6 @@ internal sealed class OfflineSite
                 if (!MemoryModes.TryGetValue(value, out var preset)) throw new FormatException("unknown mode");
                 _files.WriteRaw("0. Mode", "Preset", preset);
                 break;
-            case "graphicsLevel":
-                _files.WriteRaw("Graphics", "Level", GraphicsLevelPolicy.ToStored(value));
-                break;
             case "serverLevel":
                 ApplyServerStage(ServerLevelPolicy.Get(value));
                 break;
@@ -321,7 +304,6 @@ internal sealed class OfflineSite
                     _files.WriteRaw("1. Auto GC", "Work per frame (ms)", "2");
                 }
 
-                if (!on) _files.WriteRaw("Graphics", "Level", "Off");
                 _files.WriteRaw("Internal", "Onboarding completed", "true");
                 ApplyServerStage(ServerLevelPolicy.Get(on ? "recommended" : "off"));
                 break;
@@ -355,10 +337,7 @@ internal sealed class OfflineSite
         var server = config.Server with
         {
             FastCompression = config.Server.FastCompression with { Enabled = stage.S9, Level = stage.Compression },
-            IsolatedBotRandomisation = config.Server.IsolatedBotRandomisation with { Enabled = stage.S12 },
         };
         LiveConfig.Update(server, config.Debug);
-        _files.WriteRaw("C1 MenuVideo", "Enabled", stage.C1 ? "true" : "false");
-        _files.WriteRaw("C2 AirdropPhysics", "Enabled", stage.C2 ? "true" : "false");
     }
 }

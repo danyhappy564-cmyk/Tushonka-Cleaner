@@ -10,7 +10,6 @@ using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Spt.Mod;
 using SPTarkov.Server.Core.Services.Server;
-using SPTarkov.Server.Core.Utils.Cloners;
 
 namespace Tushonka.Cleaner.Server;
 
@@ -60,8 +59,7 @@ public record ModMetadata : IModMetadata, SPTarkov.Server.Web.IModBlazorMetadata
 [Injectable(TypePriority = OnLoadOrder.PostLoad + 50)]
 public class CleanerServerMod(
     ISptLogger<CleanerServerMod> logger,
-    ModHelper modHelper,
-    ICloner cloner) : IOnLoad
+    ModHelper modHelper) : IOnLoad
 {
     public const string ModGuid = "com.zzap.tushonka.cleaner";
 
@@ -78,10 +76,8 @@ public class CleanerServerMod(
         try
         {
             var modPath = modHelper.GetAbsolutePathToModFolder(Assembly.GetExecutingAssembly());
-            var conflicts = LegacyServerGuard.Scan(modPath, message => logger.Warning(message));
             EnsureConfigFile(modPath);
             var config = modHelper.GetJsonDataFromFile<CleanerConfig>(modPath, "config.json");
-            if (conflicts.Performance) config = config with { MasterEnabled = false };
 
             TelemetryHub.TimingEnabled = config.Telemetry.TimingEnabled;
             config = config with
@@ -91,12 +87,6 @@ public class CleanerServerMod(
             };
             LiveConfig.Init(config, Path.Combine(modPath, "config.json"), logger);
             LiveConfig.RouteStatus = "ok (/tushonka-cleaner/performance/config/get|set)";
-
-            if (conflicts.Performance)
-            {
-                logger.Warning(LegacyServerGuard.Warning);
-                return Task.CompletedTask;
-            }
 
             // The server runs with SPT_Runtime as its working directory; fall back to the mod
             // folder if that ever stops being true.
@@ -128,7 +118,6 @@ public class CleanerServerMod(
             var harmony = new Harmony(ModGuid);
 
             FastCompression.Apply(harmony, logger);                                        // S9
-            IsolatedBotRandomisation.Apply(harmony, cloner, logger);                       // S12
             RequestTracker.Apply(harmony, logger);                                         // debug timing
             RaidWatcher.Apply(harmony, logger);                                            // debug raid summaries
             BotGenerationTracker.Apply(harmony);                                           // debug only (gated at runtime)

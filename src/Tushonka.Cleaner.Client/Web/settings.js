@@ -5,18 +5,16 @@
   const page = document.body.dataset.page;
   const keys = {
     waitCombat: '5. Timing|Wait for quiet', afterRaid: '3. General|After raid cleanup', growth: '1. Auto GC|Growth trigger (GB)', budget: '1. Auto GC|Work per frame (ms)',
-    decals: 'Graphics.Categories|Decals',
     gcGap: '1. Auto GC|Minimum gap (s)', gcBlocking: '1. Auto GC|Allow blocking fallback',
     assetGc: '4. Assets|GC first', quiet: '5. Timing|Quiet seconds', defer: '5. Timing|GC max wait (s)', inventory: '5. Timing|Run on inventory', afterDelay: '3. General|After raid delay (s)', onlyRaid: '3. General|Only in raid',
     warnOn: '9. Warnings|Enabled', warnPct: '9. Warnings|Commit free below (%)', vramWarn: '9. Warnings|VRAM warning', vramPct: '9. Warnings|VRAM full at (%)', vramSec: '9. Warnings|VRAM full for (s)', vramSpill: '9. Warnings|VRAM spill at (GB)', warnGame: '9. Warnings|In-game notification',
-    fcOn: '15. Forecast|Enabled', fcMin: '15. Forecast|Warn below (min)', fcRestart: '15. Forecast|Restart notification', fixSpawn: '19. Game memory fixes|Bot spawn data after raid', fixBrain: '19. Game memory fixes|Dead bot brains', fixCoroutine: '19. Game memory fixes|Per-bot coroutine garbage',
+    fcOn: '15. Forecast|Enabled', fcMin: '15. Forecast|Warn below (min)', fcRestart: '15. Forecast|Restart notification',
     overlayOn: '3. General|Show overlay', overlayFps: '3. General|Overlay FPS', overlayCount: '3. General|Overlay mod bar count', webOn: '18. Web page|Enabled', webPort: '18. Web page|Port', webLan: '18. Web page|Allow LAN',
-    s9: 'S9 FastCompression|Enabled', s9Level: 'S9 FastCompression|Level', s12: 'S12 IsolatedBotRandomisation|Enabled', 
-    c1: 'C1 MenuVideo|Enabled', c2: 'C2 AirdropPhysics|Enabled', p2: 'P2 BtrSuspension|Enabled', p3: 'P3 Tripwire|Enabled', p4: 'P4 HeadExtrusion|Enabled', p5: 'P5 ViewmodelInterp|Enabled', l1: 'L1 Loading|Enabled', f1: 'F1 GlassCulling|Enabled', f2: 'F2 PrismExposure|Percent', f3: 'F3 DistantShadows|Enabled', f4: 'F4 BloomInput|Percent', f5: 'F5 SkipNeutralFx|Enabled', o1: 'O1 OpticCameraGuard|Enabled', debug: 'Debug|Enabled', debugGap: 'Debug|SummaryIntervalMinutes', debugSlow: 'Debug|SlowRequestMs', debugKeep: 'Debug|KeepFiles',
-    gfxLitter: 'Graphics.Categories|Litter', gfxRubble: 'Graphics.Categories|Rubble', gfxCasings: 'Graphics.Categories|Casings', gfxFood: 'Graphics.Categories|Food', gfxPuddles: 'Graphics.Categories|Puddles', gfxGlass: 'Graphics.Categories|Glass', gfxParticles: 'Graphics.Tuning|ReduceParticles', gfxSoftParticles: 'Graphics.Tuning|SoftParticles', gfxSoftVeg: 'Graphics.Tuning|SoftVegetation', gfxReflect: 'Graphics.Tuning|RealtimeReflections', gfxShadows: 'Graphics.Tuning|Shadows', gfxLights: 'Graphics.Tuning|PixelLights', gfxLod: 'Graphics.Tuning|Lod', gfxLodMax: 'Graphics.Tuning|LodMaxPercent', gfxLodBal: 'Graphics.Tuning|LodBalancedPercent', gfxGrass: 'Graphics.Tuning|Grass', gfxMuzzle: 'Graphics.Tuning|OtherMuzzleShadows', gfxShellCap: 'Graphics.Tuning|ShellCap', gfxDelay: 'Graphics.Advanced|StartDelaySeconds', gfxBudget: 'Graphics.Advanced|FrameBudgetMs', gfxDistance: 'Graphics.Advanced|HideDistanceMeters', gfxChanges: 'Graphics.Advanced|MaxVisibilityChangesPerFrame'
+    s9: 'S9 FastCompression|Enabled', s9Level: 'S9 FastCompression|Level', 
+    debug: 'Debug|Enabled', debugGap: 'Debug|SummaryIntervalMinutes', debugSlow: 'Debug|SlowRequestMs', debugKeep: 'Debug|KeepFiles',
   };
   const shortcut = '3. General|Diagnostic mode key';
-  const omit = new Set([...Object.values(keys), shortcut, '0. Mode|Language', '0. Mode|Preset', '0. Mode|Server level', 'Graphics|Level']);
+  const omit = new Set([...Object.values(keys), shortcut, '0. Mode|Language', '0. Mode|Preset', '0. Mode|Server level']);
   const lists = { s9Level: ['fast', 'balanced', 'small', 'none'] };
   let entries = new Map(), groups = [], state = window.TC_BOOT, saving = Promise.resolve();
   const message = text => { if ($('action-message')) $('action-message').textContent = text; };
@@ -41,28 +39,13 @@
   function bindControls() {
     document.querySelectorAll('[data-setting], [data-adv]').forEach(el => {
       const name = el.dataset.setting || el.dataset.adv;
-      if (['memoryMode', 'serverLevel', 'graphicsLevel'].includes(name)) { el.addEventListener('change', () => queue(() => ui(name, el.value))); return; }
+      if (['memoryMode', 'serverLevel'].includes(name)) { el.addEventListener('change', () => queue(() => ui(name, el.value))); return; }
       const key = keys[name]; if (!key) { el.closest('.setting-row')?.remove(); return; }
       el.addEventListener('change', () => {
         const it = entries.get(key); if (!it || !el.checkValidity()) { render(); return; }
         const value = lists[name] ? it.opts[lists[name].indexOf(el.value)] : el.type === 'checkbox' ? el.checked : el.value;
         queue(() => save(key, value));
       });
-    });
-  }
-  // 원작 darkarchon 모드나 겹치는 그래픽 모드가 맡아 잠긴 줄에 누가 맡는지 적습니다(F12 이름 옆 표시와 같은 글).
-  function lockNote(row, owned) {
-    if (!row) return; row.classList.toggle('owned', !!owned); let note = row.querySelector('.lock-note');
-    if (!owned) { note?.remove(); return; }
-    if (!note) { note = document.createElement('p'); note.className = 'lock-note'; row.firstElementChild?.append(note); }
-    note.textContent = owned[I.language()] || owned.en || '';
-  }
-  // 감지한 다른 모드(darkarchon 원작·그래픽 모드)와 그 때문에 투숀카가 어떻게 하는지. 게임을 켤 때 확인한 목록입니다.
-  function renderDetected() {
-    const mods = state.detectedMods || [], lang = I.language();
-    document.querySelectorAll('[data-detected-mods]').forEach(host => {
-      host.hidden = !mods.length; if (!mods.length) { host.replaceChildren(); return; }
-      host.innerHTML = '<strong>' + esc(t('detectedTitle')) + '</strong><ul>' + mods.map(m => '<li class="detected-' + esc(m.kind) + '"><span class="detected-badge">' + esc(t('detected_' + m.kind)) + '</span> <b>' + esc(m.name) + '</b> <span class="muted">' + esc(m.version || '') + '</span><br>' + esc(m[lang] || m.en || '') + '</li>').join('') + '</ul><p class="small muted">' + esc(t('detectedHelp')) + '</p>';
     });
   }
   function renderComparison() {
@@ -74,24 +57,24 @@
     host.innerHTML = '<thead><tr><th>' + esc(t('compareSetting')) + '</th>' + labels.map((key,i) => cell(t(key),i,'th')).join('') + '</tr></thead><tbody>' + rows.map(([label,values]) => '<tr><th>' + esc(t(label)) + '</th>' + values.map((key,i) => cell(t(key),i)).join('') + '</tr>').join('') + (costs.every(Boolean) ? '<tr><th>' + esc(I.language() === 'ko' ? '게임 부담' : 'Game overhead') + '</th>' + costs.map((v,i) => cell(v,i)).join('') + '</tr>' : '') + '</tbody>';
   }
   function render() {
-    const flags = { memory: state.memoryMode !== 'off', server: state.serverLevel !== 'off', graphics: state.graphicsLevel !== 'off' };
+    const flags = { memory: state.memoryMode !== 'off', server: state.serverLevel !== 'off' };
     const recommended = state.memoryMode === 'game' && state.serverLevel === 'recommended' && ['waitCombat','afterRaid'].every(k => read(keys[k])?.toLowerCase() === 'true') && Number(read(keys.growth)) === 1.5 && Number(read(keys.budget)) === 2;
     const setup = Object.values(flags).every(x => !x) ? 'off' : recommended ? 'recommended' : 'custom';
     document.querySelectorAll('[data-setting], [data-adv]').forEach(el => {
       const name = el.dataset.setting || el.dataset.adv;
-      if (['memoryMode','serverLevel','graphicsLevel'].includes(name)) { el.checked = el.value === state[name]; el.disabled = name === 'serverLevel' ? !state.serverReady : name === 'graphicsLevel' ? !state.graphicsAvailable : !state.memoryAvailable; return; }
-      const it = entries.get(keys[name]), owned = (state.daOwners || {})[name], row = el.closest('.setting-row'); row?.toggleAttribute('hidden', !it && !owned); lockNote(row, owned); if (!it) { el.disabled = !!owned; return; }
+      if (['memoryMode','serverLevel'].includes(name)) { el.checked = el.value === state[name]; el.disabled = name === 'serverLevel' ? !state.serverReady : !state.memoryAvailable; return; }
+      const it = entries.get(keys[name]), row = el.closest('.setting-row'); row?.toggleAttribute('hidden', !it); if (!it) return;
       const value = lists[name] ? lists[name][it.opts.indexOf(it.v)] : it.type === 'bool' ? it.v.toLowerCase() === 'true' : it.v;
       if (el.type === 'checkbox') el.checked = value; else el.value = value;
       if (el.type === 'number') { if (it.min != null) el.min = it.min; if (it.max != null) el.max = it.max; el.step = it.type === 'int' ? '1' : 'any'; }
       const feature = el.dataset.parentFeature;
-      el.disabled = !!it.locked || (feature === 'server' ? !state.serverReady : feature === 'graphics' ? !state.graphicsAvailable || !flags.graphics : !state.memoryAvailable || !flags.memory);
+      el.disabled = feature === 'server' ? !state.serverReady : !state.memoryAvailable || !flags.memory;
     });
-    document.querySelectorAll('[data-feature-toggle]').forEach(el => { const f = el.dataset.featureToggle; el.checked = flags[f]; el.disabled = f === 'server' ? !state.serverReady : f === 'graphics' ? !state.graphicsAvailable : !state.memoryAvailable; });
+    document.querySelectorAll('[data-feature-toggle]').forEach(el => { const f = el.dataset.featureToggle; el.checked = flags[f]; el.disabled = f === 'server' ? !state.serverReady : !state.memoryAvailable; });
     document.querySelectorAll('[data-preset]').forEach(el => el.setAttribute('aria-pressed', String(setup === el.dataset.preset)));
     document.querySelectorAll('[data-preset-selected]').forEach(el => { el.hidden = setup !== el.dataset.presetSelected; });
     document.querySelectorAll('[data-current-setup]').forEach(el => { el.textContent = t({ off:'offSetup', custom:'custom', recommended:'recommended' }[setup]); });
-    document.querySelectorAll('[data-current-features]').forEach(el => { const names = Object.keys(flags).filter(k => flags[k]).map(k => t({ memory:'memFeature', server:'serverFeature', graphics:'graphicsFeature' }[k])); el.textContent = names.length ? t('currentFeatures', { names:names.join(' · ') }) : t('noneSelected'); });
+    document.querySelectorAll('[data-current-features]').forEach(el => { const names = Object.keys(flags).filter(k => flags[k]).map(k => t({ memory:'memFeature', server:'serverFeature' }[k])); el.textContent = names.length ? t('currentFeatures', { names:names.join(' · ') }) : t('noneSelected'); });
     if ($('leak-note')) $('leak-note').hidden = state.memoryMode !== 'leak'; if ($('analysis-note')) $('analysis-note').hidden = state.memoryMode !== 'analysis';
     document.querySelectorAll('[data-timing]').forEach(el => { el.textContent = t('gameTimingOn'); });
     document.querySelectorAll('[data-server-summary]').forEach(el => { el.textContent = t({ recommended:'serverSummaryRecommended', off:'serverSummaryOff', custom:'serverSummaryCustom' }[state.serverLevel]); });
@@ -100,11 +83,10 @@
     if ($('server-connection')) $('server-connection').textContent = serverLine + (state.serverResult ? '\n' + state.serverResult : '');
     document.querySelectorAll('[data-shortcut-value]').forEach(el => { el.textContent = read(shortcut) || t('noKey'); });
     document.querySelectorAll('[data-i18n="modeCost"]').forEach((el,i) => { el.dataset.measure = ['game','check','analysis','leak','off'][i]; });
-    document.querySelectorAll('[data-i18n="gfxEffect"]').forEach((el,i) => { el.dataset.measure = ['light','more','most'][i]; });
-    I.apply(); renderComparison(); renderDetected(); if ($('cleanup-button')) $('cleanup-button').disabled = !state.memoryAvailable || state.gameRunning === false;
+    I.apply(); renderComparison(); if ($('cleanup-button')) $('cleanup-button').disabled = !state.memoryAvailable || state.gameRunning === false;
   }
   function control(it) {
-    const label = ' aria-label="' + esc(it.name) + '"' + (it.locked ? ' disabled' : '');
+    const label = ' aria-label="' + esc(it.name) + '"' + '';
     if (it.type === 'bool') return '<input type="checkbox"' + label + (it.v.toLowerCase() === 'true' ? ' checked' : '') + '>';
     if (it.type === 'list') return '<select' + label + '>' + it.opts.map(o => '<option' + (o === it.v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
     return '<input type="' + (['float','int'].includes(it.type) ? 'number' : 'text') + '"' + label + ' value="' + esc(it.v) + '"' + (it.min != null ? ' min="' + it.min + '" max="' + it.max + '"' : '') + ' step="' + (it.type === 'int' ? '1' : 'any') + '">';
@@ -116,7 +98,7 @@
       const box = document.createElement('details'); box.className = 'setting-group'; box.open = true; box.innerHTML = '<summary>' + esc(group.cat) + '</summary><div class="setting-group-body"></div>';
       for (const it of items) {
         const row = document.createElement('div'); row.className = 'setting-row'; row.dataset.search = (group.cat+' '+it.name+' '+it.desc+' '+it.key).toLowerCase();
-        row.innerHTML = '<div><strong>' + esc(it.name) + '</strong><p>' + esc(it.desc) + '</p></div><div class="diagnostic-control">' + control(it) + '<button type="button"' + (it.locked ? ' disabled' : '') + '>' + esc(t('advReset')) + '</button></div>';
+        row.innerHTML = '<div><strong>' + esc(it.name) + '</strong><p>' + esc(it.desc) + '</p></div><div class="diagnostic-control">' + control(it) + '<button type="button"' + '' + '>' + esc(t('advReset')) + '</button></div>';
         const input = row.querySelector('input, select'); input.addEventListener('change', () => { if (input.checkValidity()) queue(() => save(it.key, input.type === 'checkbox' ? input.checked : input.value)); });
         row.querySelector('button').addEventListener('click', () => queue(() => save(it.key,it.def))); box.querySelector('.setting-group-body').append(row);
       }
@@ -155,7 +137,7 @@
     document.querySelectorAll('[data-feature-toggle]').forEach(el=>el.addEventListener('change',()=>queue(()=>ui('feature',el.dataset.featureToggle+'/'+(el.checked?'on':'off')))));
     document.querySelectorAll('[data-adv-reset]').forEach(b=>b.addEventListener('click',()=>queue(async()=>{
       const names = [...document.querySelector('[data-advanced="'+b.dataset.advReset+'"]').querySelectorAll('[data-setting], [data-adv]')].map(el=>keys[el.dataset.setting||el.dataset.adv]);
-      for (const key of new Set(names)) { const it=entries.get(key); if(it && !it.locked) await window.rcPost('api/settings',{key,value:it.def}); } await load();message(t('advResetDone'));
+      for (const key of new Set(names)) { const it=entries.get(key); if(it) await window.rcPost('api/settings',{key,value:it.def}); } await load();message(t('advResetDone'));
     })));
     $('cleanup-button').addEventListener('click',()=>queue(async()=>{ const reply=await window.rcPost('api/action',{name:'gc'});message(reply.msg); }));
   } else $('diag-query')?.addEventListener('input',filterDiagnostics);

@@ -21,7 +21,6 @@ public record CleanerConfig
 public record ServerToggles
 {
     public FastCompressionOptions           FastCompression          { get; set; } = new();
-    public IsolatedBotRandomisationOptions  IsolatedBotRandomisation { get; set; } = new();
 
     // Retired in 2.0 because SPT 4.1 does the job itself, verified against the 4.1.5
     // server assembly rather than assumed:
@@ -45,19 +44,12 @@ public record ServerToggles
     //   CalmNotifier (S13)       - the client uses the websocket; the long-poll was never called.
     //   RaidStartGc (S15)        - 0.3 s off a 170 s raid load for 1.2 GB more server memory in raid.
     //   PostRaidCleanup (S16)    - added a second forced GC that ignored other FIKA players.
+    // Retired in 2.0.0: IsolatedBotRandomisation (S12) - BotInventoryGenerator now applies the night-raid gear changes to
+    //                               its own copy of the shared bot config, so nothing piles up any more.
     // S14 (FastRouteDispatch) was REMOVED before release: memoizing url→router
     // resolution changed the /launcher/server/connect response under FIKA (raw
     // 0.0.0.0 backendUrl → game cannot connect). Root cause not fully explained,
     // which by itself disqualifies a behavior-neutrality-critical feature.
-}
-
-public record IsolatedBotRandomisationOptions
-{
-    // S12: fixes a verified vanilla bug — night-raid equipment modifiers are written
-    // into SHARED bot config: they compound per generated bot, persist across raids
-    // until restart, and race across vanilla's parallel bot generation. The fix gives
-    // every caller a private clone, so the modifier applies exactly once per bot.
-    public bool Enabled { get; set; } = true;
 }
 
 

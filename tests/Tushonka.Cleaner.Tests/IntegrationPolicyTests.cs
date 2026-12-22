@@ -30,38 +30,4 @@ public class IntegrationPolicyTests
         Assert.Equal("a=b", values["General|Token"]);
         Assert.Equal("", values["General|Empty"]);
     }
-
-    [Theory]
-    [InlineData("com.cactuspie.ramcleanerinterval", true, false, false)]
-    [InlineData("com.TYR.DeClutter", false, false, true)]
-    [InlineData("com.echostarz.compoundingperf.client", false, true, false)]
-    [InlineData("com.echostarz.compoundingperf", false, true, false)]
-    [InlineData("com.cactuspie.ramcleanerinterval.server", true, false, false)]
-    [InlineData("com.zzap.tushonka.cleaner", false, false, false)]
-    public void Conflict_disables_only_the_overlapping_feature(string guid, bool memory, bool performance, bool graphics)
-    {
-        var result = LegacyConflicts.Detect([guid]);
-        Assert.Equal(memory, result.Memory);
-        Assert.Equal(performance, result.Performance);
-        Assert.Equal(graphics, result.Graphics);
-    }
-
-    [Fact]
-    public void Conflict_matching_is_case_insensitive_and_combines_all_modules()
-    {
-        var result = LegacyConflicts.Detect(["COM.CACTUSPIE.RAMCLEANERINTERVAL", "com.TYR.DeClutter", "com.echostarz.compoundingperf.client"]);
-        Assert.True(result.Memory && result.Performance && result.Graphics);
-        Assert.Equal(3, result.Guids.Count);
-    }
-
-    [Theory]
-    [InlineData("com.tominocz.smoothie")]
-    [InlineData("Smoothie")]
-    public void Smoothie_is_warned_about_without_disabling_any_feature(string id)
-    {
-        var result = LegacyConflicts.Detect([id]);
-        Assert.True(result.Smoothie);
-        Assert.False(result.Any);
-        Assert.Empty(result.Guids);
-    }
 }
