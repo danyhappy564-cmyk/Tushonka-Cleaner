@@ -125,8 +125,8 @@ namespace Tushonka.Cleaner.Client
                 case "memoryMode":
                     string mode = value switch { "game" => PresetAuto, "check" => PresetQuick, "analysis" => PresetDeep, "leak" => PresetLeak, "off" => PresetOff, _ => throw new ArgumentException("Unknown mode") };
                     _preset.Value = mode; ApplyPreset(mode); break;
-                case "serverLevel": SetServerLevel(value); break;
-                case "quick": QuickSetup(value == "recommended"); break;
+                case "serverLevel": FinishWelcome(); SetServerLevel(value); break;
+                case "quick": FinishWelcome(); QuickSetup(value == "recommended"); break;
                 // 빠른 설정의 '기능 고르기' 체크박스(memory/on 등). 켜면 그 기능만 권장값으로, 끄면 그 기능만 끕니다(1.1.0부터 웹만 있고 받는 쪽이 없었음).
                 case "feature":
                 {
@@ -138,7 +138,7 @@ namespace Tushonka.Cleaner.Client
                         _preset.Value = on ? PresetAuto : PresetOff; ApplyPreset(_preset.Value);
                         if (on) { _gcGrowthGb.Value = 1.5f; _gcSliceMs.Value = 2f; }
                     }
-                    else if (parts[0] == "server") SetServerLevel(on ? "recommended" : "off");
+                    else if (parts[0] == "server") { FinishWelcome(); SetServerLevel(on ? "recommended" : "off"); }
                     else throw new ArgumentException("Unknown feature");
                     break;
                 }
@@ -174,6 +174,13 @@ namespace Tushonka.Cleaner.Client
                 SetServerLevel(_chooseServer ? "recommended" : "off");
 
             }
+            FinishWelcome();
+        }
+
+        /// <summary>첫 안내를 끝냅니다. 웹에서 먼저 골라도 부릅니다 — 안내가 남아 있으면 서버 설정이 계속 꺼짐으로 되돌아가기 때문입니다.</summary>
+        private void FinishWelcome()
+        {
+            if (_onboardingDone.Value) return;
             _onboardingDone.Value = true;
             ServerSettingsMenu.Instance?.SetSetupPending(false);
             Config.Save();
@@ -195,7 +202,7 @@ namespace Tushonka.Cleaner.Client
                 _welcomeBox.normal.background = _welcomeFill;
                 _welcomeBox.onNormal.background = _welcomeFill;
             }
-            float width = Math.Min(820, Screen.width - 32), height = Math.Min(680, Screen.height - 24);
+            float width = Math.Min(820, Screen.width - 32), height = Math.Min(540, Screen.height - 24);
             _welcomeRect = new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height);
             if (_welcomeDrawer == null) _welcomeDrawer = (Action<int>)DrawWelcomeContent;
             GUI.ModalWindow(697703, _welcomeRect, _welcomeDrawer, "Tushonka Cleaner", _welcomeBox);

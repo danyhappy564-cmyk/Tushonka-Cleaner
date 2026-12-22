@@ -255,6 +255,7 @@ namespace Tushonka.Cleaner.Client
 
         private void Update()
         {
+            _mainThreadId = Environment.CurrentManagedThreadId;
             _performance.Tick();
             float now = Time.realtimeSinceStartup;
 

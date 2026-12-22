@@ -8,8 +8,9 @@ namespace Tushonka.Cleaner.Client.Performance;
 
 /// <summary>
 /// Plain HTTP to the SPT server's settings route. The <c>requestcompressed: 0</c> / <c>responsecompressed: 0</c>
-/// headers make <c>SptHttpListener</c> exchange plain JSON instead of zlib. Blocking — call it
-/// from a thread-pool thread, never the main thread.
+/// headers make <c>SptHttpListener</c> exchange plain JSON instead of zlib. The request body still has to be
+/// shuffled the way the server expects (only the reply is exempt). Blocking — call it from a thread-pool
+/// thread, never the main thread.
 /// </summary>
 internal static class ServerLink
 {
@@ -55,7 +56,9 @@ internal static class ServerLink
         request.Headers.Add("responsecompressed", "0");
         if (json is not null)
         {
-            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+            byte[] body = Encoding.UTF8.GetBytes(json);
+            request.Content = new ByteArrayContent(SPTushonka.Common.Http.Shuffle.RequestNeedsPacking(path)
+                ? SPTushonka.Common.Http.Shuffle.Pack(body) : body);
         }
 
         using var response = Http.Send(request);

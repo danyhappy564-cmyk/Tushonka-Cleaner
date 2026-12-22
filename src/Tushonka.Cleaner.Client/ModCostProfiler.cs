@@ -27,15 +27,18 @@ namespace Tushonka.Cleaner.Client
         private const int MaxDepth = 256;
 
         private static readonly Dictionary<MethodBase, int> s_methodMod = new Dictionary<MethodBase, int>();
-        private static readonly long[] s_selfTicks = new long[ModRegistry.MaxMods];
+        /// <summary>This plugin's own slot: never a suspect, reported apart as <see cref="OwnMs"/>.</summary>
+        private const int Own = ModRegistry.MaxMods;
+
+        private static readonly long[] s_selfTicks = new long[ModRegistry.MaxMods + 1];
         private static readonly long[] s_startStack = new long[MaxDepth];
         private static readonly long[] s_childStack = new long[MaxDepth];
-        private static readonly long[] s_selfAlloc = new long[ModRegistry.MaxMods];
+        private static readonly long[] s_selfAlloc = new long[ModRegistry.MaxMods + 1];
         private static readonly long[] s_allocStartStack = new long[MaxDepth];
         private static readonly long[] s_allocChildStack = new long[MaxDepth];
 
         // Per-frame self time, for "which mod caused this long frame". Swapped at the end of every frame.
-        private static readonly long[] s_frameTicks = new long[ModRegistry.MaxMods];
+        private static readonly long[] s_frameTicks = new long[ModRegistry.MaxMods + 1];
         private static readonly long[] s_lastFrameTicks = new long[ModRegistry.MaxMods];
         private static int s_depth;
         private static int s_mainThreadId;
@@ -44,6 +47,7 @@ namespace Tushonka.Cleaner.Client
         private readonly ManualLogSource _log;
         private Queue<KeyValuePair<MethodBase, int>> _toPatch;
         private int _patched;
+        private int _messages;
         private int _failed;
         private int _windowFrames;
         private float _windowStart;
@@ -73,6 +77,9 @@ namespace Tushonka.Cleaner.Client
         public List<KeyValuePair<string, float>> LastResult { get; private set; } = new List<KeyValuePair<string, float>>();
 
         public float LastFrameMs { get; private set; }
+
+        /// <summary>Main-thread time this plugin itself took per frame in the last window (ms).</summary>
+        public float OwnMs { get; private set; }
 
         public float LastResultTime { get; private set; } = -1f;
 
@@ -107,6 +114,11 @@ namespace Tushonka.Cleaner.Client
             {
                 CollectHarmonyPatches(targets);
                 CollectUnityMessages(targets);
+                foreach (string name in s_unityMessages)
+                {
+                    UnityMessageTimer.Wrap(typeof(PluginRunner), name, EnterMessage, state => Leave(state, Own));
+                }
+
                 CollectBigBrainOverrides(targets);
             }
             catch (Exception ex)
@@ -115,7 +127,7 @@ namespace Tushonka.Cleaner.Client
             }
 
             _toPatch = new Queue<KeyValuePair<MethodBase, int>>(targets);
-            _log.LogInfo($"Profiler: wrapping {targets.Count} mod methods across {ModRegistry.Count} mods (in the menu, spread over frames)");
+            _log.LogInfo($"Profiler: wrapping {targets.Count} mod methods and {_messages} Unity messages across {ModRegistry.Count} mods (in the menu, spread over frames)");
         }
 
         /// <summary>Patches a batch. Returns true when everything is installed.</summary>
@@ -178,11 +190,12 @@ namespace Tushonka.Cleaner.Client
 
         private static readonly string[] s_unityMessages = { "Update", "LateUpdate", "FixedUpdate", "OnGUI" };
 
-        private static void CollectUnityMessages(Dictionary<MethodBase, int> targets)
+        private void CollectUnityMessages(Dictionary<MethodBase, int> targets)
         {
             foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
-                if (ModRegistry.IndexOf(assembly) < 0)
+                int mod = ModRegistry.IndexOf(assembly);
+                if (mod < 0)
                 {
                     continue;
                 }
@@ -198,8 +211,21 @@ namespace Tushonka.Cleaner.Client
                     {
                         MethodInfo method = type.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly,
                             null, Type.EmptyTypes, null);
-                        AddTarget(targets, method);
-                        AddCallsOfSmall(targets, method, 3);
+                        if (method == null)
+                        {
+                            continue;
+                        }
+
+                        // 게임에 이미 등록된 부품은 바깥에서 잰다: 짧은 Update는 부르는 쪽에 합쳐져서 함수에 건 패치가 불리지 않는다
+                        // (12-23 시험에서 1.0ms가 0으로 나옴). 아직 등록 전이면 합쳐지기 전이라 패치로 충분하다.
+                        if (UnityMessageTimer.Wrap(type, name, EnterMessage, state => Leave(state, mod)))
+                        {
+                            _messages++;
+                        }
+                        else
+                        {
+                            AddTarget(targets, method);
+                        }
                     }
                 }
             }
@@ -250,34 +276,6 @@ namespace Tushonka.Cleaner.Client
             }
         }
 
-        // 이보다 작은 함수는 .NET이 부르는 쪽에 합쳐 버려서, 함수에 건 시간 재기가 한 번도 불리지 않는다
-        // (2026-12-23 시험: `Update() => 일()`이 0번으로 나옴). 그런 Update는 안에서 부르는 자기 모드 함수까지 같이 건다.
-        private const int SmallBody = 100;
-
-        private static void AddCallsOfSmall(Dictionary<MethodBase, int> targets, MethodInfo method, int depth)
-        {
-            if (depth == 0 || method == null || method.IsAbstract || method.ContainsGenericParameters)
-            {
-                return;
-            }
-
-            byte[] il = method.GetMethodBody()?.GetILAsByteArray();
-            if (il == null || il.Length > SmallBody)
-            {
-                return;
-            }
-
-            foreach (KeyValuePair<System.Reflection.Emit.OpCode, object> code in PatchProcessor.ReadMethodBody(method))
-            {
-                if (code.Value is MethodInfo called && !called.IsSpecialName && called != method &&
-                    ModRegistry.IndexOf(called.DeclaringType?.Assembly) >= 0 && !targets.ContainsKey(called))
-                {
-                    AddTarget(targets, called);
-                    AddCallsOfSmall(targets, called, depth - 1);
-                }
-            }
-        }
-
         private static void AddTarget(Dictionary<MethodBase, int> targets, MethodInfo method)
         {
             if (method == null || method.IsAbstract || method.ContainsGenericParameters || method.GetMethodBody() == null)
@@ -311,7 +309,16 @@ namespace Tushonka.Cleaner.Client
             __state = now;
         }
 
-        internal static void Leave(long __state, MethodBase __originalMethod)
+        private static readonly Func<long> EnterMessage = () =>
+        {
+            Enter(out long state);
+            return state;
+        };
+
+        internal static void Leave(long __state, MethodBase __originalMethod) =>
+            Leave(__state, s_methodMod.TryGetValue(__originalMethod, out int mod) ? mod : -1);
+
+        private static void Leave(long __state, int mod)
         {
             if (__state == 0 || s_depth == 0)
             {
@@ -330,7 +337,7 @@ namespace Tushonka.Cleaner.Client
                 s_allocChildStack[s_depth - 1] += allocated;
             }
 
-            if (s_methodMod.TryGetValue(__originalMethod, out int mod))
+            if (mod >= 0)
             {
                 s_selfTicks[mod] += Math.Max(0, self);
                 s_frameTicks[mod] += Math.Max(0, self);
@@ -351,6 +358,7 @@ namespace Tushonka.Cleaner.Client
 
             Array.Copy(s_frameTicks, s_lastFrameTicks, count);
             Array.Clear(s_frameTicks, 0, count);
+            s_frameTicks[Own] = 0;
         }
 
         /// <summary>The mod that spent the most main-thread time in the last finished frame, and all mods' total (ms).</summary>
@@ -448,6 +456,7 @@ namespace Tushonka.Cleaner.Client
 
             LastFrameMs = seconds * 1000f / _windowFrames;
             double toMs = 1000.0 / Stopwatch.Frequency;
+            OwnMs = (float)(s_selfTicks[Own] * toMs / _windowFrames);
             var perMod = new float[ModRegistry.Count];
             var result = new List<KeyValuePair<string, float>>();
             for (int i = 0; i < ModRegistry.Count; i++)
@@ -545,7 +554,7 @@ namespace Tushonka.Cleaner.Client
             string top = string.Join(", ", result.Take(8).Select(kv => $"{kv.Key} {kv.Value:0.00}ms"));
             string topAlloc = string.Join(", ", alloc.Take(8).Select(kv => $"{kv.Key} {kv.Value:0.0}"));
             _log.LogInfo($"[mods] {seconds:0}s window, {_windowFrames} frames, frame {LastFrameMs:0.0}ms ({1000f / LastFrameMs:0} fps) | " +
-                         $"main-thread self time per frame: {(top.Length > 0 ? top : "(none measurable)")}" +
+                         $"main-thread self time per frame: {(top.Length > 0 ? top : "(none measurable)")} | this plugin {OwnMs:0.00}ms" +
                          (Suspect != null ? $" | SUSPECT: {Suspect}" : string.Empty) +
                          $" | managed allocations MB/min (total {allocTotal:0}): {(topAlloc.Length > 0 ? topAlloc : "(none)")}" +
                          (AllocSuspect != null ? $" | MEMORY SUSPECT: {AllocSuspect}" : string.Empty));

@@ -180,9 +180,16 @@ namespace Tushonka.Cleaner.Client
             }
         }
 
+        private int _mainThreadId;
+
         /// <summary>Runs <paramref name="work"/> in Update and waits for it (web thread). Throws on timeout.</summary>
         private T OnMain<T>(Func<T> work)
         {
+            if (Environment.CurrentManagedThreadId == _mainThreadId)
+            {
+                return work(); // already there: queueing would wait for ourselves and freeze the game until the timeout
+            }
+
             T result = default(T);
             Exception error = null;
             var done = new ManualResetEvent(false); // not disposed: a late Set after a timeout must not throw in Update
@@ -227,7 +234,7 @@ namespace Tushonka.Cleaner.Client
                     case "/report":
                         return new TinyHttp.Response { Body = OnMain(ReportPage) };
                     case "/history":
-                        return new TinyHttp.Response { Body = OnMain(HistoryPage) };
+                        return new TinyHttp.Response { Body = HistoryPage() };
                     case "/api/live":
                         if (Interlocked.Exchange(ref _webLivePending, 1) == 1)
                         {
@@ -462,11 +469,12 @@ namespace Tushonka.Cleaner.Client
                     c.Key == HitchMonitor.CauseGame ? "gray" : null)));
             }
 
-            if (_profilerEnabled.Value && _profiler.LastResult.Count > 0)
+            if (_profilerEnabled.Value && _profiler.LastResultTime >= 0f)
             {
-                double most = Math.Max(0.01, _profiler.LastResult.Max(x => x.Value));
+                double most = _profiler.LastResult.Select(x => (double)x.Value).Append(_profiler.OwnMs).Append(0.01).Max();
                 AppendBars(json, "mods", _profiler.LastResult.Take(8).Select(x => Bar(x.Key, x.Value / most, x.Value.ToString("0.00") + " ms",
-                    _profiler.Suspect != null && _profiler.Suspect.Contains(x.Key) ? "bad" : null)));
+                    _profiler.Suspect != null && _profiler.Suspect.Contains(x.Key) ? "bad" : null))
+                    .Append(Bar(Loc.L("Tushonka Cleaner (이 모드)", "Tushonka Cleaner (this mod)"), _profiler.OwnMs / most, _profiler.OwnMs.ToString("0.00") + " ms", "gray")));
             }
 
             if (_profilerEnabled.Value && _profiler.LastAlloc.Count > 0)

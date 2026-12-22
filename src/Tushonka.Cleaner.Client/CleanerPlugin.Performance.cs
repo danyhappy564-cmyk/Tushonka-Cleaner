@@ -51,8 +51,12 @@ namespace Tushonka.Cleaner.Client
         private string BuildCompoundingPerfSettingsJson() => CompoundingPerfReady
             ? SettingsJson(CompoundingPerfSettings()) : "{\"error\":" + WebServer.Str(CompoundingPerfMissing) + "}";
 
-        private string ApplyCompoundingPerfSetting(string key, string value) => CompoundingPerfReady
-            ? ApplySetting(CompoundingPerfSettings(), key, value) : "{\"ok\":false,\"error\":" + WebServer.Str(CompoundingPerfMissing) + "}";
+        private string ApplyCompoundingPerfSetting(string key, string value)
+        {
+            if (!CompoundingPerfReady) return "{\"ok\":false,\"error\":" + WebServer.Str(CompoundingPerfMissing) + "}";
+            FinishWelcome();
+            return ApplySetting(CompoundingPerfSettings(), key, value);
+        }
 
         private string BuildCompoundingPerfStatusJson(bool refresh)
         {
