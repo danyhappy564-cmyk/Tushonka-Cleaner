@@ -28,6 +28,9 @@ namespace Tushonka.Cleaner.Client
         private const float Width = Pad * 2 + NameWidth + BarWidth + ValueWidth + 8f;
         private const float TextWidth = Width - Pad * 2 - 6f;
 
+        private const float Opacity = 0.86f;
+        private static readonly Color Background = new Color(0.07f, 0.08f, 0.08f, 1f);
+
         private enum Kind
         {
             Header,
@@ -44,21 +47,27 @@ namespace Tushonka.Cleaner.Client
             public Color Color;
             public Color Accent;
             public float Height;
+            public GUIContent Content;
+            public GUIContent RightContent;
         }
 
         private readonly List<Row> _rows = new List<Row>();
         private Color _sectionAccent = Color.white;
-        private GUIStyle _box;
         private GUIStyle _label;
         private GUIStyle _labelRight;
         private GUIStyle _header;
         private GUIStyle _wrap;
+        private Texture2D _white;
+        private Color _color;
+        private float _height = -1f;
+        private RenderTexture _picture;
 
         public bool IsEmpty => _rows.Count == 0;
 
         public void Begin()
         {
             _rows.Clear();
+            _height = -1f;
         }
 
         /// <summary>Starts a section: a tinted title strip, optional summary text on the right.</summary>
@@ -85,25 +94,60 @@ namespace Tushonka.Cleaner.Client
                 return;
             }
 
-            EnsureStyles();
-            float height = Pad;
-            for (int i = 0; i < _rows.Count; i++)
+            // Drawing the rows costs about 0.26 ms, and they only change once per second. So they are drawn into a picture when
+            // they change, and every other frame draws that one picture.
+            if (_height < 0f || _picture == null || !_picture.IsCreated())
             {
-                Row row = _rows[i];
-                if (row.Kind == Kind.Text && row.Height < 0f)
-                {
-                    // Long lines (suspect messages) wrap instead of being cut off; measured once per rebuild.
-                    row.Height = Mathf.Max(LineHeight, _wrap.CalcHeight(new GUIContent(row.Text), TextWidth) + 2f);
-                    _rows[i] = row;
-                }
-
-                height += row.Kind == Kind.Header ? HeaderHeight + (i > 0 ? SectionGap : 0f) : row.Kind == Kind.Text ? row.Height : LineHeight;
+                Render();
             }
 
-            height += Pad;
-            GUI.Box(new Rect(x, y, Width, height), GUIContent.none, _box);
             Color previous = GUI.color;
-            float cy = y + Pad;
+            GUI.color = new Color(1f, 1f, 1f, Opacity);
+            GUI.DrawTexture(new Rect(x, y, _picture.width, _picture.height), _picture);
+            GUI.color = previous;
+        }
+
+        private void Render()
+        {
+            EnsureStyles();
+            Measure();
+            int width = Mathf.CeilToInt(Width);
+            int height = Mathf.CeilToInt(_height);
+            if (_picture == null || _picture.width != width || _picture.height != height)
+            {
+                if (_picture != null)
+                {
+                    _picture.Release();
+                    UnityEngine.Object.Destroy(_picture);
+                }
+
+                _picture = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32) { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Point };
+                _picture.Create();
+            }
+
+            RenderTexture target = RenderTexture.active;
+            GL.PushMatrix();
+            try
+            {
+                RenderTexture.active = _picture;
+                GL.LoadPixelMatrix(0f, width, height, 0f);
+                GL.Clear(true, true, Background);
+                DrawRows();
+            }
+            finally
+            {
+                RenderTexture.active = target;
+                GL.PopMatrix();
+            }
+        }
+
+        private void DrawRows()
+        {
+            const float x = 0f;
+            Color previous = GUI.color;
+            _color = previous;
+            Texture2D white = _white;
+            float cy = Pad;
 
             for (int i = 0; i < _rows.Count; i++)
             {
@@ -116,58 +160,95 @@ namespace Tushonka.Cleaner.Client
                             cy += SectionGap;
                         }
 
-                        GUI.color = new Color(row.Accent.r, row.Accent.g, row.Accent.b, 0.28f);
-                        GUI.DrawTexture(new Rect(x + 2f, cy, Width - 4f, HeaderHeight), Texture2D.whiteTexture);
-                        GUI.color = row.Accent;
-                        GUI.DrawTexture(new Rect(x + 2f, cy, 3f, HeaderHeight), Texture2D.whiteTexture);
-                        GUI.color = Color.white;
-                        GUI.Label(new Rect(x + Pad + 4f, cy, Width - Pad * 2, HeaderHeight), row.Text, _header);
-                        if (!string.IsNullOrEmpty(row.Right))
+                        Tint(new Color(row.Accent.r, row.Accent.g, row.Accent.b, 0.28f));
+                        GUI.DrawTexture(new Rect(x + 2f, cy, Width - 4f, HeaderHeight), white);
+                        Tint(row.Accent);
+                        GUI.DrawTexture(new Rect(x + 2f, cy, 3f, HeaderHeight), white);
+                        Tint(Color.white);
+                        Put(_header, new Rect(x + Pad + 4f, cy, Width - Pad * 2, HeaderHeight), row.Content);
+                        if (row.RightContent != null)
                         {
-                            GUI.Label(new Rect(x + Pad, cy, Width - Pad * 2 - 2f, HeaderHeight), row.Right, _labelRight);
+                            Put(_labelRight, new Rect(x + Pad, cy, Width - Pad * 2 - 2f, HeaderHeight), row.RightContent);
                         }
 
                         cy += HeaderHeight;
                         break;
 
                     case Kind.Text:
-                        GUI.color = Color.white;
-                        _wrap.normal.textColor = row.Color;
-                        GUI.Label(new Rect(x + Pad + 6f, cy, TextWidth, row.Height), row.Text, _wrap);
+                        Tint(row.Color);
+                        Put(_wrap, new Rect(x + Pad + 6f, cy, TextWidth, row.Height), row.Content);
                         cy += row.Height;
                         break;
 
                     case Kind.Bar:
-                        GUI.color = Color.white;
-                        GUI.Label(new Rect(x + Pad + 6f, cy, NameWidth - 6f, LineHeight), row.Text, _label);
-                        GUI.color = new Color(1f, 1f, 1f, 0.12f);
-                        GUI.DrawTexture(new Rect(x + Pad + NameWidth, cy + 4f, BarWidth, LineHeight - 8f), Texture2D.whiteTexture);
-                        GUI.color = row.Color;
-                        GUI.DrawTexture(new Rect(x + Pad + NameWidth, cy + 4f, BarWidth * row.Fraction, LineHeight - 8f), Texture2D.whiteTexture);
-                        GUI.color = Color.white;
-                        GUI.Label(new Rect(x + Pad + NameWidth + BarWidth + 6f, cy, ValueWidth, LineHeight), row.Right, _label);
+                        Tint(new Color(1f, 1f, 1f, 0.12f));
+                        GUI.DrawTexture(new Rect(x + Pad + NameWidth, cy + 4f, BarWidth, LineHeight - 8f), white);
+                        Tint(row.Color);
+                        GUI.DrawTexture(new Rect(x + Pad + NameWidth, cy + 4f, BarWidth * row.Fraction, LineHeight - 8f), white);
+                        Tint(Color.white);
+                        Put(_label, new Rect(x + Pad + 6f, cy, NameWidth - 6f, LineHeight), row.Content);
+                        Put(_label, new Rect(x + Pad + NameWidth + BarWidth + 6f, cy, ValueWidth, LineHeight), row.RightContent);
                         cy += LineHeight;
                         break;
                 }
             }
 
-            GUI.color = previous;
+            Tint(previous);
+        }
+
+        /// <summary>Once per rebuild: the text objects, and the height of long lines (suspect messages wrap instead of being cut off).</summary>
+        private void Measure()
+        {
+            float height = Pad;
+            for (int i = 0; i < _rows.Count; i++)
+            {
+                Row row = _rows[i];
+                row.Content = new GUIContent(row.Text ?? string.Empty);
+                row.RightContent = string.IsNullOrEmpty(row.Right) ? null : new GUIContent(row.Right);
+                if (row.Kind == Kind.Text)
+                {
+                    row.Height = Mathf.Max(LineHeight, _wrap.CalcHeight(row.Content, TextWidth) + 3f);
+                }
+
+                _rows[i] = row;
+                height += row.Kind == Kind.Header ? HeaderHeight + (i > 0 ? SectionGap : 0f) : row.Kind == Kind.Text ? row.Height : LineHeight;
+            }
+
+            _height = height + Pad;
+        }
+
+        private static void Put(GUIStyle style, Rect at, GUIContent content)
+        {
+            if (content != null)
+            {
+                style.Draw(at, content, false, false, false, false);
+            }
+        }
+
+        private void Tint(Color color)
+        {
+            if (color != _color)
+            {
+                _color = color;
+                GUI.color = color;
+            }
         }
 
         private void EnsureStyles()
         {
-            if (_box != null)
+            if (_label != null)
             {
                 return;
             }
 
-            _box = new GUIStyle(GUI.skin.box);
+            _white = Texture2D.whiteTexture;
             _label = new GUIStyle(GUI.skin.label)
             {
                 fontSize = 13,
                 alignment = TextAnchor.MiddleLeft,
                 wordWrap = false,
                 clipping = TextClipping.Clip,
+                padding = new RectOffset(3, 3, 0, 0), // the default 3 px above and below cut the letters in an 18 px row
             };
             _label.normal.textColor = Color.white;
             _labelRight = new GUIStyle(_label) { alignment = TextAnchor.MiddleRight, fontSize = 12 };

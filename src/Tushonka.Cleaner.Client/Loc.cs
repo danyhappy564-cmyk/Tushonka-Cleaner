@@ -13,6 +13,36 @@ namespace Tushonka.Cleaner.Client
 
         public static string L(string korean, string english) => En ? english : korean;
 
+        /// <summary>Names that are stored as keys while a raid runs (stutter causes, the game's own bundles).</summary>
+        private static readonly (string Ko, string En)[] Stored =
+        {
+            ("Tushonka Cleaner (GC 등)", "Tushonka Cleaner (GC etc.)"),
+            ("봇 스폰", "bot spawn"),
+            ("GC 진행 중 (간접)", "GC in progress (indirect)"),
+            ("게임 메모리 청소", "game memory cleanup (GC)"),
+            ("게임 자체 / 측정 밖", "the game itself / unmeasured"),
+            ("서버 응답 대기", "waiting on server"),
+            ("게임 기본", "base game"),
+        };
+
+        /// <summary>
+        /// A stored name in the current language. Without this, switching the language in a raid left the old names in the
+        /// ranking next to the new ones (seen on the English page, 2026-12-23).
+        /// </summary>
+        public static string Relabel(string name)
+        {
+            foreach (var (ko, en) in Stored)
+            {
+                string from = En ? ko : en;
+                if (name != null && name.StartsWith(from, System.StringComparison.Ordinal))
+                {
+                    return (En ? en : ko) + name.Substring(from.Length);
+                }
+            }
+
+            return name;
+        }
+
         /// <summary>F12 category names (the Korean constant is the key).</summary>
         public static readonly Dictionary<string, string> Categories = new Dictionary<string, string>
         {

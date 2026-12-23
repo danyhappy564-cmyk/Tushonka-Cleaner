@@ -53,6 +53,7 @@ namespace Tushonka.Cleaner.Client
         private int _leakFrame = -1;
         private int _gameGcCount;
         private GrassSwitch _grass;
+        private PluginRunner _runner;
         private double _leakMs;
         private int _assetActiveFrame = -1;
         private string _lastReport;
@@ -195,6 +196,7 @@ namespace Tushonka.Cleaner.Client
             CompleteIntegrationSettings();
             StartWebServer();
             PluginRunner runner = PluginRunner.Start(this, update: Update, onGui: OnGUI);
+            _runner = runner;
             runner.StartCoroutine(EndOfFrameLoop().WrapToIl2Cpp());
             Application.add_quitting((Il2CppSystem.Action)(Action)OnQuitting);
 
@@ -304,6 +306,8 @@ namespace Tushonka.Cleaner.Client
                 OnRaidStateChanged(now);
             }
 
+            // Only the first-run window needs layout; without it the game calls OnGUI half as often.
+            _runner.useGUILayout = _showWelcome;
             _combat.Poll();
             _grass.Tick(_inGame && _hideGrass.Value);
             _snapshot = MemoryStats.Sample();

@@ -61,7 +61,7 @@ There are five memory modes: Everyday, Quick view, Deep analysis, Leak tracking 
 
 ### Settings of other performance mods
 
-If you **install** SPT EngineFixes by ODT, or FuckTheseFX or FuckTheseOptics by darkarchon, the admin page gets a tab for that mod where you can change its settings. None of their code or files are included here. Get them from their authors' pages. Mods without a 5.0 version can be used once one is released.
+If you **install** SPT EngineFixes by ODT, or FuckTheseFX or FuckTheseOptics by darkarchon, its settings show up in its tab on the admin page, where you can change them. A mod you have not installed only shows "Not installed" and a link to its author's page. None of their code or files are included here. Get them from their authors' pages. Mods without a 5.0 version can be used once one is released.
 
 ### Changes from 1.x
 

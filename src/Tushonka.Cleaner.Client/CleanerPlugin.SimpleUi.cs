@@ -189,7 +189,7 @@ namespace Tushonka.Cleaner.Client
 
         private void DrawWelcome()
         {
-            if (!_showWelcome || _inGame) return;
+            if (!_showWelcome || _inGame || !_runner.useGUILayout) return;
             if (_welcomeTitle == null)
             {
                 _welcomeTitle = new GUIStyle(GUI.skin.label) { fontSize = 25, fontStyle = FontStyle.Bold, wordWrap = true };

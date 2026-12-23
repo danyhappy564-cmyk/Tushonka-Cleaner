@@ -230,6 +230,8 @@ namespace Tushonka.Cleaner.Client
         private void ApplyLanguage()
         {
             Loc.En = LanguagePolicy.Resolve(_language.Value, _lastGameLanguage ?? ReadGameLanguage(), CultureInfo.InstalledUICulture.Name) == "en";
+            _hitch?.Relabel();
+            _heavy?.Relabel();
             _cpLanguagePending = true; // CompoundingPerf follows (applied in the next once-a-second tick)
             foreach (LocalizedEntry entry in _localized)
             {

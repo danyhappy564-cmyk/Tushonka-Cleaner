@@ -95,6 +95,37 @@ namespace Tushonka.Cleaner.Client
             Clear();
         }
 
+        /// <summary>The language changed: carry the counted causes over to the new names.</summary>
+        public void Relabel()
+        {
+            foreach (KeyValuePair<string, CauseStats> old in _causes.ToList())
+            {
+                string name = Loc.Relabel(old.Key);
+                if (name == old.Key)
+                {
+                    continue;
+                }
+
+                _causes.Remove(old.Key);
+                if (_causes.TryGetValue(name, out CauseStats same))
+                {
+                    same.Count += old.Value.Count;
+                    same.TotalMs += old.Value.TotalMs;
+                    same.MaxMs = System.Math.Max(same.MaxMs, old.Value.MaxMs);
+                }
+                else
+                {
+                    _causes[name] = old.Value;
+                }
+            }
+
+            MaxWhat = Loc.Relabel(MaxWhat);
+            if (_causes.Count > 0)
+            {
+                UpdateSuspect();
+            }
+        }
+
         public void NoteGc(double ms)
         {
             _prevGcMs += ms;

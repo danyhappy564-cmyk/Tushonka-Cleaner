@@ -214,6 +214,38 @@ namespace Tushonka.Cleaner.Client
             }
         }
 
+        /// <summary>The language changed: the game's own files are ranked under a translated name.</summary>
+        public void Relabel()
+        {
+            foreach (Stat bundle in _bundles.Values)
+            {
+                bundle.Mod = Loc.Relabel(bundle.Mod);
+            }
+
+            foreach (string key in _mods.Keys.ToList())
+            {
+                string name = Loc.Relabel(key);
+                if (name == key)
+                {
+                    continue;
+                }
+
+                Stat old = _mods[key];
+                _mods.Remove(key);
+                old.Name = old.Mod = name;
+                if (_mods.TryGetValue(name, out Stat same))
+                {
+                    same.Mb += old.Mb;
+                    same.Count += old.Count;
+                    same.Overlapped += old.Overlapped;
+                }
+                else
+                {
+                    _mods[name] = old;
+                }
+            }
+        }
+
         public void ResetRaid()
         {
             lock (_gate)
