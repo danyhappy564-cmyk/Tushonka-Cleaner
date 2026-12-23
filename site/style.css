@@ -478,3 +478,12 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
   .js .rv { opacity: 1; transform: none; }
   .js .map-panel:not(.go) .bar-track i, .gain i { transform: none; }
 }
+
+/* ===== 2.0.0 ===== */
+.wide-shot { margin: 0 0 28px; }
+.wide-shot img { width: 100%; height: auto; border: 1px solid var(--line); }
+.memory-layout .wide-shot, .screens-layout .wide-shot { margin: 0; max-width: none; }
+.media-sheet img { aspect-ratio: auto; }
+.server-table.read-table td { font: 14px/1.7 var(--sans); font-weight: 400; }
+.read-table tbody th { width: 24%; }
+.screen-role a { font-size: 13px; display: inline-block; margin-top: 8px; }
