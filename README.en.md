@@ -44,7 +44,7 @@
 
 ## Changelog
 
-The full changelog (22 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-003.md`](changelog/CHANGELOG-003.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (23 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-003.md`](changelog/CHANGELOG-003.md)). Per-release summaries: [Releases](../../releases).
 
 ## Features
 
@@ -53,7 +53,7 @@ For SPT 5.0 (5.0.0) only. When the game slows down, stutters or crashes, this mo
 - **Live view**: FPS and stutters, game, mod and graphics-card memory, SPT server health, and how much room is left before a crash, on one page. Game memory and mod memory are measured separately.
 - **Find the cause**: what caused each stutter (memory cleanup, bot spawns, waiting for the server, a mod), the cost of each mod (ms per frame) and the memory it creates, and a ranking of the mods suspected of piling up memory raid after raid.
 - **History**: a report after every raid. The moment you changed a setting is marked with a vertical line in the charts.
-- **Cleanup**: unloads unused textures, models and memory when you return to the menu, and warns when memory runs low. The game cleans memory by itself during raids, so automatic cleanup is off by default.
+- **Cleanup**: unloads unused textures, models and memory when you return to the menu, and warns when memory runs low. It also lets go of old raid data that the game keeps after every raid, so memory piles up less over several raids. The game cleans memory by itself during raids, so automatic cleanup is off by default.
 - **Server response compression**: spends less time compressing large responses. The item list went from 262 ms to 176 ms and became 16% larger (measured on one PC).
 - **Hide grass**: stops drawing grass in raids. Off by default, and you can switch it during a raid.
 

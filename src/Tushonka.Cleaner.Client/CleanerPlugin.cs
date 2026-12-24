@@ -43,6 +43,7 @@ namespace Tushonka.Cleaner.Client
         private readonly ConcurrentQueue<Action> _mainThread = new ConcurrentQueue<Action>();
 
         private GcRunner _gc;
+        private OldRaidParts _oldRaidParts;
         private CombatTracker _combat;
         private VramMonitor _vram;
         private LeakTracker _leak;
@@ -171,6 +172,7 @@ namespace Tushonka.Cleaner.Client
             Instance = this;
             PrepareIntegration();
             _gc = new GcRunner(Logger);
+            _oldRaidParts = new OldRaidParts(Logger);
             _gc.Finished += OnGcFinished;
             _combat = new CombatTracker();
             _grass = new GrassSwitch(Logger);
@@ -266,6 +268,7 @@ namespace Tushonka.Cleaner.Client
                 action();
             }
 
+            GameTaskWatch.Tick();
             CheckHitch(now);
             if (_diagHotkey.Value.IsDown())
             {
@@ -363,6 +366,29 @@ namespace Tushonka.Cleaner.Client
 
             if (_postRaid != PostRaidPhase.Waiting || now < _postRaidAt)
             {
+                return;
+            }
+
+            if (_oldRaidParts.Pending)
+            {
+                if (!_releaseOldRaidParts.Value)
+                {
+                    _oldRaidParts.Forget();
+                }
+                else if (OldRaidParts.MenuOpen())
+                {
+                    _oldRaidParts.Release();
+                }
+                else
+                {
+                    // Raid result, healing and item transfer screens still show last raid's data.
+                    return;
+                }
+            }
+
+            if (!_postRaidCleanup.Value)
+            {
+                _postRaid = PostRaidPhase.None;
                 return;
             }
 
@@ -464,6 +490,7 @@ namespace Tushonka.Cleaner.Client
 
             if (_inGame)
             {
+                _oldRaidParts.Forget();
                 _postRaid = PostRaidPhase.None;
                 _postRaidLogUntil = -1f;
                 _warnedNoIncremental = false;
@@ -490,7 +517,7 @@ namespace Tushonka.Cleaner.Client
                 _gc.Abort(false, Loc.L("레이드가 끝나서 중단", "stopped: raid ended"));
                 _combat.Unbind();
                 Logger.LogInfo("Left raid");
-                if (_postRaidCleanup.Value)
+                if (_postRaidCleanup.Value || _releaseOldRaidParts.Value)
                 {
                     _postRaid = PostRaidPhase.Waiting;
                     _postRaidAt = now + _postRaidDelaySec.Value;
@@ -1442,6 +1469,10 @@ namespace Tushonka.Cleaner.Client
 
                     _alive = alive;
                     _dead = CountDead(world);
+                    if (_releaseOldRaidParts.Value)
+                    {
+                        _oldRaidParts.Sample(world, Time.realtimeSinceStartup);
+                    }
                 }
                 else
                 {

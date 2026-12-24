@@ -123,7 +123,7 @@ namespace Tushonka.Cleaner.Client
 
             try
             {
-                result.AsManaged().ContinueWith(_ => self.End(pending), TaskContinuationOptions.ExecuteSynchronously);
+                GameTaskWatch.WhenDone(result, () => self.End(pending));
             }
             catch (Exception)
             {

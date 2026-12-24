@@ -279,7 +279,7 @@ namespace Tushonka.Cleaner.Client
                     asked += conditions[i].Limit;
                 }
 
-                result.AsManaged().ContinueWith(task => self.RecordBots(task, start, asked), TaskContinuationOptions.ExecuteSynchronously);
+                GameTaskWatch.WhenDone(result, () => self.RecordBots(result, start, asked));
             }
             catch (Exception)
             {
@@ -287,19 +287,21 @@ namespace Tushonka.Cleaner.Client
             }
         }
 
-        private void RecordBots(Task<Il2CppReferenceArray<Profile>> task, long start, int asked)
+        private void RecordBots(Il2CppSystem.Threading.Tasks.Task<Il2CppReferenceArray<Profile>> task, long start, int asked)
         {
             double ms = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+            bool failed = task.IsFaulted || task.IsCanceled;
+            int bots = failed ? 0 : task.Result?.Length ?? 0;
             lock (_gate)
             {
-                if (task.Status != TaskStatus.RanToCompletion)
+                if (failed)
                 {
                     _botFailures++;
                     return;
                 }
 
                 _botCalls++;
-                _botCount += task.Result?.Length ?? 0;
+                _botCount += bots;
                 _botTotalMs += ms;
                 _botMaxMs = Math.Max(_botMaxMs, ms);
                 _botLastMs = ms;
@@ -307,7 +309,7 @@ namespace Tushonka.Cleaner.Client
 
             if (ms >= 1000)
             {
-                _log.LogInfo($"[server] bot generation took {ms:0} ms ({task.Result?.Length ?? 0} bots, asked {asked})");
+                _log.LogInfo($"[server] bot generation took {ms:0} ms ({bots} bots, asked {asked})");
             }
         }
 

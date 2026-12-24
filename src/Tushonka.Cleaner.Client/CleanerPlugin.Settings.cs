@@ -113,6 +113,7 @@ namespace Tushonka.Cleaner.Client
         private ConfigEntry<KeyboardShortcut> _diagHotkey;
         private ConfigEntry<bool> _diagHeavy;
         private ConfigEntry<bool> _postRaidCleanup;
+        private ConfigEntry<bool> _releaseOldRaidParts;
         private ConfigEntry<int> _postRaidDelaySec;
         private ConfigEntry<bool> _reportEnabled;
         private ConfigEntry<bool> _reportNotify;
@@ -659,6 +660,10 @@ namespace Tushonka.Cleaner.Client
             _postRaidCleanup = Bind(GeneralSection, GeneralCategory, "After raid cleanup", "레이드 끝난 뒤 메뉴에서 정리", true,
                 "레이드가 끝나고 메뉴로 돌아오면 GC를 한 번 합니다. 실측: 관리 메모리 약 5GB가 3GB로 줄고, 작업은 약 0.3초를 여러 프레임에 나눠 합니다. " +
                 "레이드에서 쌓인 메모리를 어느 모드가 붙잡고 있는지 알려 주는 검사에도 이 값을 씁니다.",
+                null, 11);
+
+            _releaseOldRaidParts = Bind(GeneralSection, GeneralCategory, "Release old raid data", "게임이 붙잡고 있는 지난 레이드 자료 놓아주기", true,
+                "게임은 레이드가 끝날 때마다 아이템·퀘스트·상인·창고 자료를 새로 만들면서 옛것과 봇 프로필을 계속 붙잡습니다. 메인 메뉴로 돌아왔을 때 그 연결을 끊어 메모리가 레이드마다 쌓이지 않게 합니다. 게임이 더는 쓰지 않는 다른 모드의 연결 함수도 함께 놓아줍니다. 메인 메뉴에서 한 번 약 0.6초 멈추며, '레이드 끝난 뒤 메뉴에서 정리'를 꺼도 동작합니다.",
                 null, 11);
 
             _postRaidDelaySec = Bind(GeneralSection, GeneralCategory, "After raid delay (s)", "레이드 끝난 뒤 정리까지 대기 (초)", 20,
