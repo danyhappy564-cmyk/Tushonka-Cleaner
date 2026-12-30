@@ -52,11 +52,11 @@ namespace Tushonka.Cleaner.Client
             var watch = Stopwatch.StartNew();
             ModRegistry.Build();
             var counts = new int[ModRegistry.Count];
-            Dictionary<IntPtr, int> classes = GameObjects.ModComponentClasses();
             IntPtr[] all = GameObjects.All<MonoBehaviour>(out object keep);
             foreach (IntPtr behaviour in all)
             {
-                if (behaviour != IntPtr.Zero && classes.TryGetValue(GameObjects.ClassOf(behaviour), out int mod))
+                int mod = behaviour != IntPtr.Zero ? GameObjects.ModOf(behaviour, GameObjects.ClassOf(behaviour)) : -1;
+                if (mod >= 0)
                 {
                     counts[mod]++;
                 }

@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using Il2CppInterop.Runtime.Runtime;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -45,34 +45,35 @@ namespace Tushonka.Cleaner.Client
             return string.IsNullOrEmpty(space) ? name : space + "." + name;
         }
 
-        /// <summary>모드가 등록한 컴포넌트 클래스 주소 → 모드 번호. 아직 게임에 등록되지 않은 클래스는 빠진다.</summary>
-        internal static Dictionary<IntPtr, int> ModComponentClasses()
+        // 클래스 주소 → 모드 번호(-1 = 모드 것이 아님). 게임이 도는 동안 클래스 주소는 바뀌지 않는다.
+        private static readonly Dictionary<IntPtr, int> s_modOfClass = new Dictionary<IntPtr, int>();
+
+        /// <summary>
+        /// 이 컴포넌트를 만든 모드의 번호, 게임 것이면 -1. 살아 있는 물체의 C# 쪽을 한 번 보고 클래스마다 기억한다.
+        /// 모든 모드의 형식을 훑어 표를 만들면 처음 셀 때 게임이 2초 가까이 멈추고, 형식 하나만 못 읽어도(그 모드가 찾는 다른 모드가 없을 때) 세는 일이 통째로 실패한다.
+        /// </summary>
+        internal static int ModOf(IntPtr obj, IntPtr klass)
         {
-            var map = new Dictionary<IntPtr, int>();
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            if (s_modOfClass.TryGetValue(klass, out int mod))
             {
-                int mod = ModRegistry.IndexOf(assembly);
-                if (mod < 0)
-                {
-                    continue;
-                }
-
-                foreach (Type type in ModRegistry.SafeTypes(assembly))
-                {
-                    if (type.ContainsGenericParameters || !typeof(MonoBehaviour).IsAssignableFrom(type))
-                    {
-                        continue;
-                    }
-
-                    IntPtr klass = Il2CppClassPointerStore.GetNativeClassPointer(type);
-                    if (klass != IntPtr.Zero)
-                    {
-                        map[klass] = mod;
-                    }
-                }
+                return mod;
             }
 
-            return map;
+            mod = -1;
+            if (RuntimeSpecificsStore.IsInjected(klass))
+            {
+                IntPtr handle = ClassInjectorBase.GetGcHandlePtrFromIl2CppObject(obj);
+                object managed = handle != IntPtr.Zero ? GCHandle.FromIntPtr(handle).Target : null;
+                if (managed == null)
+                {
+                    return -1; // 이 물체로는 모른다. 같은 클래스의 다음 물체로 다시 본다
+                }
+
+                mod = ModRegistry.IndexOf(managed.GetType().Assembly);
+            }
+
+            s_modOfClass[klass] = mod;
+            return mod;
         }
     }
 }
