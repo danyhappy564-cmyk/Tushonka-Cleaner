@@ -107,6 +107,20 @@ namespace Tushonka.Cleaner.Client
             GUI.color = previous;
         }
 
+        /// <summary>
+        /// Draws one sample row of each kind and throws it away. The first drawing prepares the fonts, which stops the game for
+        /// about half a second: done while the game is still starting, nobody sees it.
+        /// </summary>
+        public void WarmUp(string sample)
+        {
+            Begin();
+            Header(sample, Green, sample);
+            Text(sample);
+            Bar(sample, 0.5f, sample, Green);
+            Render();
+            Begin();
+        }
+
         private void Render()
         {
             EnsureStyles();

@@ -98,7 +98,14 @@ namespace Tushonka.Cleaner.Client
 
         // ------------------------------------------------------------------ install
 
-        /// <summary>Collects what to wrap. Call in the main menu; then call <see cref="InstallStep"/> every frame.</summary>
+        private double _installMs;
+        private double _installWorstMs;
+        private int _installFrames;
+
+        private IEnumerator<bool> _collect;
+        private Dictionary<MethodBase, int> _targets;
+
+        /// <summary>Starts the install. Call in the main menu; then call <see cref="InstallStep"/> every frame.</summary>
         public void BeginInstall()
         {
             if (Status != State.NotInstalled)
@@ -107,66 +114,114 @@ namespace Tushonka.Cleaner.Client
             }
 
             Status = State.Installing;
-            ModRegistry.Build();
-            var targets = new Dictionary<MethodBase, int>();
+            _targets = new Dictionary<MethodBase, int>();
+            _collect = Collect(_targets).GetEnumerator();
+        }
 
+        /// <summary>Finds what to wrap, a small piece per step: done in one go it froze the hideout for over half a second.</summary>
+        private IEnumerable<bool> Collect(Dictionary<MethodBase, int> targets)
+        {
+            ModRegistry.Build();
+            yield return true;
+
+            foreach (bool step in CollectHarmonyPatches(targets))
+            {
+                yield return step;
+            }
+
+            foreach (bool step in CollectUnityMessages(targets))
+            {
+                yield return step;
+            }
+
+            foreach (string name in s_unityMessages)
+            {
+                UnityMessageTimer.Wrap(typeof(PluginRunner), name, EnterMessage, state => Leave(state, Own));
+            }
+
+            yield return true;
+            foreach (bool step in CollectBigBrainOverrides(targets))
+            {
+                yield return step;
+            }
+        }
+
+        private void CollectStep()
+        {
             try
             {
-                CollectHarmonyPatches(targets);
-                CollectUnityMessages(targets);
-                foreach (string name in s_unityMessages)
+                if (_collect.MoveNext())
                 {
-                    UnityMessageTimer.Wrap(typeof(PluginRunner), name, EnterMessage, state => Leave(state, Own));
+                    return;
                 }
-
-                CollectBigBrainOverrides(targets);
             }
             catch (Exception ex)
             {
                 _log.LogError($"Profiler: collecting methods failed: {ex}");
             }
 
-            _toPatch = new Queue<KeyValuePair<MethodBase, int>>(targets);
-            _log.LogInfo($"Profiler: wrapping {targets.Count} mod methods and {_messages} Unity messages across {ModRegistry.Count} mods (in the menu, spread over frames)");
+            _collect = null;
+            _toPatch = new Queue<KeyValuePair<MethodBase, int>>(_targets);
+            _log.LogInfo($"Profiler: wrapping {_targets.Count} mod methods and {_messages} Unity messages across {ModRegistry.Count} mods (in the menu, spread over frames)");
+            _targets = null;
         }
 
-        /// <summary>Patches a batch. Returns true when everything is installed.</summary>
-        public bool InstallStep(int batch)
+        /// <summary>Patches for about this many milliseconds, at least one method. Returns true when everything is installed.</summary>
+        public bool InstallStep(double budgetMs)
         {
             if (Status != State.Installing)
             {
                 return Status == State.Ready;
             }
 
+            long started = Stopwatch.GetTimestamp();
+            long budget = (long)(budgetMs * Stopwatch.Frequency / 1000.0);
+            _installFrames++;
             ModTimingPatch.Quietly(() =>
             {
-                for (int i = 0; i < batch && _toPatch.Count > 0; i++)
+                while (_collect != null || _toPatch.Count > 0)
                 {
-                    KeyValuePair<MethodBase, int> target = _toPatch.Dequeue();
-                    try
+                    if (_collect != null)
                     {
-                        s_methodMod[target.Key] = target.Value;
-                        new ModTimingPatch(target.Key).Enable();
-                        _patched++;
+                        CollectStep();
                     }
-                    catch (Exception)
+                    else
                     {
-                        _failed++;
+                        KeyValuePair<MethodBase, int> target = _toPatch.Dequeue();
+                        try
+                        {
+                            s_methodMod[target.Key] = target.Value;
+                            new ModTimingPatch(target.Key).Enable();
+                            _patched++;
+                        }
+                        catch (Exception)
+                        {
+                            _failed++;
+                        }
+                    }
+
+                    if (Stopwatch.GetTimestamp() - started >= budget)
+                    {
+                        break;
                     }
                 }
             });
 
-            if (_toPatch.Count > 0)
+            double stepMs = (Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency;
+            _installMs += stepMs;
+            _installWorstMs = Math.Max(_installWorstMs, stepMs);
+
+            if (_collect != null || _toPatch.Count > 0)
             {
                 return false;
             }
 
             Status = State.Ready;
-            _log.LogInfo($"Profiler: ready, {_patched} methods wrapped ({_failed} skipped)");
+            _log.LogInfo($"Profiler: ready, {_patched} methods wrapped ({_failed} skipped), {_installMs:0} ms over {_installFrames} frames, longest {_installWorstMs:0.0} ms");
             return true;
         }
 
-        private static void CollectHarmonyPatches(Dictionary<MethodBase, int> targets)
+        private static IEnumerable<bool> CollectHarmonyPatches(Dictionary<MethodBase, int> targets)
         {
             foreach (MethodBase original in Harmony.GetAllPatchedMethods().ToList())
             {
@@ -185,12 +240,14 @@ namespace Tushonka.Cleaner.Client
 
                     AddTarget(targets, patch.PatchMethod);
                 }
+
+                yield return true;
             }
         }
 
         private static readonly string[] s_unityMessages = { "Update", "LateUpdate", "FixedUpdate", "OnGUI" };
 
-        private void CollectUnityMessages(Dictionary<MethodBase, int> targets)
+        private IEnumerable<bool> CollectUnityMessages(Dictionary<MethodBase, int> targets)
         {
             foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
@@ -227,11 +284,13 @@ namespace Tushonka.Cleaner.Client
                             AddTarget(targets, method);
                         }
                     }
+
+                    yield return true;
                 }
             }
         }
 
-        private static void CollectBigBrainOverrides(Dictionary<MethodBase, int> targets)
+        private static IEnumerable<bool> CollectBigBrainOverrides(Dictionary<MethodBase, int> targets)
         {
             var bases = new List<Type>();
             foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
@@ -248,7 +307,7 @@ namespace Tushonka.Cleaner.Client
 
             if (bases.Count == 0)
             {
-                return;
+                yield break;
             }
 
             foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
@@ -272,6 +331,8 @@ namespace Tushonka.Cleaner.Client
                             AddTarget(targets, method);
                         }
                     }
+
+                    yield return true;
                 }
             }
         }

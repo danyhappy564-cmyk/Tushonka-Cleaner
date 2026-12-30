@@ -127,15 +127,16 @@ namespace Tushonka.Cleaner.Client
 
             foreach (FieldInfo field in statics)
             {
-                Type fieldType = field.FieldType;
-                if (field.IsLiteral || fieldType.IsPrimitive || fieldType.IsEnum || fieldType == typeof(string) || fieldType.IsPointer)
-                {
-                    continue;
-                }
-
                 object value;
                 try
                 {
+                    // Asking for the type loads its assembly: a mod's optional Fika field throws here when Fika is not installed.
+                    Type fieldType = field.FieldType;
+                    if (field.IsLiteral || fieldType.IsPrimitive || fieldType.IsEnum || fieldType == typeof(string) || fieldType.IsPointer)
+                    {
+                        continue;
+                    }
+
                     value = field.GetValue(null);
                 }
                 catch (Exception)
@@ -150,7 +151,16 @@ namespace Tushonka.Cleaner.Client
 
                 result.Fields++;
                 string sample = null;
-                int dead = CountDead(value, 0, ref sample);
+                int dead;
+                try
+                {
+                    dead = CountDead(value, 0, ref sample);
+                }
+                catch (Exception)
+                {
+                    continue; // one unreadable collection must not end the whole scan
+                }
+
                 if (dead > 0)
                 {
                     result.Holders.Add(new Holder { Mod = mod, Field = $"{type.FullName}.{field.Name}", Count = dead, Sample = sample });

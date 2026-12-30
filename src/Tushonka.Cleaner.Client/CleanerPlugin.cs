@@ -86,6 +86,7 @@ namespace Tushonka.Cleaner.Client
         private readonly List<string> _memSuspects = new List<string>();
         private bool _hitchSuspectNotified;
         private readonly OverlayPanel _panel = new OverlayPanel();
+        private bool _panelWarm;
         private SessionLog _sessionLog;
         private float _diagStartedAt = -1f;
         private int _gcRunningFrame = -1;
@@ -1039,7 +1040,8 @@ namespace Tushonka.Cleaner.Client
             }
             else if (_profiler.Status == ModCostProfiler.State.Installing)
             {
-                _profiler.InstallStep(40);
+                // The hideout is a playable scene: a fixed batch of 40 there was one long stutter until the work was done.
+                _profiler.InstallStep(Singleton<GameWorld>.Instance != null ? 2.0 : 8.0);
             }
         }
 
@@ -2275,12 +2277,26 @@ namespace Tushonka.Cleaner.Client
         private void OnGUI()
         {
             DrawWelcome();
-            if (!OverlayOn || Event.current.type != EventType.Repaint)
+            if (Event.current.type != EventType.Repaint)
             {
                 return;
             }
 
-            _panel.Draw(6f, 6f);
+            if (!_panelWarm)
+            {
+                _panelWarm = true;
+                if (_panel.IsEmpty)
+                {
+                    long started = System.Diagnostics.Stopwatch.GetTimestamp();
+                    _panel.WarmUp(Loc.L("메모리 프레임 끊김 모드별 부하 서버 의심 회 · 최대 MB ms 0123456789", "Memory Frames Stutter cost server suspect · max MB ms 0123456789"));
+                    Logger.LogInfo($"Overlay prepared in {(System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0} ms");
+                }
+            }
+
+            if (OverlayOn)
+            {
+                _panel.Draw(6f, 6f);
+            }
         }
     }
 }

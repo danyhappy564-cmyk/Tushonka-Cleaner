@@ -9,9 +9,14 @@ namespace Tushonka.Cleaner.Client
         {
             GameWorld gameWorld = Singleton<GameWorld>.Instance;
 
-            bool isInGame = gameWorld != null && gameWorld.MainPlayer != null && gameWorld.MainPlayer.Location != "hideout";
+            if (gameWorld == null || gameWorld.MainPlayer == null)
+            {
+                return false;
+            }
 
-            return isInGame;
+            // A trader's room is a game world with a player but no map name; only a named map is a raid.
+            string location = gameWorld.MainPlayer.Location;
+            return !string.IsNullOrEmpty(location) && location != "hideout";
         }
     }
 }
