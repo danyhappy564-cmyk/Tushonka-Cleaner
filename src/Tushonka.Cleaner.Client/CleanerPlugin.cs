@@ -30,6 +30,9 @@ namespace Tushonka.Cleaner.Client
         private const float LeakFirstSnapshotDelay = 60f;
         private const float LeakMaxDeferSeconds = 60f;
 
+        /// <summary>Time a leak snapshot may spend counting objects per frame.</summary>
+        private const double LeakFrameMs = 3;
+
         // Survives raids (not the game): once auto unload proved useless, don't hitch every raid to re-learn it.
 
         private enum AssetPhase
@@ -294,6 +297,10 @@ namespace Tushonka.Cleaner.Client
             }
 
             TickAssetUnload(now);
+            if (_leak.Busy)
+            {
+                RunLeakSnapshot(null);
+            }
 
             if (now < _nextSample && !_evaluateNow)
             {
@@ -1378,6 +1385,11 @@ namespace Tushonka.Cleaner.Client
 
         private void EvaluateLeak(float now)
         {
+            if (_leak.Busy)
+            {
+                return;
+            }
+
             if (!_inGame || !LeakOn || _leakNext < 0f || now < _leakNext)
             {
                 _leakPendingSince = -1f;
@@ -1415,10 +1427,18 @@ namespace Tushonka.Cleaner.Client
             var watch = Stopwatch.StartNew();
             try
             {
-                _leak.Snapshot(reason);
+                if (_leak.Busy)
+                {
+                    _leak.Step(LeakFrameMs);
+                }
+                else
+                {
+                    _leak.Begin(reason);
+                }
             }
             catch (Exception ex)
             {
+                _leak.Cancel();
                 Logger.LogError($"Leak snapshot failed: {ex}");
             }
 

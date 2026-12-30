@@ -17,8 +17,8 @@ namespace Tushonka.Cleaner.Client
     /// A mod leaking materials (Renderer.material copies), render textures, meshes or spawned effect objects
     /// shows up by type and usually by a recognisable GameObject name.
     ///
-    /// FindObjectsOfTypeAll walks every object in memory, so a snapshot hitches (hundreds of ms on a big raid).
-    /// It is opt-in and runs at quiet moments only.
+    /// A big raid holds about 3 million objects, and counting them in one go froze the game for 1.8 s. The list is
+    /// taken in one frame and counted over the following ones (<see cref="Step"/>). It is opt-in and starts at quiet moments only.
     /// </summary>
     internal sealed class LeakTracker
     {
@@ -35,6 +35,34 @@ namespace Tushonka.Cleaner.Client
         private int _firstObjects;
         private float _firstTime;
         private int _snapshots;
+        private Walk _walk;
+
+        /// <summary>A snapshot in progress: the object list and what has been counted so far.</summary>
+        private sealed class Walk
+        {
+            public string Reason;
+            public IntPtr[] All;
+            public object Keep;
+            public int Next;
+            public int Frames;
+            public double ListMs;
+            public double WorkMs;
+            public readonly Dictionary<IntPtr, int> Types = new Dictionary<IntPtr, int>(512);
+            public readonly Dictionary<IntPtr, Kind> Kinds = new Dictionary<IntPtr, Kind>(512);
+            public readonly Dictionary<string, int> Names = new Dictionary<string, int>(4096);
+            public readonly Dictionary<string, int> Roots = new Dictionary<string, int>(1024);
+            public int SceneObjects;
+            public int Inactive;
+            public int Corpses;
+            public int PooledActive;
+            public int PooledIdle;
+            public long RenderTexturePixels;
+            public int RenderTextures;
+        }
+
+        public bool Busy => _walk != null;
+
+        public void Cancel() => _walk = null;
 
         public LeakTracker(ManualLogSource log)
         {
@@ -54,93 +82,129 @@ namespace Tushonka.Cleaner.Client
             _firstRoots = null;
             _lastTypes = null;
             _snapshots = 0;
+            _walk = null;
             LastSummary = null;
         }
 
-        public void Snapshot(string reason)
+        /// <summary>Takes the list of all objects. Counting follows in <see cref="Step"/>.</summary>
+        public void Begin(string reason)
         {
             var watch = Stopwatch.StartNew();
-            IntPtr[] all = GameObjects.All<Object>(out object keep);
+            var walk = new Walk { Reason = reason };
+            walk.All = GameObjects.All<Object>(out walk.Keep);
+            walk.ListMs = walk.WorkMs = watch.Elapsed.TotalMilliseconds;
+            _walk = walk;
+        }
 
-            var types = new Dictionary<IntPtr, int>(512);
-            var kinds = new Dictionary<IntPtr, Kind>(512);
-            var names = new Dictionary<string, int>(4096);
-            var roots = new Dictionary<string, int>(1024);
-            int sceneObjects = 0;
-            int inactive = 0;
-            int corpses = 0;
-            int pooledActive = 0;
-            int pooledIdle = 0;
-            long renderTexturePixels = 0;
-            int renderTextures = 0;
-
-            for (int i = 0; i < all.Length; i++)
+        /// <summary>Counts for about <paramref name="budgetMs"/>, then hands the frame back. Writes the result when it is through.</summary>
+        public void Step(double budgetMs)
+        {
+            Walk walk = _walk;
+            var watch = Stopwatch.StartNew();
+            walk.Frames++;
+            while (walk.Next < walk.All.Length)
             {
-                IntPtr obj = all[i];
-                if (obj == IntPtr.Zero)
+                int end = Math.Min(walk.Next + 64, walk.All.Length);
+                for (; walk.Next < end; walk.Next++)
                 {
-                    continue;
+                    Count(walk, walk.All[walk.Next]);
                 }
 
-                IntPtr type = GameObjects.ClassOf(obj);
-                types.TryGetValue(type, out int count);
-                types[type] = count + 1;
-                if (!kinds.TryGetValue(type, out Kind kind))
+                if (watch.Elapsed.TotalMilliseconds >= budgetMs)
                 {
-                    kinds[type] = kind = KindOf(type);
-                }
-
-                if (kind == Kind.GameObject)
-                {
-                    var go = new GameObject(obj);
-                    // Only instances living in a scene (DontDestroyOnLoad included); prefabs/assets have no scene.
-                    if (!go.scene.IsValid())
-                    {
-                        continue;
-                    }
-
-                    sceneObjects++;
-                    if (!go.activeInHierarchy)
-                    {
-                        inactive++;
-                    }
-
-                    string name = NormalizeName(go.name);
-                    names.TryGetValue(name, out int n);
-                    names[name] = n + 1;
-
-                    // Which top-level object the growth hangs under: a corpse / bot, the asset pool, the level...
-                    string root = NormalizeName(go.transform.root.name);
-                    roots.TryGetValue(root, out int r);
-                    roots[root] = r + 1;
-                }
-                else if (kind == Kind.Corpse)
-                {
-                    corpses++;
-                }
-                else if (kind == Kind.Pooled)
-                {
-                    var pooled = new EFT.AssetsManager.AssetPoolObject(obj);
-                    // Pool objects sitting disabled = returned to the pool and waiting for reuse.
-                    if (pooled.gameObject.activeInHierarchy)
-                    {
-                        pooledActive++;
-                    }
-                    else
-                    {
-                        pooledIdle++;
-                    }
-                }
-                else if (kind == Kind.RenderTexture)
-                {
-                    var rt = new RenderTexture(obj);
-                    renderTextures++;
-                    renderTexturePixels += (long)rt.width * rt.height * Math.Max(1, rt.volumeDepth);
+                    break;
                 }
             }
 
-            GC.KeepAlive(keep);
-            watch.Stop();
+            walk.WorkMs += watch.Elapsed.TotalMilliseconds;
+            if (walk.Next >= walk.All.Length)
+            {
+                _walk = null;
+                Finish(walk);
+                GC.KeepAlive(walk.Keep);
+            }
+        }
+
+        private static void Count(Walk walk, IntPtr obj)
+        {
+            // Gone since the list was taken: asking it for its name or scene would throw.
+            if (obj == IntPtr.Zero || !GameObjects.Alive(obj))
+            {
+                return;
+            }
+
+            IntPtr type = GameObjects.ClassOf(obj);
+            walk.Types.TryGetValue(type, out int count);
+            walk.Types[type] = count + 1;
+            if (!walk.Kinds.TryGetValue(type, out Kind kind))
+            {
+                walk.Kinds[type] = kind = KindOf(type);
+            }
+
+            if (kind == Kind.GameObject)
+            {
+                var go = new GameObject(obj);
+                // Only instances living in a scene (DontDestroyOnLoad included); prefabs/assets have no scene.
+                if (!go.scene.IsValid())
+                {
+                    return;
+                }
+
+                walk.SceneObjects++;
+                if (!go.activeInHierarchy)
+                {
+                    walk.Inactive++;
+                }
+
+                string name = NormalizeName(go.name);
+                walk.Names.TryGetValue(name, out int n);
+                walk.Names[name] = n + 1;
+
+                // Which top-level object the growth hangs under: a corpse / bot, the asset pool, the level...
+                string root = NormalizeName(go.transform.root.name);
+                walk.Roots.TryGetValue(root, out int r);
+                walk.Roots[root] = r + 1;
+            }
+            else if (kind == Kind.Corpse)
+            {
+                walk.Corpses++;
+            }
+            else if (kind == Kind.Pooled)
+            {
+                var pooled = new EFT.AssetsManager.AssetPoolObject(obj);
+                // Pool objects sitting disabled = returned to the pool and waiting for reuse.
+                if (pooled.gameObject.activeInHierarchy)
+                {
+                    walk.PooledActive++;
+                }
+                else
+                {
+                    walk.PooledIdle++;
+                }
+            }
+            else if (kind == Kind.RenderTexture)
+            {
+                var rt = new RenderTexture(obj);
+                walk.RenderTextures++;
+                walk.RenderTexturePixels += (long)rt.width * rt.height * Math.Max(1, rt.volumeDepth);
+            }
+        }
+
+        private void Finish(Walk walk)
+        {
+            string reason = walk.Reason;
+            Dictionary<IntPtr, int> types = walk.Types;
+            Dictionary<string, int> names = walk.Names;
+            Dictionary<string, int> roots = walk.Roots;
+            int total = walk.All.Length;
+            int sceneObjects = walk.SceneObjects;
+            int inactive = walk.Inactive;
+            int corpses = walk.Corpses;
+            int pooledActive = walk.PooledActive;
+            int pooledIdle = walk.PooledIdle;
+            long renderTexturePixels = walk.RenderTexturePixels;
+            int renderTextures = walk.RenderTextures;
+            string cost = $"{walk.WorkMs:0}ms (list {walk.ListMs:0}ms, counted over {walk.Frames} frames)";
             _snapshots++;
             float now = Time.realtimeSinceStartup;
 
@@ -152,12 +216,12 @@ namespace Tushonka.Cleaner.Client
                 _firstInactive = inactive;
                 _firstCorpses = corpses;
                 _firstPooledIdle = pooledIdle;
-                _firstObjects = all.Length;
+                _firstObjects = total;
                 _firstTime = now;
                 _lastTypes = types;
-                LastSummary = Loc.L($"{DateTime.Now:HH:mm:ss} 기준점 저장: 오브젝트 {all.Length:N0}개, 씬 GameObject {sceneObjects:N0}개 ({watch.ElapsedMilliseconds}ms)",
-                                    $"{DateTime.Now:HH:mm:ss} baseline saved: {all.Length:N0} objects, {sceneObjects:N0} scene GameObjects ({watch.ElapsedMilliseconds} ms)");
-                _log.LogInfo($"[leak] #{_snapshots} baseline ({reason}) in {watch.ElapsedMilliseconds}ms: objects {all.Length}, scene GameObjects {sceneObjects}, " +
+                LastSummary = Loc.L($"{DateTime.Now:HH:mm:ss} 기준점 저장: 오브젝트 {total:N0}개, 씬 GameObject {sceneObjects:N0}개 ({walk.WorkMs:0}ms)",
+                                    $"{DateTime.Now:HH:mm:ss} baseline saved: {total:N0} objects, {sceneObjects:N0} scene GameObjects ({walk.WorkMs:0} ms)");
+                _log.LogInfo($"[leak] #{_snapshots} baseline ({reason}) in {cost}: objects {total}, scene GameObjects {sceneObjects}, " +
                              $"RenderTextures {renderTextures} ({renderTexturePixels / 1000000.0:0.0} MPix), inactive scene GameObjects {inactive}, " +
                              $"corpses {corpses}, pool objects active {pooledActive} / idle {pooledIdle}");
                 return;
@@ -165,8 +229,8 @@ namespace Tushonka.Cleaner.Client
 
             float minutes = Mathf.Max(0.1f, (now - _firstTime) / 60f);
             var sb = new StringBuilder(2048);
-            sb.Append($"[leak] #{_snapshots} ({reason}) in {watch.ElapsedMilliseconds}ms, {minutes:0.0} min after baseline: ");
-            sb.Append($"objects {all.Length} ({Signed(all.Length - _firstObjects)}), scene GameObjects {sceneObjects}, ");
+            sb.Append($"[leak] #{_snapshots} ({reason}) in {cost}, {minutes:0.0} min after baseline: ");
+            sb.Append($"objects {total} ({Signed(total - _firstObjects)}), scene GameObjects {sceneObjects}, ");
             sb.Append($"RenderTextures {renderTextures} ({renderTexturePixels / 1000000.0:0.0} MPix), ");
             sb.Append($"inactive scene GameObjects {inactive} ({Signed(inactive - _firstInactive)}), corpses {corpses} ({Signed(corpses - _firstCorpses)}), ");
             sb.Append($"pool objects active {pooledActive} / idle {pooledIdle} ({Signed(pooledIdle - _firstPooledIdle)} idle)\n");
@@ -188,12 +252,12 @@ namespace Tushonka.Cleaner.Client
                 .OrderByDescending(kv => kv.Value)
                 .FirstOrDefault();
             LastSummary = Loc.L(
-                $"{DateTime.Now:HH:mm:ss} {minutes:0}분 동안 오브젝트 {Signed(all.Length - _firstObjects)}개 — " +
+                $"{DateTime.Now:HH:mm:ss} {minutes:0}분 동안 오브젝트 {Signed(total - _firstObjects)}개 — " +
                 $"가장 많이 는 종류 {(topType.Key != IntPtr.Zero ? GameObjects.ClassName(topType.Key) : "-")} {Signed(topType.Value)}, " +
-                $"이름 '{topName.Key ?? "-"}' {Signed(topName.Value)} ({watch.ElapsedMilliseconds}ms, 자세한 건 로그의 [leak])",
-                $"{DateTime.Now:HH:mm:ss} objects {Signed(all.Length - _firstObjects)} in {minutes:0} min — " +
+                $"이름 '{topName.Key ?? "-"}' {Signed(topName.Value)} ({walk.WorkMs:0}ms, 자세한 건 로그의 [leak])",
+                $"{DateTime.Now:HH:mm:ss} objects {Signed(total - _firstObjects)} in {minutes:0} min — " +
                 $"fastest-growing type {(topType.Key != IntPtr.Zero ? GameObjects.ClassName(topType.Key) : "-")} {Signed(topType.Value)}, " +
-                $"name '{topName.Key ?? "-"}' {Signed(topName.Value)} ({watch.ElapsedMilliseconds} ms, details in the log's [leak] lines)");
+                $"name '{topName.Key ?? "-"}' {Signed(topName.Value)} ({walk.WorkMs:0} ms, details in the log's [leak] lines)");
             _lastTypes = types;
         }
 

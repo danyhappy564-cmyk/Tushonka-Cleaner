@@ -33,6 +33,12 @@ namespace Tushonka.Cleaner.Client
             return pointers;
         }
 
+        private static readonly int CachedPtrOffset = (int)IL2CPP.il2cpp_field_get_offset(
+            IL2CPP.GetIl2CppField(Il2CppClassPointerStore<Object>.NativeClassPtr, "m_CachedPtr"));
+
+        /// <summary>목록을 뜬 뒤 여러 화면에 걸쳐 볼 때: 그 사이 게임이 없앤 물체인지. 없앤 물체에 이름·장면을 물으면 오류가 난다.</summary>
+        internal static bool Alive(IntPtr obj) => Marshal.ReadIntPtr(obj, CachedPtrOffset) != IntPtr.Zero;
+
         internal static IntPtr ClassOf(IntPtr obj) => IL2CPP.il2cpp_object_get_class(obj);
 
         internal static bool Inherits(IntPtr klass, IntPtr parent) =>
