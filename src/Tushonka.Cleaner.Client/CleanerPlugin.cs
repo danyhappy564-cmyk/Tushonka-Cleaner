@@ -57,6 +57,7 @@ namespace Tushonka.Cleaner.Client
         private int _leakFrame = -1;
         private int _gameGcCount;
         private GrassSwitch _grass;
+        private LighterGraphics _lighter;
         private PluginRunner _runner;
         private double _leakMs;
         private int _assetActiveFrame = -1;
@@ -180,6 +181,7 @@ namespace Tushonka.Cleaner.Client
             _gc.Finished += OnGcFinished;
             _combat = new CombatTracker();
             _grass = new GrassSwitch(Logger);
+            _lighter = new LighterGraphics(Logger);
             _combat.InventoryOpened += () => _evaluateNow = true;
             _vram = new VramMonitor(SystemInfo.graphicsDeviceName, (long)SystemInfo.graphicsMemorySize * 1024 * 1024);
             _leak = new LeakTracker(Logger);
@@ -265,6 +267,7 @@ namespace Tushonka.Cleaner.Client
         {
             _mainThreadId = Environment.CurrentManagedThreadId;
             _performance.Tick();
+            _lighter?.Frame();
             float now = Time.realtimeSinceStartup;
 
             while (_mainThread.TryDequeue(out Action action))
@@ -321,6 +324,8 @@ namespace Tushonka.Cleaner.Client
             _runner.useGUILayout = _showWelcome;
             _combat.Poll();
             _grass.Tick(_inGame && _hideGrass.Value);
+            bool modOn = _preset.Value != PresetOff; // "꺼짐"은 원래 게임 그대로
+            _lighter.Tick(modOn && _lightGlow.Value, modOn && _lightOrder.Value, modOn && _lightUnlit.Value, _inGame && _raidStartedAt >= 0f && now - _raidStartedAt > 3f);
             _snapshot = MemoryStats.Sample();
             WatchGcMode();
             SampleWorld();

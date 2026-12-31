@@ -30,6 +30,7 @@ namespace Tushonka.Cleaner.Client
         private const string HeavyItemsSection = "17. Experimental heavy items";
         private const string WebSection = "18. Web page";
         private const string GrassSection = "20. Grass";
+        private const string LighterSection = "21. Lighter drawing";
         private const string InternalSection = "Internal";
 
         // Bumped when a default has to be forced onto existing .cfg files (a saved value beats a new default).
@@ -54,6 +55,7 @@ namespace Tushonka.Cleaner.Client
         private const string HeavyItemsCategory = "17. [실험] 무거운 모드 아이템 찾기";
         private const string WebCategory = "18. 웹 페이지 (브라우저로 보기·설정, 127.0.0.1)";
         private const string GrassCategory = "20. 풀 끄기";
+        private const string LighterCategory = "21. 가볍게 그리기";
 
         // Mode / language. Values are stored in the .cfg, so they are fixed bilingual labels.
         private const string LanguageKorean = "한국어";
@@ -87,6 +89,9 @@ namespace Tushonka.Cleaner.Client
 
         private ConfigEntry<bool> _gcEnabled;
         private ConfigEntry<bool> _hideGrass;
+        private ConfigEntry<bool> _lightGlow;
+        private ConfigEntry<bool> _lightOrder;
+        private ConfigEntry<bool> _lightUnlit;
         private ConfigEntry<float> _gcGrowthGb;
         private ConfigEntry<float> _gcSliceMs;
         private ConfigEntry<int> _gcCooldownSec;
@@ -624,6 +629,13 @@ namespace Tushonka.Cleaner.Client
         {
             _hideGrass = Bind(GrassSection, GrassCategory, "Hide grass", "레이드에서 풀 끄기", false,
                 "레이드에서 풀과 꽃을 그리지 않습니다. 레이드 중에 바꿔도 바로 적용되고, 끄면 원래대로 돌아옵니다.", null, 10);
+
+            _lightGlow = Bind(LighterSection, LighterCategory, "Half-size glow", "빛 번짐 가볍게 그리기", true,
+                "빛 번짐을 만드는 임시 그림을 절반 크기로 그립니다. 흐린 그림이라 화면은 거의 같고, 그래픽카드가 한계인 맵에서 프레임이 오릅니다. 레이드 중에 바꿔도 바로 적용됩니다. EngineFixes나 FuckTheseFX가 켜져 있으면 그 모드에 맡기고 일하지 않습니다.", null, 10);
+            _lightOrder = Bind(LighterSection, LighterCategory, "Group by material", "같은 재질끼리 모아 그리기", true,
+                "단단한 물체를 가까운 순서로 줄 세우는 대신 같은 재질끼리 모아 그립니다. 화면은 같고 물건이 많은 맵에서 프레임이 오릅니다. 레이드 중에 바꿔도 바로 적용됩니다. EngineFixes가 켜져 있으면 그 모드에 맡기고 일하지 않습니다.", null, 9);
+            _lightUnlit = Bind(LighterSection, LighterCategory, "Skip unlit lights", "밝기가 0인 조명 끄기", true,
+                "게임은 멀리 있는 조명의 밝기를 0으로 내리기만 하고 끄지 않습니다. 그런 조명을 끄고, 가까이 가서 밝아지는 순간 다시 켭니다. 화면은 같고 스트리트처럼 조명이 많은 맵에서 프레임이 오릅니다. 레이드 중에 바꿔도 바로 적용됩니다. EngineFixes나 FuckThisCulling이 켜져 있으면 그 모드에 맡기고 일하지 않습니다.", null, 8);
         }
 
         private void BindAssetSettings()

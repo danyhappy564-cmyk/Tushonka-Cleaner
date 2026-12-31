@@ -110,6 +110,11 @@ namespace Tushonka.Cleaner.Client.External
             }
         }
 
+        /// <summary>그 모드가 지금 실려 있으면 이름, 아니면 null. 같은 일을 하는 우리 기능이 비켜날 때 쓴다.</summary>
+        internal static string LoadedName(string modId) => ExternalMod.All.FirstOrDefault(m => m.Id == modId) is { } mod
+            ? Find(mod) != null ? mod.Name : null
+            : IL2CPPChainloader.Instance.Plugins.TryGetValue(modId, out PluginInfo other) ? other.Metadata.Name : null; // 탭이 없는 모드는 모드 ID로 찾는다
+
         private sealed record Plugin(PluginInfo Info, ConfigFile Config);
 
         private static Plugin Find(ExternalMod mod)

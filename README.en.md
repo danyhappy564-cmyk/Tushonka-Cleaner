@@ -44,7 +44,7 @@
 
 ## Changelog
 
-The full changelog (27 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-003.md`](changelog/CHANGELOG-003.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (29 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-003.md`](changelog/CHANGELOG-003.md)). Per-release summaries: [Releases](../../releases).
 
 ## Features
 
@@ -56,6 +56,12 @@ For SPT 5.0 (5.0.0) only. When the game slows down, stutters or crashes, this mo
 - **Cleanup**: unloads unused textures, models and memory when you return to the menu, and warns when memory runs low. It also lets go of old raid data that the game keeps after every raid, so memory piles up less over several raids. The game cleans memory by itself during raids, so automatic cleanup is off by default.
 - **Server response compression**: spends less time compressing large responses. The item list went from 262 ms to 176 ms and became 16% larger (measured on one PC).
 - **Hide grass**: stops drawing grass in raids. Off by default, and you can switch it during a raid.
+- **Lighter drawing**: does less work per frame without changing the picture. On by default, and each part can be turned off.
+  - Lighter glow: draws the blurred pictures behind the glow effect at a smaller size.
+  - Group objects by material: draws objects grouped by material instead of sorting them by distance.
+  - Switch off unlit lights: turns off far lights that no longer light anything, and turns them back on as you get closer.
+
+  On one PC (RTX 4080, 2560×1440) with no frame limit, the time per frame went down by about 13% on Streets and 5% on Interchange. It varies by spot and PC. If you already reach your frame limit, the number stays the same.
 
 There are five memory modes: Everyday, Quick view, Deep analysis, Leak tracking and Off. Switch between them in game with Ctrl+F9.
 
@@ -63,10 +69,12 @@ There are five memory modes: Everyday, Quick view, Deep analysis, Leak tracking 
 
 If you **install** SPT EngineFixes by ODT, or FuckTheseFX or FuckTheseOptics by darkarchon, its settings show up in its tab on the admin page, where you can change them. A mod you have not installed only shows "Not installed" and a link to its author's page. None of their code or files are included here. Get them from their authors' pages. Mods without a 5.0 version can be used once one is released.
 
+When a mod that does the same job as Lighter drawing is loaded, only the overlapping part turns itself off and leaves the work to that mod: all three parts for EngineFixes, the glow for FuckTheseFX, and the lights for FuckThisCulling.
+
 ### Changes from 1.x
 
 - All EngineFixes and FuckThis series code that 1.x included is gone. Install the originals if you need those features.
-- The graphics features, such as hiding small decorations and changing object distance, are gone. Only hiding grass remains.
+- The graphics features that change the picture, such as hiding small decorations and changing object distance, are gone. Only hiding grass remains. Lighter drawing in 2.1.0 is new.
 - The memory mode "Automatic cleanup" is now called "Everyday".
 
 The same admin page opens with the game closed, and you can change settings there too.
@@ -82,7 +90,7 @@ dotnet build Tushonka.Cleaner.sln -c Release -p:DeployPlugin=false -p:SkipDeploy
 dotnet test tests/Tushonka.Cleaner.Tests/Tushonka.Cleaner.Tests.csproj -c Release -p:SkipPackage=true -p:DeployPlugin=false -p:SkipDeploy=true
 ```
 
-Use `-p:SptRoot="path"` to override the game directory. Release builds are configured to create `release/Tushonka-Cleaner-2.0.1.zip` containing the files below.
+Use `-p:SptRoot="path"` to override the game directory. Release builds are configured to create `release/Tushonka-Cleaner-2.1.0.zip` containing the files below.
 
 ```text
 BepInEx/plugins/Tushonka-Cleaner/Tushonka.Cleaner.dll

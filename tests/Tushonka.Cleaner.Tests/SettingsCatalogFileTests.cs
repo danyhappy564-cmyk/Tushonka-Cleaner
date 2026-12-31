@@ -46,6 +46,20 @@ public class SettingsCatalogFileTests
         Assert.Equal("false", defaults["20. Grass|Hide grass"]);
     }
 
+    /// <summary>화면이 거의 같은 기능이라 처음부터 켜져 있고, 설정 페이지에서 끌 수 있어야 합니다.</summary>
+    [Fact]
+    public void Lighter_drawing_is_on_by_default_and_listed()
+    {
+        var defaults = Read().GetProperty("entries").EnumerateArray()
+            .ToDictionary(e => e.GetProperty("key").GetString()!, e => e.GetProperty("def").GetString());
+        var page = File.ReadAllText(Path.Combine(Repo, "src", "Tushonka.Cleaner.Client", "Web", "settings.js"));
+        foreach (var key in new[] { "21. Lighter drawing|Half-size glow", "21. Lighter drawing|Group by material", "21. Lighter drawing|Skip unlit lights" })
+        {
+            Assert.Equal("true", defaults[key]);
+            Assert.Contains("'" + key + "'", page);
+        }
+    }
+
     /// <summary>모드 이름은 설정 파일에 그대로 저장되므로, 게임·서버·설정 목록 중 하나라도 다르면 선택이 무시됩니다.</summary>
     [Fact]
     public void Mode_names_match_in_game_server_and_catalog()

@@ -184,7 +184,7 @@ public sealed class ExternalModFilesTests : IDisposable
         var report = Files.Read().Single();
         Assert.Equal(ExternalState.Offline, report.State);
         Assert.Empty(report.Settings);
-        Assert.Equal("2.0.1", report.Version);
+        Assert.Equal("2.1.0", report.Version);
         Assert.Throws<FormatException>(() => Files.Write("self", "1. Main", "Flag", "false"));
     }
 
@@ -227,7 +227,7 @@ public sealed class ExternalModFilesTests : IDisposable
             ],
         }.ToJson());
 
-        Save("2.0.1");
+        Save("2.1.0");
         var settings = Files.Read().Single().Settings;
         Assert.Equal(["Count", "Tint"], settings.Select(s => s.Key)); // 목록에 없는 것은 원작이 숨긴 항목
         Assert.Equal(("How many", "4", true), (settings[0].Name, settings[0].Value, settings[0].Advanced)); // 값은 파일 것

@@ -55,7 +55,7 @@
   <section class="hero wrap" id="top" aria-labelledby="hero-title">
     <div class="hero-topline">
       <p class="eyebrow"><span class="ko">SPT 상태 확인 도구</span><span class="en" lang="en">A monitor for SPT</span></p>
-      <span class="version">v2.0.1 · SPT 5.0</span>
+      <span class="version">v2.1.0 · SPT 5.0</span>
     </div>
     <div class="hero-grid">
       <div>
@@ -81,7 +81,7 @@
     </div>
     <aside class="compat-strip">
       <strong><span class="ko">1.x와 다릅니다.</span><span class="en" lang="en">Different from 1.x.</span></strong>
-      <span><span class="ko">들어 있던 EngineFixes와 FuckThis 시리즈 코드, 그래픽 기능을 뺐습니다. 필요하면 원작을 설치하고, 설정은 이 모드의 관리 페이지에서 바꿉니다.</span><span class="en" lang="en">The EngineFixes and FuckThis series code and the graphics features are gone. Install the originals if you need them, and change their settings from this admin page.</span></span>
+      <span><span class="ko">들어 있던 EngineFixes와 FuckThis 시리즈 코드, 화면이 달라지는 그래픽 기능을 뺐습니다. 필요하면 원작을 설치하고, 설정은 이 모드의 관리 페이지에서 바꿉니다.</span><span class="en" lang="en">The EngineFixes and FuckThis series code and the graphics features that change the picture are gone. Install the originals if you need them, and change their settings from this admin page.</span></span>
     </aside>
   </section>
 
@@ -159,6 +159,7 @@
       <figure class="screen-figure wide-shot"><a class="ko" href="img/2.0.0/overlay-ko.jpg" aria-label="집중 분석 모드의 왼쪽 위 창입니다. 크게 보기"><img src="img/2.0.0/overlay-ko.jpg" width="522" height="278" loading="lazy" decoding="async" alt="집중 분석 모드의 왼쪽 위 창입니다."></a><a class="en" lang="en" href="img/2.0.0/overlay-en.jpg" aria-label="The top-left window in Deep analysis. Open full size"><img src="img/2.0.0/overlay-en.jpg" width="522" height="278" loading="lazy" decoding="async" alt="The top-left window in Deep analysis."></a><figcaption><span class="ko">집중 분석 모드의 왼쪽 위 창입니다. Ctrl+F9로 모드를 바꿉니다.</span><span class="en" lang="en">The top-left window in Deep analysis. Switch modes with Ctrl+F9.</span></figcaption></figure>
     </div>
     <aside class="inline-note"><span class="ko"><strong>풀 끄기</strong>가 설정에 있습니다. 레이드에서 풀을 그리지 않으며, 기본은 꺼짐이고 레이드 중에 바꿔도 바로 적용됩니다.</span><span class="en" lang="en"><strong>Hide grass</strong> is in the settings. It stops drawing grass in raids. It is off by default and applies at once, even during a raid.</span></aside>
+    <aside class="inline-note"><span class="ko"><strong>가볍게 그리기</strong>는 화면은 그대로 두고 그리는 일만 줄입니다. 빛 번짐을 더 작은 그림으로 만들고, 물체를 재질별로 모아 그리고, 멀어서 밝기가 0인 조명을 끕니다. 프레임 제한을 풀고 잰 화면 한 장의 시간이 스트리트에서 약 13%, 인터체인지에서 약 5% 줄었습니다(RTX 4080, 2560×1440). 같은 일을 하는 모드가 켜져 있으면 겹치는 기능만 끄고 맡깁니다.</span><span class="en" lang="en"><strong>Lighter drawing</strong> does less work per frame without changing the picture. It builds the glow from smaller images, draws objects grouped by material, and switches off far lights that no longer light anything. With no frame limit, the time per frame went down by about 13% on Streets and 5% on Interchange (RTX 4080, 2560×1440). When a mod that does the same job is loaded, only the overlapping part turns off.</span></aside>
   </section>
 
   <section class="section wrap" id="server" aria-labelledby="server-title">
@@ -185,7 +186,7 @@
     </div>
     <div class="install-layout">
       <ol class="install-steps">
-        <li><div><h3><span class="ko">릴리즈 압축 파일을 받습니다.</span><span class="en" lang="en">Download the release archive.</span></h3><p><span class="ko">GitHub Releases에서 <code>Tushonka-Cleaner-2.0.1.zip</code>을 받습니다.</span><span class="en" lang="en">Get <code>Tushonka-Cleaner-2.0.1.zip</code> from GitHub Releases.</span></p></div></li>
+        <li><div><h3><span class="ko">릴리즈 압축 파일을 받습니다.</span><span class="en" lang="en">Download the release archive.</span></h3><p><span class="ko">GitHub Releases에서 <code>Tushonka-Cleaner-2.1.0.zip</code>을 받습니다.</span><span class="en" lang="en">Get <code>Tushonka-Cleaner-2.1.0.zip</code> from GitHub Releases.</span></p></div></li>
         <li><div><h3><span class="ko">SPT 폴더에 압축을 풉니다.</span><span class="en" lang="en">Extract into your SPT folder.</span></h3><p><span class="ko"><code>BepInEx</code>와 <code>SPT_Runtime</code> 폴더가 각각 합쳐집니다.</span><span class="en" lang="en">The <code>BepInEx</code> and <code>SPT_Runtime</code> folders merge into yours.</span></p></div></li>
         <li><div><h3><span class="ko">관리 페이지를 엽니다.</span><span class="en" lang="en">Open the admin page.</span></h3><p><span class="ko">게임이 켜져 있으면 첫 번째 주소, 서버만 켜져 있으면 두 번째 주소입니다. 두 번째 주소에서 인증서 경고가 나오면 계속 진행합니다.</span><span class="en" lang="en">Use the first address with the game running, or the second with only the server running. If the second shows a certificate warning, continue.</span></p><code class="address">http://127.0.0.1:6977/</code> <code class="address">https://127.0.0.1:6969/tushonka-cleaner/</code></div></li>
       </ol>

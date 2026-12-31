@@ -48,6 +48,7 @@ namespace Tushonka.Cleaner.Client
         {
             ["00. 모드 · 언어"] = "00. Mode · language",
             ["20. 풀 끄기"] = "20. Hide grass",
+            ["21. 가볍게 그리기"] = "21. Lighter drawing",
             ["01. 대신 정리 (게임이 메모리 청소를 멈췄을 때)"] = "01. Stand-in cleanup (when the game stops cleaning memory)",
             ["03. 에셋·VRAM 정리 "] = "03. Asset · VRAM cleanup ()",
             ["04. 전투 중에는 미루기"] = "04. Wait while fighting",
@@ -90,6 +91,9 @@ namespace Tushonka.Cleaner.Client
             // 01. GC
             ["1. Auto GC|Enabled"] = new[] { "Clean up when the game stops doing it", "The game normally frees unused memory by itself during raids. Only while the game has that switched off, this frees memory for it each time memory has grown by a set amount, spread over many frames. It stays idle while the game does the job." },
             ["20. Grass|Hide grass"] = new[] { "Hide grass in raids", "Stops drawing grass and flowers in raids. You can switch it during a raid, and turning it off brings the grass back." },
+            ["21. Lighter drawing|Half-size glow"] = new[] { "Lighter glow", "Draws the temporary pictures behind the glow effect at half size. They are blurred anyway, so the screen looks almost the same, and frames go up on maps where the graphics card is the limit. You can switch it during a raid. Steps aside while EngineFixes or FuckTheseFX is loaded." },
+            ["21. Lighter drawing|Group by material"] = new[] { "Group objects by material", "Draws solid objects grouped by material instead of sorting them by distance every frame. The picture stays the same, and frames go up on maps with many objects. You can switch it during a raid. Steps aside while EngineFixes is loaded." },
+            ["21. Lighter drawing|Skip unlit lights"] = new[] { "Switch off unlit lights", "The game only turns the brightness of far lights down to zero and never switches them off. This switches those lights off and turns them back on the moment they brighten as you get closer. The picture stays the same, and frames go up on maps with many lights, such as Streets. You can switch it during a raid. Steps aside when EngineFixes or FuckThisCulling is loaded." },
             ["1. Auto GC|Growth trigger (GB)"] = new[] { "Start cleanup after growth of (GB)", "Cleanup starts when managed memory has grown this much since the last cleanup (or raid start). Lower = more often and shorter, higher = rarer and longer." },
             ["1. Auto GC|Work per frame (ms)"] = new[] { "Work per frame (ms)", "At most this many ms of GC work per frame. Lower = less stutter but cleanup takes longer. For reference: one frame is about 16 ms at 60 fps, 7 ms at 144 fps. The last GC step can't be split and may take 50–150 ms in one frame — that's what 'Wait while fighting' is for." },
             ["1. Auto GC|Minimum gap (s)"] = new[] { "Minimum gap between cleanups (s)", "How long to wait after a cleanup before the next automatic one." },

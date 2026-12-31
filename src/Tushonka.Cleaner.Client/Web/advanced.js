@@ -18,6 +18,7 @@
       ['grpForecast', [sw('fcOn', 'optFcOn', true), num('fcMin', 'optFcMin', 15, 1, 120), sw('fcRestart', 'optFcRestart', true)]]
     ],
     screen: [
+      ['grpLighter', [sw('lightGlow', 'optLightGlow', true, 'optLightGlowHelp'), sw('lightOrder', 'optLightOrder', true, 'optLightOrderHelp'), sw('lightUnlit', 'optLightUnlit', true, 'optLightUnlitHelp')]],
       ['grpGrass', [sw('hideGrass', 'optGrass', false, 'optGrassHelp')]],
       ['grpOverlay', [sw('overlayOn', 'optOverlayOn', false), sw('overlayFps', 'optOverlayFps', true), num('overlayCount', 'optOverlayCount', 5, 1, 15)]],
       ['grpWeb', [sw('webOn', 'optWebOn', true), num('webPort', 'optWebPort', 6977, 1024, 65535), sw('webLan', 'optWebLan', false)]]
